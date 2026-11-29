@@ -10,3 +10,17 @@
 - 2026-11-25 · Never pipe a made-up payload through the real `kotilo-statusline` with the real data dir: it
   posts to the live hub, and a fake later `resets_at` would win the merge over real limits. Use a temp
   `AGENTHUB_DATA_DIR` holding only a copy of `statusline.json`.
+- 2026-11-29 · Site design: a hero motif drawn as one uniform stroke (a golden-spiral overlay) or animated
+  with a plain zoom reads as a template; the user rejected both. Give the signature element structure and
+  material (taper, texture, interaction) and run 2–3 screenshot-critique passes before showing it. To judge
+  an opening animation, film it slowed to 0.2× (patch `Element.prototype.animate` and `getAnimations()` in a
+  Playwright init script); page load eats the first second of a real-time filmstrip.
+- 2026-11-29 · Python on Windows writes CRLF in text mode (`open(p, "w")`), so a scripted edit flips every
+  line of an LF repo. Write with `newline="\n"` (or bytes) and run `git ls-files --eol | grep w/crlf` before
+  calling an edit done; `git diff --stat` showing whole files changed is the symptom.
+- 2026-11-29 · Site CSS: a later rule with the same specificity (the home page's `.intro h1`) silently beats an
+  earlier page rule. Scope page rules with the body class (`.desk .intro h1`) and check the computed style,
+  not only the screenshot.
+- 2026-11-29 · Playwright checks of kotilo.dev: scroll through the page before a full-page screenshot, or
+  `loading="lazy"` images come out as black boxes; stub `api.github.com`, or repeated loads hit the rate
+  limit and the 403s look like site errors.

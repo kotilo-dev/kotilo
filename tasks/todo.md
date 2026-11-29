@@ -1,5 +1,6 @@
 ## Görev dosyaları
 
+- 2026-11-29 · kotilo.dev için yeni görsel kimlik ("Yosun" yönü) · TAMAMLANDI (47818f7, yayında) · [dosya](2026-11-29-site-kimlik.md)
 - 2026-11-29 · Kotilo için resimli GitHub wiki ve README güncellemesi · TAMAMLANDI (59577f2) · [dosya](2026-11-29-github-wiki.md)
 - 2026-11-27 · Bekleyen bütün manuel testlerin ortak turu (kurulu 0.11.0) · TAMAMLANDI (0.11.1) · [dosya](2026-11-27-manuel-test-turu.md)
 - 2026-11-26 · Web sitesi ana sayfasını stüdyo tanıtımına çevirme (commit bekliyor) · TAMAMLANDI · [dosya](2026-11-26-site-studyo.md)
