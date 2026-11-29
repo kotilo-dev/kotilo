@@ -40,7 +40,7 @@ Senden beklenen bir şey yok.
 
 ## B. RAPOR (iş bittikten sonra)
 ### Sonuç
-Kotilo Desktop'un İngilizce, 68 ekran görüntülü, 20 konu sayfalı GitHub wikisi yayında: https://github.com/kotilo-dev/kotilo/wiki . README ve uygulama içi kılavuzdaki eskimiş bilgiler düzeltildi; bu değişiklikler commit edilmeyi bekliyor.
+Kotilo Desktop'un İngilizce, 68 ekran görüntülü, 20 konu sayfalı GitHub wikisi yayında: https://github.com/kotilo-dev/kotilo/wiki . README ve uygulama içi kılavuzdaki eskimiş bilgiler düzeltildi ve 59577f2 ile push edildi.
 
 ### Yapılanlar
 - Depoda wiki açıldı (`gh repo edit --enable-wiki`). İlk "Home" sayfası, GitHub'ın wiki deposunu oluşturması için Chrome üzerinden web arayüzünden kaydedildi ("Initial Home page", kardeş wikilerle aynı).
@@ -64,14 +64,14 @@ Kotilo Desktop'un İngilizce, 68 ekran görüntülü, 20 konu sayfalı GitHub wi
 - `tasks/todo.md`, bu dosya.
 
 ### Yapılmayanlar ve açık kalanlar
-- Ana depodaki değişiklikler commit edilmedi: AGENTS.md kuralına göre commit yalnız istek üzerine yapılıyor.
+- Ana depodaki değişiklikler kullanıcı onayıyla 59577f2 olarak commit ve push edildi (2026-11-29).
 - Türkçe wiki yok: istek İngilizce wikiydi.
 - Web sitesi (kotilo.dev) güncellemesi: kullanıcı "sonrasında web sitesini ayarlarız" dedi; sıradaki iş.
 
 ### ⚠ Senden beklenenler (şimdi)
 | # | Eylem | Neden | Aciliyet | İşi durduruyor mu? (Evet/Hayır) |
 |---|---|---|---|---|
-| 1 | README, görseller ve kılavuz düzeltmelerinin commit + push'una onay | Commit yalnız istek üzerine yapılıyor; README'deki wiki bağlantısı push'tan sonra görünür | Orta | Hayır |
+| 1 | (Tamamlandı: commit onayı verildi, 59577f2) | | | Hayır |
 | 2 | Wikiye göz atmak (https://github.com/kotilo-dev/kotilo/wiki) | Metin ve görsel seçimi senin beğenine uygun mu | Düşük | Hayır |
 
 ### Sonraki oturum için not

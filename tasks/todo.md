@@ -1,6 +1,6 @@
 ## Görev dosyaları
 
-- 2026-11-29 · Kotilo için resimli GitHub wiki ve README güncellemesi · TAMAMLANDI (README commit bekliyor) · [dosya](2026-11-29-github-wiki.md)
+- 2026-11-29 · Kotilo için resimli GitHub wiki ve README güncellemesi · TAMAMLANDI (59577f2) · [dosya](2026-11-29-github-wiki.md)
 - 2026-11-27 · Bekleyen bütün manuel testlerin ortak turu (kurulu 0.11.0) · TAMAMLANDI (0.11.1) · [dosya](2026-11-27-manuel-test-turu.md)
 - 2026-11-26 · Web sitesi ana sayfasını stüdyo tanıtımına çevirme (commit bekliyor) · TAMAMLANDI · [dosya](2026-11-26-site-studyo.md)
 - 2026-11-26 · İzleme kuralları (watch rules, 0.11.0 olarak yayınlandı) · TAMAMLANDI · [dosya](2026-11-26-izleme-kurallari.md)
