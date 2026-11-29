@@ -2,7 +2,7 @@
 
 ## Kurulumda ya da açılışta SmartScreen uyarısı
 
-Geliştirme sürümleri **imzasızdır**. Windows SmartScreen, kurulumu ilk
+Sürümler henüz kod imzalı değildir (**imzasız**). Windows SmartScreen, kurulumu ilk
 çalıştırdığınızda (ve bazen uygulamayı ilk açtığınızda) "Windows bilgisayarınızı
 korudu" / "Bilinmeyen yayımcı" uyarısı gösterir. **Ek bilgi**'ye, sonra **Yine de
 çalıştır**'a tıklayın. Bu beklenen bir durumdur; indirmenin bozuk olduğu anlamına

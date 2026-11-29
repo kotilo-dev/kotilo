@@ -2,7 +2,7 @@
 
 ## SmartScreen warning on install or launch
 
-Development builds are **unsigned**. Windows SmartScreen shows
+Releases are not code-signed yet (**unsigned**). Windows SmartScreen shows
 "Windows protected your PC" / "Unknown publisher" the first time you run the
 installer, and sometimes the first time you launch the app. Click **More info**,
 then **Run anyway**. This is expected and not a sign of a corrupted download.
@@ -23,7 +23,7 @@ sections of Settings show **Background service not running** when the app can't 
 it. The app starts the service when it opens and restarts it after a short wait if
 it stops, so a brief notice right after startup is normal. If it stays:
 
-- Restart agent-hub.
+- Restart Kotilo.
 - Check the service's log in `%LOCALAPPDATA%\kotilo\hub\logs` (`hub-<date>.log`)
   and the app's log (Settings → About & diagnostics → **Open logs folder**).
 - Terminals, files, the viewer and agent states from the app's own tracking keep

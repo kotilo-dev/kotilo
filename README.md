@@ -2,7 +2,7 @@
 
 A home for your AI coding agents: real terminals with live agent status, permission handling, usage, costs and limits in one desktop app.
 
-**Website:** [kotilo.dev](https://kotilo.dev) · **Download:** [latest release](https://github.com/kotilo-dev/kotilo/releases/latest)
+**Website:** [kotilo.dev](https://kotilo.dev) · **Download:** [latest release](https://github.com/kotilo-dev/kotilo/releases/latest) · **User guide:** [wiki](https://github.com/kotilo-dev/kotilo/wiki)
 
 Kotilo is Finnish for a snail shell ("koti" means home). It is a portable shell you carry your agents around in. It is free and open source under the Apache License 2.0.
 
@@ -39,23 +39,27 @@ Kotilo does not replace or wrap the agents. It does not include them, does not t
   </tr>
 </table>
 
-<sub>Screenshots use invented demo data from the end-to-end tests.</sub>
+<sub>Screenshots show version 0.11.1 with invented demo data from the end-to-end tests. More, page by page, in the [wiki](https://github.com/kotilo-dev/kotilo/wiki).</sub>
 
 ## Features
 
 - **Terminals:** tabs and split panes with real shells, agent CLIs and your own commands; clickable `file:line` links, file tree and viewer, diffs; quick commands (saved shell commands and agent prompts, global or per project); OSC 52 clipboard for tmux/vim/SSH.
-- **Live agent status:** working / waiting for permission / waiting for input / done / error, per session, including sessions started outside Kotilo.
+- **Workspaces:** your project folders with a live file tree and a viewer for code, Markdown, HTML, images and PDF; sort them into your own collapsible groups.
+- **Live agent status:** working / waiting for permission / waiting for input / done / error, per session, including sessions started outside Kotilo; the Agents panel lists them by what needs you.
 - **Permission handling:** a card with the tool, the command or file and a risk label; allow once, always allow or deny with one click, or answer in the terminal.
+- **Watch rules:** flag risky tool calls (secret files, force push, wide deletes, dropping tables, piping a download into a shell, or your own patterns) on the permission card, the timeline and in a toast; they never block anything.
 - **Mission control and timeline:** every running agent on one screen, with a timeline of what each session did.
 - **Review loop:** leave notes on lines of a diff and hand them to an agent as one prompt.
 - **Worktrees:** run several agents on one repository, each in its own git worktree and branch; compare, merge and clean up from Kotilo.
 - **Docs check:** find docs that name paths that no longer exist or cover code that changed since their last review; hand the fix to an agent, or run `kotilo-docs check` in CI.
+- **Agent context:** a read-only view of the instruction files, rules, skills and MCP servers an agent picks up in a workspace, with a rough token estimate; MCP secrets stay in the config file.
 - **Session history:** every past agent session with model, tokens and cost; resume one in a new tab with the agent's own resume command.
 - **Finished work you have not looked at** stays marked as done, with a count on the Kotilo taskbar icon, and one "while you were away" summary when you come back to the computer.
-- **Themes:** Kotilo, Catppuccin, Tokyo Night, Rosé Pine, Dracula, Nord, One, Gruvbox, Solarized, GitHub, Kanagawa and Everforest for the whole app; terminals follow the theme or use their own colour scheme, including schemes imported from Windows Terminal. A translucent window background (optionally blurred) like Windows Terminal. Images (sixel) and Nerd Font icons in terminals.
+- **Themes:** Kotilo, Catppuccin, Tokyo Night, Rosé Pine, Dracula, Nord, One, Gruvbox, Solarized, GitHub, Kanagawa and Everforest for the whole app; terminals follow the theme or use their own colour scheme, including schemes imported from Windows Terminal. A translucent window background (optionally blurred) like Windows Terminal. Images (sixel) and Nerd Font icons in terminals. Interface scale (90–200 %) and your own interface font.
 - **Mascot:** an optional robot snail on the taskbar that shows the combined state of your agents and takes you to the one that needs you.
 - **Composer:** write longer prompts with file mentions and saved prompts, then send them to an agent's terminal.
-- **Usage, cost and limits:** tokens and estimated cost by day, project, model and agent; 5-hour blocks; plan limits where the agent reports them; CSV/Excel export.
+- **Usage, cost and limits:** tokens and estimated cost by day, week, project, model and agent; 5-hour blocks; plan limits where the agent reports them (Codex, and Claude Code through an optional status line helper); today's usage and waiting agents in the tray; CSV/Excel export.
+- **Kotilo Deck:** when the [Kotilo Deck](https://github.com/kotilo-dev/kotilo-deck) second-screen app runs on the same computer, it shows your agents and lets you approve or deny from there; local connection only.
 - **Tasks and reports:** a personal task list, daily summaries, wait-time and cost reports.
 - **Dictation:** push-to-talk speech-to-text with Whisper, running locally on your machine.
 - **AI providers:** the app's own AI features (assistant, summaries, dictation cleanup) use either your installed agent CLI, headless, or any OpenAI-compatible endpoint (for example Ollama or LM Studio). API keys are stored in Windows Credential Manager (not yet on Linux or macOS).
@@ -181,7 +185,7 @@ Bug reports, fixes and new agent adapters are welcome. Read [CONTRIBUTING.md](CO
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-Kotilo is applying to the SignPath Foundation. Until the project is accepted, release binaries are unsigned (`v0.1.0` is an unsigned beta); this section will say from which version on releases are signed.
+Kotilo is applying to the SignPath Foundation. Until the project is accepted, release binaries are unsigned (every release so far, up to and including `v0.11.1`, is an unsigned beta); this section will say from which version on releases are signed.
 
 - **What is signed:** Kotilo's own binaries, built from this repository: the installer and uninstaller, `kotilo.exe`, `kotilo-hub.exe`, `kotilo-hook.exe` and `kotilo-docs.exe`. Third-party libraries shipped with the app (for example `e_sqlite3.dll` and the Whisper runtime) and Microsoft's ConPTY (`conpty.dll`, `OpenConsole.exe`, already signed by Microsoft) are not signed by this project.
 - **Builds:** release binaries are built by GitHub Actions from this repository ([`.github/workflows/release.yml`](.github/workflows/release.yml), [`scripts/release.ps1`](scripts/release.ps1)); nothing is built or signed on a personal machine for a release.

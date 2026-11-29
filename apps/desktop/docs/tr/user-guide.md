@@ -13,7 +13,7 @@ diline (Türkçe ya da İngilizce) göre açılır.
 ## Kurulum
 
 Kotilo kullanıcı başına kurulan bir NSIS kurulum dosyasıyla gelir:
-`agent-hub_<sürüm>_x64-setup.exe` (örneğin `agent-hub_0.1.0_x64-setup.exe`).
+`Kotilo_<sürüm>_x64-setup.exe` (örneğin `Kotilo_0.11.1_x64-setup.exe`).
 
 - **Yönetici hakkı gerekmez.** Kurulum kullanıcı kipinde çalışır
   (`installMode: currentUser`).
@@ -514,7 +514,7 @@ ve yanıt metni gönderilmeden önce silinir; yalnızca uzunluğu kalır.
 
 | Ajan | Entegrasyonun yazdığı yer | İzin kartı tuşları | Kullanım | Sınırlar |
 |---|---|---|---|---|
-| Claude Code | `~/.claude/settings.json` | `1` · `2` (hep) · `Esc` | Konuşma kayıtlarından (plan limitleri henüz gösterilmiyor) | — |
+| Claude Code | `~/.claude/settings.json` | `1` · `2` (hep) · `Esc` | Konuşma kayıtlarından | Plan limitleri status line yardımcısıyla: Ayarlar → Ajanlar → Claude Code → **Plan limitlerini göster (status line)** (yalnız Pro/Max) |
 | Codex CLI | `~/.codex/hooks.json` | `y` · `p` (hep, sunulduğunda) · `Esc` | Oturum dosyalarından, plan limitleriyle | Hook'ları `/hooks`'ta onaylayın; "cevap bekliyor" sinyali yok |
 | GitHub Copilot CLI | `~/.copilot/hooks/agenthub.json` (kendi dosyası) | `1` · `Esc` | Yalnızca düzgün bir `/exit`'ten sonra; maliyet yok (Copilot premium istek faturalar) | Plan limiti yok |
 | Gemini CLI | `~/.gemini/settings.json` | `1` · `Esc` | Sohbet kayıtlarından | Hook'lar yalnızca güvenilen klasörlerde çalışır; bir retten sonra kart sonraki prompt'a kadar kalır |

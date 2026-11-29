@@ -12,7 +12,7 @@ to open it any time, no repository access needed. It follows the app's language
 ## Installation
 
 Kotilo ships as a per-user NSIS installer: `Kotilo_<version>_x64-setup.exe`
-(for example `agent-hub_0.1.0_x64-setup.exe`).
+(for example `Kotilo_0.11.1_x64-setup.exe`).
 
 - **No administrator rights are needed.** The installer runs in per-user mode
   (`installMode: currentUser`).
@@ -508,7 +508,7 @@ text is removed before anything is sent; only its length is kept.
 
 | Agent | Integration writes to | Permission card keys | Usage | Limits |
 |---|---|---|---|---|
-| Claude Code | `~/.claude/settings.json` | `1` · `2` (always) · `Esc` | From its transcripts (plan limits not shown yet) | — |
+| Claude Code | `~/.claude/settings.json` | `1` · `2` (always) · `Esc` | From its transcripts | Plan limits through the status line helper: Settings → Agents → Claude Code → **Show plan limits (status line)** (Pro/Max only) |
 | Codex CLI | `~/.codex/hooks.json` | `y` · `p` (always, when offered) · `Esc` | From its session files, with plan limits | Approve the hooks in `/hooks`; no "waiting for input" signal |
 | GitHub Copilot CLI | `~/.copilot/hooks/agenthub.json` (its own file) | `1` · `Esc` | Only after a clean `/exit`; no cost (Copilot bills premium requests) | No plan limits |
 | Gemini CLI | `~/.gemini/settings.json` | `1` · `Esc` | From its chat recordings | Hooks run only in trusted folders; after a deny the card stays until the next prompt |
