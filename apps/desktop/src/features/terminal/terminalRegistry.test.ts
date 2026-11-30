@@ -19,6 +19,7 @@ import {
   focusTerminalWhenReady,
   getChannel,
   getOrCreateEntry,
+  minimumContrastFor,
   resetCreateTerminalFactory,
   setCreateTerminalFactory,
   setTerminalFontSuggestion,
@@ -197,5 +198,15 @@ describe("focusTerminalWhenReady", () => {
     focusTerminalWhenReady("tab-f", { stillWanted: () => false });
     await new Promise((r) => setTimeout(r, 80));
     expect(focus).not.toHaveBeenCalled();
+  });
+});
+
+describe("minimumContrastFor", () => {
+  it("enforces WCAG AA contrast so agent greys and dim text stay readable on light schemes", () => {
+    expect(minimumContrastFor(false)).toBe(4.5);
+  });
+
+  it("is off in a translucent window, where the theme background is transparent black", () => {
+    expect(minimumContrastFor(true)).toBe(1);
   });
 });

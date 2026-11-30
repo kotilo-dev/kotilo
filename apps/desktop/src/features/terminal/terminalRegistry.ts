@@ -74,6 +74,16 @@ export function xtermThemeFor(colors: TerminalColors, translucent = false): NonN
   };
 }
 
+/**
+ * xterm's `minimumContrastRatio`: agent CLIs paint secondary text in their own 24-bit greys and
+ * dim (SGR 2), tuned for a dark background, so on a light scheme it fades out. 4.5 (WCAG AA, VS
+ * Code's default) lets xterm darken/lighten just those cells. xterm measures against the theme
+ * background, which is transparent black in a translucent window, so the check is off there.
+ */
+export function minimumContrastFor(translucent: boolean): number {
+  return translucent ? 1 : 4.5;
+}
+
 /** The terminal colours for the current settings and app theme. */
 export function currentTerminalColors(): TerminalColors {
   const { terminal } = useSettingsStore.getState().settings;
@@ -126,6 +136,7 @@ function defaultCreateTerminal(): TermLike {
     cursorStyle: "bar",
     allowProposedApi: true,
     theme: xtermThemeFor(currentTerminalColors(), windowTranslucent()),
+    minimumContrastRatio: minimumContrastFor(windowTranslucent()),
     // D-065: needed before `open()` for a translucent background; set always so the setting
     // applies live to open terminals.
     allowTransparency: true,
