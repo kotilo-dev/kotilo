@@ -587,13 +587,23 @@ describe("split pane (M4)", () => {
     expect(ws()).toMatchObject({ activeTabId: a, splitTabId: b });
   });
 
-  it("activating another tab replaces the left half; a new terminal also opens on the left", async () => {
+  it("each tab keeps its own split; a tab without one, or a new terminal, shows alone", async () => {
     const { store, a, b, c, ws } = await threeTabs();
     store.useTerminalStore.getState().setSplit("ws1", a, b);
     store.useTerminalStore.getState().activate("ws1", c);
-    expect(ws()).toMatchObject({ activeTabId: c, splitTabId: b });
+    expect(ws()).toMatchObject({ activeTabId: c, splitTabId: null });
+    store.useTerminalStore.getState().activate("ws1", a);
+    expect(ws()).toMatchObject({ activeTabId: a, splitTabId: b });
     const d = store.useTerminalStore.getState().newTerminal("ws1");
-    expect(ws()).toMatchObject({ activeTabId: d, splitTabId: b });
+    expect(ws()).toMatchObject({ activeTabId: d, splitTabId: null });
+    // Activating a right half shows its owner with the split.
+    store.useTerminalStore.getState().activate("ws1", b);
+    expect(ws()).toMatchObject({ activeTabId: a, splitTabId: b });
+    // A second pair lives next to the first one.
+    store.useTerminalStore.getState().setSplit("ws1", c, d);
+    expect(ws().splits).toEqual({ [a]: b, [c]: d });
+    store.useTerminalStore.getState().activate("ws1", a);
+    expect(ws()).toMatchObject({ activeTabId: a, splitTabId: b });
   });
 
   it("closeSplit keeps the chosen half and both tabs", async () => {
@@ -625,15 +635,24 @@ describe("split pane (M4)", () => {
     expect(ws()).toMatchObject({ activeTabId: b, splitTabId: null });
   });
 
-  it("persists splitIndex and restores it on init", async () => {
+  it("persists the split pairs and restores them (and an older splitIndex) on init", async () => {
     const { store, a, c } = await threeTabs();
     store.useTerminalStore.getState().setSplit("ws1", a, c);
     await vi.advanceTimersByTimeAsync(600);
     const last = ipc.saveStateSlice.mock.lastCall!;
-    expect(last[1].ws1).toMatchObject({ activeIndex: 0, splitIndex: 2 });
+    expect(last[1].ws1).toMatchObject({ activeIndex: 0, splits: [[0, 2]] });
     store.useTerminalStore.getState().closeSplit("ws1", "left");
     await vi.advanceTimersByTimeAsync(600);
-    expect("splitIndex" in ipc.saveStateSlice.mock.lastCall![1].ws1).toBe(false);
+    expect("splits" in ipc.saveStateSlice.mock.lastCall![1].ws1).toBe(false);
+
+    const pairs = await freshStore();
+    const t = { title: "PowerShell", titleEdited: false, profileId: "pwsh", cwdRel: "", agentCommand: null };
+    ipc.loadState.mockResolvedValue({ terminals: { ws1: { tabs: [t, t, t, t], activeIndex: 3, splits: [[0, 1], [2, 3]] } } });
+    await pairs.useTerminalStore.getState().init();
+    const p = pairs.useTerminalStore.getState().byWorkspace.ws1!;
+    // The saved active tab is a right half: its owner is shown, with the split.
+    expect(p.activeTabId).toBe(p.tabs[2]!.id);
+    expect(p.splitTabId).toBe(p.tabs[3]!.id);
 
     const restored = await freshStore();
     const tab = { title: "PowerShell", titleEdited: false, profileId: "pwsh", cwdRel: "", agentCommand: null };

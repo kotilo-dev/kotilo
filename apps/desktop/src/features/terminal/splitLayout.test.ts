@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { restoreSplit, splitAfterRemove, splitBeside, splitTabToRight } from "./splitLayout";
+import { ownerOf, pairTabs, restorePairs, serializePairs, splitBeside, splitTabToRight, stripTabIds, withoutTab } from "./splitLayout";
 
 const tabs = ["a", "b", "c"];
 
@@ -27,28 +27,42 @@ describe("splitBeside", () => {
   });
 });
 
-describe("splitAfterRemove", () => {
-  it("closing either half returns to a single pane", () => {
-    expect(splitAfterRemove("a", "b", "b")).toEqual({ activeTabId: "a", splitTabId: null });
-    expect(splitAfterRemove("a", "b", "a")).toEqual({ activeTabId: "b", splitTabId: null });
+describe("split pairs", () => {
+  it("pairTabs dissolves earlier pairs of either tab", () => {
+    expect(pairTabs({}, "a", "b")).toEqual({ a: "b" });
+    expect(pairTabs({ a: "b", c: "d" }, "c", "b")).toEqual({ c: "b" });
+    expect(pairTabs({ a: "b" }, "b", "c")).toEqual({ b: "c" });
   });
 
-  it("leaves other removals and unsplit panels to the default rule", () => {
-    expect(splitAfterRemove("a", "b", "c")).toBeNull();
-    expect(splitAfterRemove("a", null, "a")).toBeNull();
+  it("withoutTab drops pairs where the tab is the owner or the right half", () => {
+    expect(withoutTab({ a: "b", c: "d" }, "b")).toEqual({ c: "d" });
+    expect(withoutTab({ a: "b", c: "d" }, "c")).toEqual({ a: "b" });
+    expect(withoutTab({ a: "b" }, "x")).toEqual({ a: "b" });
+  });
+
+  it("ownerOf and stripTabIds hide right halves behind their owner", () => {
+    expect(ownerOf({ a: "c" }, "c")).toBe("a");
+    expect(ownerOf({ a: "c" }, "a")).toBeNull();
+    expect(stripTabIds(tabs, { a: "c" })).toEqual(["a", "b"]);
   });
 });
 
-describe("restoreSplit", () => {
-  it("maps a valid index to its tab", () => {
-    expect(restoreSplit(tabs, 0, 2)).toBe("c");
+describe("serializePairs / restorePairs", () => {
+  it("round-trips pairs through tab indices", () => {
+    const four = ["a", "b", "c", "d"];
+    const saved = serializePairs(four, { a: "c", b: "d" });
+    expect(saved).toEqual([[0, 2], [1, 3]]);
+    expect(restorePairs(four, 0, saved, undefined)).toEqual({ a: "c", b: "d" });
   });
 
-  it("ignores missing, equal, out-of-range and malformed indices", () => {
-    expect(restoreSplit(tabs, 0, undefined)).toBeNull();
-    expect(restoreSplit(tabs, 1, 1)).toBeNull();
-    expect(restoreSplit(tabs, 0, 7)).toBeNull();
-    expect(restoreSplit(tabs, 0, "2")).toBeNull();
-    expect(restoreSplit(tabs, 0, 1.5)).toBeNull();
+  it("reads the older single splitIndex as the active tab's pair", () => {
+    expect(restorePairs(tabs, 1, undefined, 0)).toEqual({ b: "a" });
+  });
+
+  it("skips missing, equal, out-of-range, malformed and overlapping entries", () => {
+    expect(restorePairs(tabs, 0, undefined, undefined)).toEqual({});
+    expect(restorePairs(tabs, 1, undefined, 1)).toEqual({});
+    expect(restorePairs(tabs, 0, [[0, 7], [1, 1], ["0", 2], [0.5, 1], "x"], undefined)).toEqual({});
+    expect(restorePairs(tabs, 0, [[0, 1], [1, 2], [2, 0]], undefined)).toEqual({ a: "b" });
   });
 });

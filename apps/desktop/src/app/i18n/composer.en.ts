@@ -34,7 +34,7 @@ export const composerEn = {
     splitRight: "Split right",
     splitRightHint: "Needs another terminal tab to put on the right",
     closeSplit: "Close split",
-    closeHalf: (title: string) => `Close the split (keep “${title}” as a tab)`,
+    closeHalf: (title: string) => `Close “${title}” (ends the split)`,
     dropRight: "Drop here to open on the right",
   },
 };

@@ -116,23 +116,38 @@ for (const theme of ["dark", "light"] as const) {
 
     await expect(page.locator('[data-split-side="left"]')).toBeVisible();
     await expect(page.locator('[data-split-side="right"]')).toBeVisible();
+    // The right half has no tab of its own: the active tab shows "left / right".
+    await expect(tabs).toHaveCount(1);
+    await expect(tabs.first()).toContainText("/");
     await expect(page.getByRole("textbox", { name: "Message Claude Code" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Message Codex CLI" })).toBeVisible();
     await page.waitForTimeout(400);
     await page.screenshot({ path: `test-results/screens/split-pane-${theme}.png` });
 
+    // Splits are per tab: a new terminal shows alone; the split tab brings its split back.
+    await page.getByRole("button", { name: "New terminal", exact: true }).first().click();
+    await expect(tabs).toHaveCount(2);
+    await expect(page.locator('[data-split-side="left"], [data-split-side="right"]')).toHaveCount(0);
+    await tabs.first().click();
+    await expect(page.locator('[data-split-side="right"]')).toBeVisible();
+    await tabs.nth(1).getByRole("button", { name: /^Close / }).click();
+    await expect(tabs).toHaveCount(1);
+    await expect(page.locator('[data-split-side="right"]')).toBeVisible();
+
     // The header split button of a half closes the split; the other half stays.
     await page.locator('[data-split-side="right"]').getByRole("button", { name: "Close split" }).click();
     await expect(page.locator('[data-split-side="right"]')).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Message Claude Code" })).toBeVisible();
+    await expect(tabs).toHaveCount(2);
 
-    // "Split right" from the tab menu; the half's × returns to a single pane (tabs stay).
+    // "Split right" from the tab menu; the right half's × closes its terminal and ends the split.
     await tabs.nth(1).click({ button: "right" });
     await page.getByRole("menuitem", { name: "Split right" }).last().click();
     await expect(page.locator('[data-split-side="right"]')).toBeVisible();
-    await page.getByRole("button", { name: /^Close the split/ }).first().click();
+    await page.locator('[data-split-side="right"]').getByRole("button", { name: /^Close “/ }).click();
     await expect(page.locator('[data-split-side="left"], [data-split-side="right"]')).toHaveCount(0);
-    await expect(tabs).toHaveCount(2);
+    await expect(tabs).toHaveCount(1);
+    await expect(page.getByRole("textbox", { name: "Message Claude Code" })).toBeVisible();
     expect(errors, errors.join("\n")).toEqual([]);
   });
 }

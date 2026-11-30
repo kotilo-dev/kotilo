@@ -32,7 +32,7 @@ export const composerTr: typeof composerEn = {
     splitRight: "Sağa böl",
     splitRightHint: "Sağa koymak için başka bir terminal sekmesi gerekir",
     closeSplit: "Bölmeyi kapat",
-    closeHalf: (title: string) => `Bölmeyi kapat (“${title}” sekme olarak kalır)`,
+    closeHalf: (title: string) => `“${title}” terminalini kapat (bölme biter)`,
     dropRight: "Sağda açmak için buraya bırakın",
   },
 };

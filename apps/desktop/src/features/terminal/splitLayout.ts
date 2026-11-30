@@ -1,7 +1,7 @@
 /**
  * Split pane (DESIGN_SYSTEM §7.3, M4): a workspace's terminal panel shows its active tab on
- * the left and, when split, a second tab on the right. Pure layout rules; `terminalStore`
- * applies them and persists `splitIndex` next to `activeIndex` in the `terminals` slice.
+ * the left and, when that tab has a split, its partner on the right. Pure layout rules;
+ * `terminalStore` applies them and persists the pairs (`splits`) in the `terminals` slice.
  */
 
 export interface SplitTargets {
@@ -38,20 +38,62 @@ export function splitBeside(tabIds: readonly string[], tabId: string): SplitTarg
   return right ? { left: tabId, right } : null;
 }
 
-/** Active/split after a tab was removed: closing either half returns to a single pane. */
-export function splitAfterRemove(
-  activeTabId: string | null,
-  splitTabId: string | null,
-  removedId: string,
-): { activeTabId: string | null; splitTabId: null } | null {
-  if (!splitTabId) return null;
-  if (removedId === splitTabId) return { activeTabId, splitTabId: null };
-  if (removedId === activeTabId) return { activeTabId: splitTabId, splitTabId: null };
-  return null;
+/**
+ * Per-tab split pairs: the owner (left) tab id → its right-half tab id. Every tab can have its own
+ * split; a tab without a pair is shown alone. Right-half tabs have no button in the tab strip.
+ */
+export type SplitPairs = Readonly<Record<string, string>>;
+
+/** `pairs` without any pair that involves `tabId` (as the owner or as the right half). */
+export function withoutTab(pairs: SplitPairs, tabId: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [left, right] of Object.entries(pairs)) {
+    if (left !== tabId && right !== tabId) out[left] = right;
+  }
+  return out;
 }
 
-/** Restores the split from `state.json` indices; invalid or equal indices mean no split. */
-export function restoreSplit(tabIds: readonly string[], activeIndex: number, splitIndex: unknown): string | null {
-  if (typeof splitIndex !== "number" || !Number.isInteger(splitIndex) || splitIndex === activeIndex) return null;
-  return tabIds[splitIndex] ?? null;
+/** `pairs` with `left → right`; earlier pairs that involve either tab are dissolved. */
+export function pairTabs(pairs: SplitPairs, left: string, right: string): Record<string, string> {
+  return { ...withoutTab(withoutTab(pairs, left), right), [left]: right };
+}
+
+/** The owner of a right-half tab, or `null` when the tab is not anyone's right half. */
+export function ownerOf(pairs: SplitPairs, tabId: string): string | null {
+  return Object.keys(pairs).find((left) => pairs[left] === tabId) ?? null;
+}
+
+/** Tab ids with a button in the strip: every tab except the right halves. */
+export function stripTabIds(tabIds: readonly string[], pairs: SplitPairs): string[] {
+  const hidden = new Set(Object.values(pairs));
+  return tabIds.filter((id) => !hidden.has(id));
+}
+
+/** Pairs as tab index pairs for `state.json`. */
+export function serializePairs(tabIds: readonly string[], pairs: SplitPairs): [number, number][] {
+  const out: [number, number][] = [];
+  for (const [left, right] of Object.entries(pairs)) {
+    const l = tabIds.indexOf(left);
+    const r = tabIds.indexOf(right);
+    if (l !== -1 && r !== -1 && l !== r) out.push([l, r]);
+  }
+  return out;
+}
+
+/**
+ * Restores the pairs from `state.json`: `splits` index pairs, or the older single `splitIndex`
+ * (the right half of the active tab). Invalid, equal or overlapping indices are skipped.
+ */
+export function restorePairs(tabIds: readonly string[], activeIndex: number, splits: unknown, legacySplitIndex: unknown): Record<string, string> {
+  const valid = (i: unknown): i is number => typeof i === "number" && Number.isInteger(i) && i >= 0 && i < tabIds.length;
+  const raw: unknown[] = Array.isArray(splits) ? splits : valid(legacySplitIndex) ? [[activeIndex, legacySplitIndex]] : [];
+  let pairs: Record<string, string> = {};
+  for (const entry of raw) {
+    if (!Array.isArray(entry) || !valid(entry[0]) || !valid(entry[1]) || entry[0] === entry[1]) continue;
+    const left = tabIds[entry[0]]!;
+    const right = tabIds[entry[1]]!;
+    if (left in pairs || ownerOf(pairs, left) || right in pairs || ownerOf(pairs, right)) continue;
+    pairs = { ...pairs, [left]: right };
+  }
+  return pairs;
 }

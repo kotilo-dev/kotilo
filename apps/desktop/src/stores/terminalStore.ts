@@ -25,7 +25,7 @@ import {
 } from "../lib/ipc";
 import { strings } from "../app/strings";
 import * as registry from "../features/terminal/terminalRegistry";
-import { restoreSplit, splitAfterRemove } from "../features/terminal/splitLayout";
+import { ownerOf, pairTabs, restorePairs, serializePairs, withoutTab, type SplitPairs } from "../features/terminal/splitLayout";
 import { useLeftoverStore } from "./leftoverStore";
 import { isExecutablePathTitle } from "../features/terminal/terminalExtras";
 
@@ -56,8 +56,13 @@ export interface TerminalTab {
 export interface WorkspaceTerminalState {
   tabs: TerminalTab[];
   activeTabId: string | null;
-  /** M4 split pane (§7.3): the tab shown on the right half; the left half is `activeTabId`. */
+  /**
+   * M4 split pane (§7.3): the right half of the active tab (`splits[activeTabId]`), kept in sync by
+   * `withSplits`; the left half is `activeTabId`.
+   */
   splitTabId?: string | null;
+  /** Per-tab split pairs (owner tab id → right-half tab id); see `splitLayout.ts`. */
+  splits?: SplitPairs;
   /** The split half that last had focus (session only, not persisted); drives the timeline rail. */
   focusedTabId?: string | null;
 }
@@ -73,7 +78,9 @@ interface PersistedTab {
 interface PersistedWorkspaceTerminals {
   tabs: PersistedTab[];
   activeIndex: number;
-  /** M4: index of the right-half tab; absent when the panel is not split. */
+  /** Split pairs as `[ownerIndex, rightIndex]`; absent when no tab is split. */
+  splits?: [number, number][];
+  /** Older single split (right half of the active tab); read on restore, no longer written. */
   splitIndex?: number;
 }
 
@@ -163,7 +170,7 @@ function serialize(byWorkspace: Record<string, WorkspaceTerminalState>): Persist
   const out: PersistedTerminalState = {};
   for (const [workspaceId, ws] of Object.entries(byWorkspace)) {
     const activeIndex = Math.max(0, ws.tabs.findIndex((t) => t.id === ws.activeTabId));
-    const splitIndex = ws.splitTabId ? ws.tabs.findIndex((t) => t.id === ws.splitTabId) : -1;
+    const splits = serializePairs(ws.tabs.map((t) => t.id), ws.splits ?? {});
     out[workspaceId] = {
       tabs: ws.tabs.map((t) => ({
         title: t.title,
@@ -173,7 +180,7 @@ function serialize(byWorkspace: Record<string, WorkspaceTerminalState>): Persist
         agentCommand: t.agentCommand,
       })),
       activeIndex,
-      ...(splitIndex >= 0 && splitIndex !== activeIndex ? { splitIndex } : {}),
+      ...(splits.length > 0 ? { splits } : {}),
     };
   }
   return out;
@@ -226,6 +233,11 @@ function updateTab(set: Setter, workspaceId: string, tabId: string, patch: Parti
   });
 }
 
+/** `ws` with a new active tab and split pairs; `splitTabId` follows the active tab's pair. */
+function withSplits(ws: WorkspaceTerminalState, activeTabId: string | null, splits: SplitPairs): WorkspaceTerminalState {
+  return { ...ws, activeTabId, splits, splitTabId: activeTabId ? (splits[activeTabId] ?? null) : null };
+}
+
 function removeTabFromState(set: Setter, workspaceId: string, tabId: string): void {
   set((s) => {
     const ws = s.byWorkspace[workspaceId];
@@ -233,15 +245,14 @@ function removeTabFromState(set: Setter, workspaceId: string, tabId: string): vo
     const idx = ws.tabs.findIndex((t) => t.id === tabId);
     if (idx === -1) return {};
     const tabs = ws.tabs.filter((t) => t.id !== tabId);
-    // M4: closing either half of a split returns to a single pane.
-    const unsplit = splitAfterRemove(ws.activeTabId, ws.splitTabId ?? null, tabId);
-    if (unsplit) return { byWorkspace: { ...s.byWorkspace, [workspaceId]: { tabs, ...unsplit } } };
+    // M4: closing either half of a split dissolves that pair; the other half stays on its own.
+    const splits = withoutTab(ws.splits ?? {}, tabId);
     let activeTabId = ws.activeTabId;
     if (activeTabId === tabId) {
-      const neighbor = tabs[idx] ?? tabs[idx - 1];
-      activeTabId = neighbor?.id ?? null;
+      const neighbor = ws.splitTabId ?? (tabs[idx] ?? tabs[idx - 1])?.id ?? null;
+      activeTabId = neighbor ? (ownerOf(splits, neighbor) ?? neighbor) : null;
     }
-    return { byWorkspace: { ...s.byWorkspace, [workspaceId]: { ...ws, tabs, activeTabId } } };
+    return { byWorkspace: { ...s.byWorkspace, [workspaceId]: withSplits({ ...ws, tabs }, activeTabId, splits) } };
   });
 }
 
@@ -375,8 +386,9 @@ export const useTerminalStore = create<TerminalStore>((set, get) => ({
         }));
         if (tabs.length === 0) continue;
         const active = tabs[entry.activeIndex] ?? tabs[tabs.length - 1]!;
-        const splitId = restoreSplit(tabs.map((t) => t.id), tabs.indexOf(active), entry.splitIndex);
-        byWorkspace[workspaceId] = splitId ? { tabs, activeTabId: active.id, splitTabId: splitId } : { tabs, activeTabId: active.id };
+        const splits = restorePairs(tabs.map((t) => t.id), tabs.indexOf(active), entry.splits, entry.splitIndex);
+        // A restored active tab that is someone's right half shows its owner (with the split).
+        byWorkspace[workspaceId] = withSplits({ tabs, activeTabId: null }, ownerOf(splits, active.id) ?? active.id, splits);
       }
 
       set({ byWorkspace, profiles, ready: true });
@@ -405,7 +417,8 @@ export const useTerminalStore = create<TerminalStore>((set, get) => ({
     };
     set((s) => {
       const ws = s.byWorkspace[workspaceId] ?? { tabs: [], activeTabId: null };
-      return { byWorkspace: { ...s.byWorkspace, [workspaceId]: { ...ws, tabs: [...ws.tabs, tab], activeTabId: id } } };
+      // A new tab has no split of its own: it opens alone.
+      return { byWorkspace: { ...s.byWorkspace, [workspaceId]: withSplits({ ...ws, tabs: [...ws.tabs, tab] }, id, ws.splits ?? {}) } };
     });
     schedulePersist(get().byWorkspace);
     return id;
@@ -414,9 +427,12 @@ export const useTerminalStore = create<TerminalStore>((set, get) => ({
   activate: (workspaceId, tabId) => {
     set((s) => {
       const ws = s.byWorkspace[workspaceId];
-      // M4: the right half's tab is already visible – activating it keeps the split as it is.
-      if (!ws || !ws.tabs.some((t) => t.id === tabId) || ws.activeTabId === tabId || ws.splitTabId === tabId) return {};
-      return { byWorkspace: { ...s.byWorkspace, [workspaceId]: { ...ws, activeTabId: tabId } } };
+      if (!ws || !ws.tabs.some((t) => t.id === tabId)) return {};
+      // M4: a right-half tab is shown through its owner; every tab brings back its own split.
+      const splits = ws.splits ?? {};
+      const target = ownerOf(splits, tabId) ?? tabId;
+      if (ws.activeTabId === target) return {};
+      return { byWorkspace: { ...s.byWorkspace, [workspaceId]: withSplits(ws, target, splits) } };
     });
     schedulePersist(get().byWorkspace);
   },
@@ -579,15 +595,16 @@ export const useTerminalStore = create<TerminalStore>((set, get) => ({
     const ws = get().byWorkspace[workspaceId];
     if (!ws || left === right) return;
     if (!ws.tabs.some((t) => t.id === left) || !ws.tabs.some((t) => t.id === right)) return;
-    set((s) => ({ byWorkspace: { ...s.byWorkspace, [workspaceId]: { ...ws, activeTabId: left, splitTabId: right } } }));
+    set((s) => ({ byWorkspace: { ...s.byWorkspace, [workspaceId]: withSplits(ws, left, pairTabs(ws.splits ?? {}, left, right)) } }));
     schedulePersist(get().byWorkspace);
   },
 
   closeSplit: (workspaceId, keep) => {
     const ws = get().byWorkspace[workspaceId];
-    if (!ws?.splitTabId) return;
-    const activeTabId = keep === "right" ? ws.splitTabId : ws.activeTabId;
-    set((s) => ({ byWorkspace: { ...s.byWorkspace, [workspaceId]: { ...ws, activeTabId, splitTabId: null } } }));
+    const owner = ws?.activeTabId;
+    if (!ws?.splitTabId || !owner) return;
+    const activeTabId = keep === "right" ? ws.splitTabId : owner;
+    set((s) => ({ byWorkspace: { ...s.byWorkspace, [workspaceId]: withSplits(ws, activeTabId, withoutTab(ws.splits ?? {}, owner)) } }));
     schedulePersist(get().byWorkspace);
   },
 

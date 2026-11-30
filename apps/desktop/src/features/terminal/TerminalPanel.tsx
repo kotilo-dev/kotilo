@@ -2,10 +2,13 @@
  * Terminal panel (faz4-spec §2.3, §2.5, §2.7, §4). Tab strip + the hosts of every tab of every
  * workspace (hidden ones `display:none`) – the xterm instances live in `terminalRegistry`, so
  * they survive workspace switches and panel collapse (see `TerminalView.tsx`). M4 split pane
- * (§7.3): the active tab on the left and `splitTabId` on the right, each with its own pane
- * chrome; split via the tab menu, the header split button or dragging a tab to the right half.
+ * (§7.3): every tab can have its own split partner (`splits`); the active tab shows on the left
+ * and its partner (`splitTabId`) on the right, each with its own pane
+ * chrome; split via the tab menu, the header split button or dragging a tab (pointer events) to the right half.
+ * Right-half tabs have no button of their own in the strip: their owner shows "left / right", and
+ * each half's × closes that half's terminal.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { HeaderButton } from "../../app/HeaderButton";
 import { PanelHeader } from "../../app/PanelHeader";
 import { ConfirmModal } from "../../app/ConfirmModal";
@@ -22,7 +25,7 @@ import { AgentBadge } from "../agents/AgentBadge";
 import { ContextMenu, type ContextMenuItem } from "../workspaces/ContextMenu";
 import { InlineInput } from "../workspaces/InlineInput";
 import { spawnTerminal } from "./defaultShell";
-import { splitBeside, splitTabToRight } from "./splitLayout";
+import { splitBeside, splitTabToRight, stripTabIds } from "./splitLayout";
 import { focusTabWhenShown } from "./focusTab";
 import { copyOutputWithToast, resetWithToast } from "./terminalActions";
 import { AgentPane } from "../workspace/AgentPane";
@@ -48,32 +51,38 @@ interface PendingBusyClose {
   processes: string[];
 }
 
-/** `dataTransfer` type of a dragged terminal tab (M4: drop on the right half to split). */
-const TAB_DRAG_TYPE = "application/x-agenthub-tab";
+/**
+ * Pointer movement (px) before a press on a tab becomes a drag (M4: drop on the right half to
+ * split). The drag uses pointer events, not HTML5 drag and drop: on Windows the webview's native
+ * file-drop handler (`onDragDropEvent`, used for folder drops) swallows HTML5 `drop` events.
+ */
+const TAB_DRAG_THRESHOLD = 5;
 
 function TabButton({
   workspaceId,
   tab,
   label,
+  splitLabel,
   active,
   onActivate,
   onRequestClose,
   onRename,
   onMenu,
-  onDragStart,
-  onDragEnd,
+  onDragPointerDown,
 }: {
   workspaceId: string;
   tab: TerminalTab;
   label: TabLabel;
-  /** Shown in one of the panel's halves (the active tab, or the right half of a split). */
+  /** Label of this tab's split partner: shown after its name as "left / right". */
+  splitLabel?: TabLabel;
+  /** The active tab (the left half while split). */
   active: boolean;
   onActivate: () => void;
   onRequestClose: () => void;
   onRename: (title: string) => void;
   onMenu: (x: number, y: number) => void;
-  onDragStart: () => void;
-  onDragEnd: () => void;
+  /** Primary-button press on the tab; the panel turns it into a drag after a few pixels. */
+  onDragPointerDown: (e: ReactPointerEvent) => void;
 }) {
   const strings = useStrings();
   const [editing, setEditing] = useState(false);
@@ -84,15 +93,11 @@ function TabButton({
 
   return (
     <div
-      className={`flex h-7 shrink-0 items-center gap-1.5 border-r border-border px-2 text-xs ${active ? "bg-surface-4" : ""} ${tab.status === "exited" ? "opacity-60" : "opacity-100"}`}
+      className={`flex h-7 shrink-0 select-none items-center gap-1.5 border-r border-border px-2 text-xs ${active ? "bg-surface-4" : ""} ${tab.status === "exited" ? "opacity-60" : "opacity-100"}`}
       data-tab-id={tab.id}
-      draggable={!editing}
-      onDragStart={(e) => {
-        e.dataTransfer.setData(TAB_DRAG_TYPE, tab.id);
-        e.dataTransfer.effectAllowed = "move";
-        onDragStart();
+      onPointerDown={(e) => {
+        if (!editing && e.button === 0) onDragPointerDown(e);
       }}
-      onDragEnd={onDragEnd}
       onContextMenu={(e) => {
         e.preventDefault();
         onMenu(e.clientX, e.clientY);
@@ -123,6 +128,16 @@ function TabButton({
         <span className="max-w-[10rem] truncate" title={tab.status === "exited" ? undefined : label.text}>
           {label.name}
         </span>
+      )}
+      {splitLabel && !editing && (
+        <>
+          <span className="text-muted" aria-hidden>
+            /
+          </span>
+          <span className="max-w-[10rem] truncate" title={splitLabel.text}>
+            {splitLabel.name}
+          </span>
+        </>
       )}
       {worktree && !editing && <WorktreeBadge match={worktree} />}
       <button
@@ -262,8 +277,8 @@ function EmptyNewAgentButton({ workspaceId, launch }: { workspaceId: string; lau
   );
 }
 
-/** Sub-header of one half of a split: the tab label and a button that closes the half. */
-function SplitHeader({ workspaceId, label, side }: { workspaceId: string; label: TabLabel; side: "left" | "right" }) {
+/** Sub-header of one half of a split: the tab label and a button that closes the half's terminal. */
+function SplitHeader({ label, onClose }: { label: TabLabel; onClose: () => void }) {
   const strings = useStrings();
   return (
     <div className="flex h-6 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface-2 pl-2.5 pr-1 text-meta text-muted">
@@ -273,7 +288,7 @@ function SplitHeader({ workspaceId, label, side }: { workspaceId: string; label:
         aria-label={strings.composer.split.closeHalf(label.text)}
         title={strings.composer.split.closeHalf(label.text)}
         className="rounded px-1 leading-none hover:text-text"
-        onClick={() => useTerminalStore.getState().closeSplit(workspaceId, side === "left" ? "right" : "left")}
+        onClick={onClose}
       >
         ×
       </button>
@@ -295,6 +310,9 @@ export function TerminalPanel() {
   const [tabMenu, setTabMenu] = useState<{ workspaceId: string; tabId: string; x: number; y: number } | null>(null);
   const [dragTabId, setDragTabId] = useState<string | null>(null);
   const [dropOver, setDropOver] = useState(false);
+  const dropZoneRef = useRef<HTMLDivElement>(null);
+  /** Removes the window listeners of a tab drag in progress (also on unmount). */
+  const endDragRef = useRef<(() => void) | null>(null);
   const stripTabs = activeWorkspaceId ? (byWorkspace[activeWorkspaceId]?.tabs ?? NO_TABS) : NO_TABS;
   const labels = useTabLabels(stripTabs);
   const labelOf = (tabId: string): TabLabel => labels[stripTabs.findIndex((t) => t.id === tabId)] ?? { text: "", name: "", agent: null };
@@ -303,10 +321,55 @@ export function TerminalPanel() {
     void initTerminal();
   }, [initTerminal]);
 
+  useEffect(() => () => endDragRef.current?.(), []);
+
+  /** Tab press: past `TAB_DRAG_THRESHOLD` it becomes a drag; release over the drop zone splits. */
+  function startTabDrag(e: ReactPointerEvent, workspaceId: string, tabId: string) {
+    endDragRef.current?.();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    let dragging = false;
+    const overZone = (x: number, y: number) => {
+      const r = dropZoneRef.current?.getBoundingClientRect();
+      return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", end);
+      endDragRef.current = null;
+      setDragTabId(null);
+      setDropOver(false);
+    };
+    function onMove(ev: PointerEvent) {
+      if (!dragging) {
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < TAB_DRAG_THRESHOLD) return;
+        dragging = true;
+        setDragTabId(tabId);
+      }
+      setDropOver(overZone(ev.clientX, ev.clientY));
+    }
+    function onUp(ev: PointerEvent) {
+      const drop = dragging && overZone(ev.clientX, ev.clientY);
+      end();
+      if (drop) splitRight(workspaceId, tabId);
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", end);
+    endDragRef.current = end;
+  }
+
+  /** Tabs with a strip button (right halves excluded): the candidates for a new split. */
+  function stripIdsOf(workspaceId: string): string[] {
+    const ws = useTerminalStore.getState().byWorkspace[workspaceId];
+    return ws ? stripTabIds(ws.tabs.map((t) => t.id), ws.splits ?? {}) : [];
+  }
+
   /** "Split right" (tab menu, drag onto the right half): the tab opens on the right. */
   function splitRight(workspaceId: string, tabId: string) {
     const ws = useTerminalStore.getState().byWorkspace[workspaceId];
-    const targets = ws ? splitTabToRight(ws.tabs.map((t) => t.id), ws.activeTabId, tabId) : null;
+    const targets = ws ? splitTabToRight(stripIdsOf(workspaceId), ws.activeTabId, tabId) : null;
     if (targets) useTerminalStore.getState().setSplit(workspaceId, targets.left, targets.right);
   }
 
@@ -322,19 +385,26 @@ export function TerminalPanel() {
       store.closeSplit(workspaceId, tabId === ws.splitTabId ? "left" : "right");
       return;
     }
-    const targets = splitBeside(ws.tabs.map((t) => t.id), tabId);
+    const targets = splitBeside(stripIdsOf(workspaceId), tabId);
     const right = targets?.right ?? spawnTerminal(workspaceId);
     useTerminalStore.getState().setSplit(workspaceId, tabId, right);
   }
 
   function tabMenuItems(workspaceId: string, tabId: string): ContextMenuItem[] {
     const ws = byWorkspace[workspaceId];
-    const canSplit = ws ? splitTabToRight(ws.tabs.map((t) => t.id), ws.activeTabId, tabId) !== null : false;
+    const canSplit = ws ? splitTabToRight(stripIdsOf(workspaceId), ws.activeTabId, tabId) !== null : false;
+    const hasSplit = !!ws?.splits?.[tabId];
     const items: ContextMenuItem[] = [
-      { label: strings.composer.split.splitRight, onClick: () => splitRight(workspaceId, tabId), disabled: !canSplit || ws?.splitTabId === tabId, hint: !canSplit && !ws?.splitTabId ? strings.composer.split.splitRightHint : undefined },
+      { label: strings.composer.split.splitRight, onClick: () => splitRight(workspaceId, tabId), disabled: !canSplit || hasSplit, hint: !canSplit && !hasSplit ? strings.composer.split.splitRightHint : undefined },
     ];
-    if (ws?.splitTabId) {
-      items.push({ label: strings.composer.split.closeSplit, onClick: () => useTerminalStore.getState().closeSplit(workspaceId, "left") });
+    if (hasSplit) {
+      items.push({
+        label: strings.composer.split.closeSplit,
+        onClick: () => {
+          useTerminalStore.getState().activate(workspaceId, tabId);
+          useTerminalStore.getState().closeSplit(workspaceId, "left");
+        },
+      });
     }
     const tab = ws?.tabs.find((t) => t.id === tabId);
     const running = tab?.status === "running";
@@ -379,6 +449,7 @@ export function TerminalPanel() {
 
   const activeWs = activeWorkspaceId ? byWorkspace[activeWorkspaceId] : undefined;
   const tabs = activeWs?.tabs ?? [];
+  const hiddenTabIds = new Set(Object.values(activeWs?.splits ?? {}));
 
   return (
     <div className="flex h-full flex-col">
@@ -393,13 +464,14 @@ export function TerminalPanel() {
 
       {activeWorkspaceId && tabs.length > 0 && (
         <div className="flex shrink-0 overflow-x-auto border-b border-border">
-          {tabs.map((tab) => (
+          {tabs.filter((tab) => !hiddenTabIds.has(tab.id)).map((tab) => (
             <TabButton
               key={tab.id}
               workspaceId={activeWorkspaceId}
               tab={tab}
               label={labelOf(tab.id)}
-              active={tab.id === activeWs?.activeTabId || tab.id === activeWs?.splitTabId}
+              splitLabel={activeWs?.splits?.[tab.id] ? labelOf(activeWs.splits[tab.id]!) : undefined}
+              active={tab.id === activeWs?.activeTabId}
               onActivate={() => {
                 useTerminalStore.getState().activate(activeWorkspaceId, tab.id);
                 focusTabWhenShown(tab.id);
@@ -407,11 +479,7 @@ export function TerminalPanel() {
               onRequestClose={() => void requestClose(activeWorkspaceId, tab.id)}
               onRename={(title) => useTerminalStore.getState().rename(activeWorkspaceId, tab.id, title)}
               onMenu={(x, y) => setTabMenu({ workspaceId: activeWorkspaceId, tabId: tab.id, x, y })}
-              onDragStart={() => setDragTabId(tab.id)}
-              onDragEnd={() => {
-                setDragTabId(null);
-                setDropOver(false);
-              }}
+              onDragPointerDown={(e) => startTabDrag(e, activeWorkspaceId, tab.id)}
             />
           ))}
         </div>
@@ -446,7 +514,7 @@ export function TerminalPanel() {
             const side = !shown ? null : tab.id === wsState?.activeTabId ? (splitId ? "left" : "single") : tab.id === splitId ? "right" : null;
             const visible = side !== null;
             const placement =
-              side === "left" ? "inset-y-0 left-0 w-1/2 border-r border-border" : side === "right" ? "inset-y-0 right-0 w-1/2" : "inset-0";
+              side === "left" ? "inset-y-0 left-0 w-1/2 border-r-[3px] border-border" : side === "right" ? "inset-y-0 right-0 w-1/2" : "inset-0";
             return (
               <div
                 key={tab.id}
@@ -455,7 +523,7 @@ export function TerminalPanel() {
                 className={`absolute ${placement} ${visible ? "flex flex-col" : "hidden"}`}
               >
                 {(side === "left" || side === "right") && (
-                  <SplitHeader workspaceId={ws.id} label={labelOf(tab.id)} side={side} />
+                  <SplitHeader label={labelOf(tab.id)} onClose={() => void requestClose(ws.id, tab.id)} />
                 )}
                 <AgentPane
                   workspaceId={ws.id}
@@ -468,24 +536,11 @@ export function TerminalPanel() {
           });
         })}
 
-        {dragTabId && activeWorkspaceId && tabs.length > 1 && (
+        {dragTabId && activeWorkspaceId && tabs.length - hiddenTabIds.size > 1 && (
           <div
+            ref={dropZoneRef}
             data-testid="split-drop-zone"
-            className={`absolute inset-y-0 right-0 z-20 flex w-1/2 items-center justify-center border-2 border-dashed ${dropOver ? "border-accent bg-accent-soft" : "border-border"}`}
-            onDragOver={(e) => {
-              if (!e.dataTransfer.types.includes(TAB_DRAG_TYPE)) return;
-              e.preventDefault();
-              e.dataTransfer.dropEffect = "move";
-              setDropOver(true);
-            }}
-            onDragLeave={() => setDropOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              const tabId = e.dataTransfer.getData(TAB_DRAG_TYPE) || dragTabId;
-              setDragTabId(null);
-              setDropOver(false);
-              splitRight(activeWorkspaceId, tabId);
-            }}
+            className={`pointer-events-none absolute inset-y-0 right-0 z-20 flex w-1/2 items-center justify-center border-2 border-dashed ${dropOver ? "border-accent bg-accent-soft" : "border-border"}`}
           >
             <span className="rounded-control bg-surface-2 px-3 py-1.5 text-body text-text shadow-float">{strings.composer.split.dropRight}</span>
           </div>
