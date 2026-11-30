@@ -53,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   composer: { savedPrompts: [], attachmentsHintShown: false },
   updates: { checkOnStart: true },
   window: { closeToTray: false },
+  viewer: { autoHide: true },
   companion: { enabled: true },
   worktrees: { branchPrefix: "kotilo/" },
   docs: { treeBadges: true },

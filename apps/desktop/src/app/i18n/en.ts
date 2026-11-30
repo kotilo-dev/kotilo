@@ -1075,6 +1075,8 @@ export const en = {
       languageTurkish: "Türkçe",
       editorFontFamily: "Editor font family",
       editorFontSize: "Editor font size",
+      viewerAutoHide: "Hide the viewer when its last tab closes",
+      viewerAutoHideHint: "Opening a file always shows the viewer again.",
       darkTheme: "Dark theme",
       lightTheme: "Light theme",
       uiScale: "Interface scale",

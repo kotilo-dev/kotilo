@@ -1040,6 +1040,8 @@ export const tr: Strings = {
       languageTurkish: "Türkçe",
       editorFontFamily: "Düzenleyici yazı tipi",
       editorFontSize: "Düzenleyici yazı boyutu",
+      viewerAutoHide: "Son sekme kapanınca görüntüleyiciyi gizle",
+      viewerAutoHideHint: "Bir dosya açıldığında görüntüleyici her zaman yeniden gösterilir.",
       darkTheme: "Koyu tema",
       lightTheme: "Açık tema",
       uiScale: "Arayüz ölçeği",

@@ -27,7 +27,7 @@ export function sectionTexts(s: Strings, id: SettingsSectionId): string[] {
     case "mascot":
       return [name, ...values(s.mascot, ["enabled", "size", "placement", "placementTaskbar", "placementCorner", "celebrate"])];
     case "editor":
-      return [name, ...values(st.appearance, ["editorFontFamily", "editorFontSize"])];
+      return [name, ...values(st.appearance, ["editorFontFamily", "editorFontSize", "viewerAutoHide"])];
     case "terminal":
       return [name, ...values(st.terminal, ["fontFamily", "fontSize", "defaultShell", "copyOnSelect", "warnMultilinePaste", "osc52Clipboard", "bundledConpty", "colorScheme"]), s.worktrees.settings.branchPrefix];
     case "quickCommands":

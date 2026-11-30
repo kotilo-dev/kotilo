@@ -20,6 +20,13 @@ import {
 import { getRenderer } from "../features/viewer/getRenderer";
 import { isSameOrDescendant, parentRel } from "../features/workspaces/paths";
 import { docKey, rekeyDocsForRetarget, useDocumentStore } from "./documentStore";
+import { useLayoutStore } from "./layoutStore";
+import { useSettingsStore } from "./settingsStore";
+
+/** Opening a file or diff always shows the viewer column, even when the user had hidden it. */
+function showViewer(): void {
+  useLayoutStore.getState().setVisible("viewer", true);
+}
 
 export type ViewerMode = "edit" | "preview" | "split";
 
@@ -358,6 +365,7 @@ export const useViewerStore = create<ViewerStore>((set, get) => ({
       return { byWorkspace: { ...s.byWorkspace, [workspaceId]: { tabs: [...tabs, newTab], activeTabId: newTab.id } } };
     });
     schedulePersist(get().byWorkspace);
+    showViewer();
   },
 
   openDiff: (workspaceId, rel, opts) => {
@@ -369,6 +377,7 @@ export const useViewerStore = create<ViewerStore>((set, get) => ({
       const tab: ViewerTab = { id: makeTabId(), rel, pinned: true, missing: false, diff: true, ...(rev ? { diffRev: rev } : {}) };
       return { byWorkspace: { ...s.byWorkspace, [workspaceId]: { tabs: [...ws.tabs, tab], activeTabId: tab.id } } };
     });
+    showViewer();
   },
 
   openDocs: (workspaceId) => {
@@ -416,6 +425,11 @@ export const useViewerStore = create<ViewerStore>((set, get) => ({
   closeTab: (workspaceId, tabId) => {
     removeTab(set, workspaceId, tabId);
     schedulePersist(get().byWorkspace);
+    // Closing the last tab hides the viewer column (setting `viewer.autoHide`, on by default).
+    const emptied = (get().byWorkspace[workspaceId]?.tabs.length ?? 0) === 0;
+    if (emptied && useSettingsStore.getState().settings.viewer?.autoHide !== false) {
+      useLayoutStore.getState().setVisible("viewer", false);
+    }
   },
 
   pin: (workspaceId, tabId) => {

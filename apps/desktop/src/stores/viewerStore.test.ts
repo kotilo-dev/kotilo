@@ -41,7 +41,9 @@ async function freshStore() {
 
   const viewerMod = await import("./viewerStore");
   const docMod = await import("./documentStore");
-  return { ...viewerMod, ...docMod };
+  const layoutMod = await import("./layoutStore");
+  const settingsMod = await import("./settingsStore");
+  return { ...viewerMod, ...docMod, ...layoutMod, ...settingsMod };
 }
 
 beforeEach(() => {
@@ -184,6 +186,48 @@ describe("closeTab", () => {
 
     expect(tabsOf(store, "ws1").map((t) => t.rel)).toEqual(["a.txt", "c.txt"]);
     expect(activeRelOf(store, "ws1")).toBe("c.txt");
+  });
+});
+
+describe("viewer column visibility", () => {
+  const viewerVisible = (store: Awaited<ReturnType<typeof freshStore>>) => store.useLayoutStore.getState().layout.viewerVisible;
+
+  it("opening a file or a diff shows a hidden viewer", async () => {
+    const store = await freshStore();
+    await store.useViewerStore.getState().init();
+    store.useLayoutStore.getState().setVisible("viewer", false);
+    store.useViewerStore.getState().openFile("ws1", "a.txt", { pinned: false });
+    expect(viewerVisible(store)).toBe(true);
+
+    store.useLayoutStore.getState().setVisible("viewer", false);
+    store.useViewerStore.getState().openFile("ws1", "a.txt", { pinned: false }); // already open
+    expect(viewerVisible(store)).toBe(true);
+
+    store.useLayoutStore.getState().setVisible("viewer", false);
+    store.useViewerStore.getState().openDiff("ws1", "a.txt");
+    expect(viewerVisible(store)).toBe(true);
+  });
+
+  it("closing the last tab hides the viewer; closing another tab does not", async () => {
+    const store = await freshStore();
+    await store.useViewerStore.getState().init();
+    store.useViewerStore.getState().openFile("ws1", "a.txt", { pinned: true });
+    store.useViewerStore.getState().openFile("ws1", "b.txt", { pinned: true });
+    const [a, b] = tabsOf(store, "ws1");
+
+    store.useViewerStore.getState().closeTab("ws1", a!.id);
+    expect(viewerVisible(store)).toBe(true);
+    store.useViewerStore.getState().closeTab("ws1", b!.id);
+    expect(viewerVisible(store)).toBe(false);
+  });
+
+  it("keeps the viewer when auto-hide is off", async () => {
+    const store = await freshStore();
+    await store.useViewerStore.getState().init();
+    store.useSettingsStore.setState((s) => ({ settings: { ...s.settings, viewer: { autoHide: false } } }));
+    store.useViewerStore.getState().openFile("ws1", "a.txt", { pinned: true });
+    store.useViewerStore.getState().closeTab("ws1", tabsOf(store, "ws1")[0]!.id);
+    expect(viewerVisible(store)).toBe(true);
   });
 });
 

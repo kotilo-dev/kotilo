@@ -957,6 +957,8 @@ export interface Settings {
   updates?: { checkOnStart: boolean };
   /** D-058: frontend-only like `updates`; missing means off. */
   window?: { closeToTray: boolean };
+  /** Frontend-only like `window`: hide the viewer column when its last tab closes; missing means on. */
+  viewer?: { autoHide: boolean };
   /** D-072: "Connect to Kotilo Deck"; missing means on. */
   companion?: { enabled: boolean };
   /** 0.6: branch name prefix of new worktrees (Rust default `kotilo/`); optional for older fixtures. */

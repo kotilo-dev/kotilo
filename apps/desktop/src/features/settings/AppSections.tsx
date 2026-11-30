@@ -160,6 +160,7 @@ export function AppearanceSection() {
 export function EditorSection() {
   const s = useStrings();
   const editor = useSettingsStore((st) => st.settings.editor);
+  const viewerAutoHide = useSettingsStore((st) => st.settings.viewer?.autoHide !== false);
   const update = useSettingsStore((st) => st.update);
   return (
     <div className="flex max-w-md flex-col gap-5">
@@ -169,6 +170,12 @@ export function EditorSection() {
       <Field label={s.settings.appearance.editorFontSize}>
         {({ id }) => <DebouncedNumber id={id} value={editor.fontSize} onCommit={(v) => update({ editor: { fontSize: v } })} />}
       </Field>
+      <Checkbox
+        checked={viewerAutoHide}
+        onChange={(v) => update({ viewer: { autoHide: v } })}
+        label={s.settings.appearance.viewerAutoHide}
+        hint={s.settings.appearance.viewerAutoHideHint}
+      />
     </div>
   );
 }
