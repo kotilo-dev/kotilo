@@ -8,7 +8,6 @@ import { HeaderButton } from "../../app/HeaderButton";
 import { PanelHeader } from "../../app/PanelHeader";
 import { EmptyState } from "../../app/ui/EmptyState";
 import { Icon } from "../../app/icons";
-import { agentLabel } from "../../app/ui/agents";
 import { AgentAvatar } from "../../app/ui";
 import { useStrings } from "../../app/strings";
 import { useNow } from "../../app/ui/useNow";
@@ -118,8 +117,8 @@ function AgentRow({ agent, now }: { agent: Agent; now: number }) {
           label={background ? `${strings.status.working} · ${background}` : undefined}
           background={!!background}
         />
+        {/* The avatar alone names the agent (its tooltip and accessible name carry the full name). */}
         <AgentAvatar agent={agent.adapterId ?? agent.kind} size={16} />
-        <span className="shrink-0 font-medium text-text">{agentLabel(agent)}</span>
         <span className="min-w-0 flex-1 truncate text-muted">{workspaceName}</span>
         {tabTitle && <span className="min-w-0 max-w-[8rem] truncate text-muted">{tabTitle}</span>}
         <span className="shrink-0 tabular-nums text-muted">

@@ -71,8 +71,8 @@
   --status-error-ink: #ff9d90;
   --status-error-bg: rgba(255, 107, 90, 0.14);
 
-  /* §2.4 Agent identity (avatar tile + ink); same in both themes. Equal to each built-in
-     adapters/<id>/adapter.json `avatar` (agentIdentity.test.ts). */
+  /* §2.4 Agent identity (avatar tile + ink), dark theme. Equal to each built-in
+     adapters/<id>/adapter.json `avatar` (agentIdentity.test.ts); the light theme overrides them. */
   --agent-claude-bg: #2a2230;
   --agent-claude-ink: #f0a37d;
   --agent-codex-bg: #1d2a26;
@@ -148,6 +148,27 @@
   --surface-selected: #dde2ea;
   --track: #dadee5;
   --terminal-bg: #fbfbfc;
+
+  /* §2.4 Agent identity, light theme: the same hues as a light tile (ink 30% on white) with a
+     darker ink of the same hue and saturation (≥ 4.8:1 on its tile). */
+  --agent-claude-bg: #fae3d8;
+  --agent-claude-ink: #a94514;
+  --agent-codex-bg: #d9f3e8;
+  --agent-codex-ink: #237454;
+  --agent-copilot-bg: #e4eeff;
+  --agent-copilot-ink: #005cec;
+  --agent-gemini-bg: #dce8fd;
+  --agent-gemini-ink: #0d5bd9;
+  --agent-opencode-bg: #faf4e5;
+  --agent-opencode-ink: #896518;
+  --agent-cursor-bg: #f2f4f7;
+  --agent-cursor-ink: #576d89;
+  --agent-qwen-bg: #e8e1fc;
+  --agent-qwen-ink: #683beb;
+  --agent-droid-bg: #fbe9d3;
+  --agent-droid-ink: #93570d;
+  --agent-other-bg: #eff0f2;
+  --agent-other-ink: #61687a;
   --border: rgba(10, 12, 20, 0.08);
   --border-strong: rgba(10, 12, 20, 0.14);
 
