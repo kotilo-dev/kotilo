@@ -1,6 +1,6 @@
 # Light modda terminal yazılarının silik görünmesi
 
-**Durum:** KISMEN TAMAMLANDI (kod hazır, commit yok, gözle kontrol bekliyor)
+**Durum:** KISMEN TAMAMLANDI (commit 1fb63eb, gözle kontrol bekliyor)
 **Tarih:** 2026-11-30 (son güncelleme: 2026-11-30)
 **Etkilenen yer:** `apps/desktop/src/features/terminal/` (terminalRegistry.ts, TerminalView.tsx, terminalRegistry.test.ts). SAP'a yazma yok.
 
