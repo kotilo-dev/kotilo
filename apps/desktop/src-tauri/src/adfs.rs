@@ -77,6 +77,20 @@ fn success_response(bytes: Vec<u8>, mime: &str) -> Response<Vec<u8>> {
     builder.body(bytes).unwrap_or_else(|_| not_found())
 }
 
+/// `Content-Type` for a served file: textual types get `; charset=utf-8` when the bytes are
+/// valid UTF-8. Without it a page lacking `<meta charset>` is decoded with the system code page
+/// (e.g. Windows-1254) and non-ASCII text (Turkish letters) turns into mojibake. Non-UTF-8 text
+/// keeps the bare type so the page's own `<meta charset>` still decides.
+fn content_type(mime: &str, bytes: &[u8]) -> String {
+    let textual = mime.starts_with("text/")
+        || matches!(mime, "application/javascript" | "application/json" | "application/xml" | "image/svg+xml");
+    if textual && std::str::from_utf8(bytes).is_ok() {
+        format!("{mime}; charset=utf-8")
+    } else {
+        mime.to_string()
+    }
+}
+
 fn handle<R: Runtime>(app: &AppHandle<R>, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     let Some((workspace_id, rel)) = decode_request_path(request.uri().path()) else {
         return not_found();
@@ -96,10 +110,7 @@ fn handle<R: Runtime>(app: &AppHandle<R>, request: &Request<Vec<u8>>) -> Respons
         return not_found();
     };
 
-    let mime = mime_guess::from_path(&target)
-        .first_or_octet_stream()
-        .essence_str()
-        .to_string();
+    let mime = content_type(mime_guess::from_path(&target).first_or_octet_stream().essence_str(), &bytes);
 
     success_response(bytes, &mime)
 }
@@ -164,6 +175,15 @@ mod tests {
                 .and_then(|v| v.to_str().ok());
             assert_eq!(csp, Some(CSP), "missing/wrong CSP header for mime {mime}");
         }
+    }
+
+    #[test]
+    fn utf8_text_gets_a_charset_others_stay_bare() {
+        assert_eq!(content_type("text/html", "<p>Gelen fatura süreci ğış</p>".as_bytes()), "text/html; charset=utf-8");
+        assert_eq!(content_type("image/svg+xml", b"<svg/>"), "image/svg+xml; charset=utf-8");
+        // Windows-1254 "ş" (0xFE) is not valid UTF-8: the page's own <meta charset> decides.
+        assert_eq!(content_type("text/html", b"<p>\xFE</p>"), "text/html");
+        assert_eq!(content_type("image/png", b"\x89PNG"), "image/png");
     }
 
     #[test]
