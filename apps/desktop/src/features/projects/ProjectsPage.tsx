@@ -58,8 +58,10 @@ export function ProjectsPage() {
 
       {projects.data && projects.data.length > 0 && (
         <div className="grid min-h-0 gap-4 lg:grid-cols-[minmax(280px,380px)_1fr]">
-          <nav aria-label={s.projects.listLabel}>
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {/* A flat sidebar list (no card surface, divider on the right) so it does not read as a second column of detail cards. */}
+          <nav aria-label={s.projects.listLabel} className="flex flex-col gap-2 self-start lg:sticky lg:top-0 lg:border-r lg:border-border-subtle lg:pr-4">
+            <SectionLabel>{s.projects.listLabel}</SectionLabel>
+            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
               {projects.data.map((p) => (
                 <li key={p.root}>
                   <ProjectListItem project={p} selected={p.root === selectedRoot} onSelect={() => setSelectedRoot(p.root)} />
@@ -97,10 +99,11 @@ function ProjectListItem({ project: p, selected, onSelect }: { project: ProjectD
       type="button"
       onClick={onSelect}
       aria-current={selected ? "true" : undefined}
-      className={`flex w-full flex-col gap-2 rounded-card border px-3.5 py-3 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-        selected ? "border-accent bg-surface-4" : "border-border-subtle bg-surface-2 hover:bg-surface-3"
+      className={`relative flex w-full flex-col gap-2 overflow-hidden rounded-control border-0 px-3.5 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+        selected ? "bg-surface-selected" : "bg-transparent hover:bg-surface-3"
       }`}
     >
+      {selected && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-accent" />}
       <span className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-text">{p.name}</span>
         {p.hidden && <span className="rounded-badge bg-surface-5 px-1.5 py-0.5 text-label text-text-3">{s.projects.hiddenBadge}</span>}
