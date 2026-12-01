@@ -12,7 +12,7 @@ to open it any time, no repository access needed. It follows the app's language
 ## Installation
 
 Kotilo ships as a per-user NSIS installer: `Kotilo_<version>_x64-setup.exe`
-(for example `Kotilo_0.11.1_x64-setup.exe`).
+(for example `Kotilo_0.11.2_x64-setup.exe`).
 
 - **No administrator rights are needed.** The installer runs in per-user mode
   (`installMode: currentUser`).

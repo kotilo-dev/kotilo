@@ -13,7 +13,7 @@ diline (Türkçe ya da İngilizce) göre açılır.
 ## Kurulum
 
 Kotilo kullanıcı başına kurulan bir NSIS kurulum dosyasıyla gelir:
-`Kotilo_<sürüm>_x64-setup.exe` (örneğin `Kotilo_0.11.1_x64-setup.exe`).
+`Kotilo_<sürüm>_x64-setup.exe` (örneğin `Kotilo_0.11.2_x64-setup.exe`).
 
 - **Yönetici hakkı gerekmez.** Kurulum kullanıcı kipinde çalışır
   (`installMode: currentUser`).

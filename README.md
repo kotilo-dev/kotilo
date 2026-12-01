@@ -185,7 +185,7 @@ Bug reports, fixes and new agent adapters are welcome. Read [CONTRIBUTING.md](CO
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-Kotilo is applying to the SignPath Foundation. Until the project is accepted, release binaries are unsigned (every release so far, up to and including `v0.11.1`, is an unsigned beta); this section will say from which version on releases are signed.
+Kotilo is applying to the SignPath Foundation. Until the project is accepted, release binaries are unsigned (every release so far, up to and including `v0.11.2`, is an unsigned beta); this section will say from which version on releases are signed.
 
 - **What is signed:** Kotilo's own binaries, built from this repository: the installer and uninstaller, `kotilo.exe`, `kotilo-hub.exe`, `kotilo-hook.exe` and `kotilo-docs.exe`. Third-party libraries shipped with the app (for example `e_sqlite3.dll` and the Whisper runtime) and Microsoft's ConPTY (`conpty.dll`, `OpenConsole.exe`, already signed by Microsoft) are not signed by this project.
 - **Builds:** release binaries are built by GitHub Actions from this repository ([`.github/workflows/release.yml`](.github/workflows/release.yml), [`scripts/release.ps1`](scripts/release.ps1)); nothing is built or signed on a personal machine for a release.
