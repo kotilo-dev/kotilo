@@ -173,7 +173,9 @@ if ($Sign) {
     $bundle.windows = [ordered]@{
         signCommand = [ordered]@{
             cmd  = 'powershell'
-            args = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $signScript, '%1')
+            # No `-ExecutionPolicy Bypass`: sign.ps1 is a local file, which the default
+            # RemoteSigned policy runs, and endpoint security tools watch for that flag.
+            args = @('-NoProfile', '-NonInteractive', '-File', $signScript, '%1')
         }
     }
 }

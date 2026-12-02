@@ -67,7 +67,11 @@ jobs:
         shell: pwsh
         run: ./scripts/release.ps1 -Arch ${{ matrix.arch }}
 
-      # Code signing (later): SignPath Foundation, D-047. The exe, the sidecars and their DLLs
+      # Code signing: the Windows installers built here are unsigned. Signed ones are built on the
+      # maintainer's machine (Certum cloud certificate, unlocked from a phone) with
+      # scripts/release-windows-signed.ps1, which replaces these assets and their latest.json
+      # entries in the draft before it is published (D-084).
+      # If SignPath Foundation accepts the project (D-047), signing moves here. The exe, the sidecars and their DLLs
       # must be signed before bundling and the installer before its updater `.sig` is made (a
       # signature changes the file the `.sig` covers), so the step splits the build:
       #   1. release.ps1 with a SignPath-backed sign command (bundle.windows.signCommand) or
