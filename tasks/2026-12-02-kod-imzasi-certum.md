@@ -68,6 +68,7 @@ Kotilo 0.11.3, Windows kurulumları Certum açık kaynak sertifikasıyla imzalı
 - x64 deneme derlemesi (`-NoUpload`): kurulumun içindeki 24 exe/dll doğrulandı; kullanıcı başka bir makinede eski sürümün üzerine kurdu, imzayı gördü, kurulum sorunsuz.
 - Kurulum kancası komutu Restricted kuralı altında, bayraksız denendi: süreç durduruldu.
 - 0.11.3: CI 7/7 yeşil, Release iş akışı 6/6. Yayımlanan taslaktan indirilen dosyalar bağımsız kontrol edildi: iki kurulum ve iki docs CLI geçerli + zaman damgalı; içerideki 24 (x64) ve 19 (ARM64) dosyanın hepsi geçerli + zaman damgalı; `latest.json` Windows imzaları `.sig` dosyalarıyla aynı; yayımdan sonra güncelleme beslemesi 0.11.3 veriyor.
+- 2026-12-04 yayımdan sonra kullanıcı: 0.11.3 "kuruldu, sorun yok" (uygulama içi güncelleme mi, elle kurulum mu olduğu belirtilmedi).
 - Doğrulanmayan: Smart App Control açık bir makinede kurulum; 0.11.2'den 0.11.3'e gerçek otomatik güncelleme; ARM64 kurulumun gerçek ARM cihazda çalışması.
 
 ### Değişen nesneler / dosyalar
