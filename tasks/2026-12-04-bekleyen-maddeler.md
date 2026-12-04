@@ -1,6 +1,6 @@
 # Bekleyen maddeler: tray testi, sihirbaz ajan renkleri, kararsız testler, push
 
-**Durum:** DEVAM EDİYOR
+**Durum:** TAMAMLANDI
 **Tarih:** 2026-12-04 (son güncelleme: 2026-12-04)
 **Etkilenen yer:** `apps/desktop` (tray, avatar renkleri, e2e), `hub/tests/Hub.Service.Tests`, `DESIGN_SYSTEM.md`. SAP'a yazma yok.
 
@@ -21,7 +21,7 @@ Kapsam: 1, 2, 6, 7 numaralı maddeler. Kapsam dışı: 5 (kullanıcı "kalsın" 
 - [x] 2. Sihirbaz ajanlarının light renklerini §2.4 kuralıyla koddan türetmek; testler ve DESIGN_SYSTEM.
 - [x] 3. Kararsız hub testinin nedenini CI kaydından bulup düzeltmek.
 - [x] 4. "assistant chat" e2e testinin nedenini bulmak (temiz tam e2e çalışmasıyla).
-- [ ] 5. Tüm testler; commit; kullanıcı onayıyla push ve CI kontrolü.
+- [x] 5. Tüm testler; commit; kullanıcı onayıyla push ve CI kontrolü.
 
 ### Riskler ve varsayımlar
 - Push, değişiklikleri GitHub'a gönderir ve CI'ı başlatır. Kullanıcı bu iş için "yapalım" dedi.
@@ -60,4 +60,13 @@ Tray ve assistant e2e testlerinin, macOS'taki hub testinin nedenleri bulunup dü
 
 ### Yapılmayanlar ve açık kalanlar
 - `DictationServiceTests.Body_limit_follows_max_minutes` bu oturumda bir kez başarısız oldu. O sırada makinede tam e2e paketi de çalışıyordu. Hata mesajı kaydedilmedi ve hata üç denemede yeniden üretilemedi. Kanıt olmadan düzeltme yapılmadı; ders `tasks/lessons.md` dosyasına yazıldı.
+- Push yapıldı (520b00f..cd72631); CI çalışması 47324685083 yedi işin hepsinde yeşil.
 - 520b00f'nin CI çalışmasındaki "başarısız" sonuç kodla ilgili değil: macOS hub işine 15 dakika boyunca makine atanmamış ve iş iptal edilmiş.
+
+### ⚠ Senden beklenenler (şimdi)
+| # | Eylem | Neden | Aciliyet | İşi durduruyor mu? (Evet/Hayır) |
+|---|---|---|---|---|
+| 1 | Light temada bir sihirbaz ajanının avatarına göz atmak | Renkler testle denetlendi ama gözle bakılmadı | Düşük | Hayır |
+
+### Sonraki oturum için not
+Her şey push edildi ve CI yeşil. Sıradaki büyük iş Certum imzalaması (onay bekleniyor), ardından pazarlama.
