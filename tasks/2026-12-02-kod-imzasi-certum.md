@@ -68,8 +68,8 @@ Kotilo 0.11.3, Windows kurulumları Certum açık kaynak sertifikasıyla imzalı
 - x64 deneme derlemesi (`-NoUpload`): kurulumun içindeki 24 exe/dll doğrulandı; kullanıcı başka bir makinede eski sürümün üzerine kurdu, imzayı gördü, kurulum sorunsuz.
 - Kurulum kancası komutu Restricted kuralı altında, bayraksız denendi: süreç durduruldu.
 - 0.11.3: CI 7/7 yeşil, Release iş akışı 6/6. Yayımlanan taslaktan indirilen dosyalar bağımsız kontrol edildi: iki kurulum ve iki docs CLI geçerli + zaman damgalı; içerideki 24 (x64) ve 19 (ARM64) dosyanın hepsi geçerli + zaman damgalı; `latest.json` Windows imzaları `.sig` dosyalarıyla aynı; yayımdan sonra güncelleme beslemesi 0.11.3 veriyor.
-- 2026-12-04 yayımdan sonra kullanıcı: 0.11.3 "kuruldu, sorun yok" (uygulama içi güncelleme mi, elle kurulum mu olduğu belirtilmedi).
-- Doğrulanmayan: Smart App Control açık bir makinede kurulum; 0.11.2'den 0.11.3'e gerçek otomatik güncelleme; ARM64 kurulumun gerçek ARM cihazda çalışması.
+- 2026-12-04 yayımdan sonra kullanıcı: 0.11.2 kurulu makinede uygulama içi güncellemeyle 0.11.3 kuruldu, sorun yok: imzalı sürüme otomatik güncelleme yolu çalışıyor.
+- Doğrulanmayan: Smart App Control açık bir makinede kurulum; ARM64 kurulumun gerçek ARM cihazda çalışması.
 
 ### Değişen nesneler / dosyalar
 `scripts/release-windows-signed.ps1`, `scripts/release.ps1`, `apps/desktop/src-tauri/windows/installer-hooks.nsh`, `README.md`, `apps/desktop/docs/{,tr/}user-guide.md`, `apps/desktop/docs/{,tr/}troubleshooting.md`, `docs/DECISIONS.md` (D-084), sürüm dosyaları (`package.json`, `package-lock.json`, `tauri.conf.json`, `hub/Directory.Build.props`), `tasks/lessons.md`.
@@ -83,8 +83,7 @@ Kotilo 0.11.3, Windows kurulumları Certum açık kaynak sertifikasıyla imzalı
 ### ⚠ Senden beklenenler (şimdi)
 | # | Eylem | Neden | Aciliyet | İşi durduruyor mu? (Evet/Hayır) |
 |---|---|---|---|---|
-| 1 | 0.11.2 kurulu makinede uygulama içi güncellemeyi kabul edip 0.11.3'ün açıldığını bildirmek | İmzalı sürüme otomatik güncelleme yolunun gerçek kanıtı | Bu hafta | Hayır |
-| 2 | Fırsat olursa Smart App Control açık bir makinede kurulum denemek | İmzanın engeli kaldırdığının doğrudan kanıtı | Düşük | Hayır |
+| 1 | Fırsat olursa Smart App Control açık bir makinede kurulum denemek | İmzanın engeli kaldırdığının doğrudan kanıtı | Düşük | Hayır |
 
 ### Sonraki oturum için not
 Sonraki Windows sürümleri: tag → Release iş akışı → `./scripts/release-windows-signed.ps1` (SimplySign Desktop girişli, güncelleyici şifresiyle) → taslağı kontrol → yayımla. Sertifika parmak izi 6BDCDC7D3174AD4C77274983C44A0B7921FFAEFB. Pazarlama işi imzalamadan sonraya bırakılmıştı; sıradaki iş o.
