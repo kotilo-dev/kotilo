@@ -30,3 +30,10 @@
 - 2026-12-04 · Before calling an e2e test "pre-existing broken", repeat it under load (`--repeat-each=6
   --workers=6`): the tray test passed alone and failed under load because its only hub snapshot came from
   timers that fire before a slow app listens.
+- 2026-12-04 · Before telling the user to `git checkout <tag>` and run a script, check the script exists at
+  that tag (`git cat-file -e <tag>:<path>`): `release-windows-signed.ps1` was added after `v0.11.2`, so the
+  signed dry run failed with "not recognized". Dry runs (`-NoUpload`) now build the current tree instead.
+- 2026-12-04 · Agent shells run with `PSExecutionPolicyPreference=Bypass`, so execution-policy problems never show
+  up in my own runs. Before claiming a script "runs under the default policy", test in a child with that variable
+  removed. Windows PowerShell 5.1 has its own policy (Undefined = Restricted here), separate from pwsh 7's
+  RemoteSigned: Tauri's signCommand now calls `pwsh`, not `powershell`.

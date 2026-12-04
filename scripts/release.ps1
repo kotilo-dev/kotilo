@@ -145,6 +145,16 @@ $signScript = Join-Path $root 'scripts\sign.ps1'
 if ($Sign) {
     $toSign = @($sidecarHub) + @(Get-ChildItem $hubFiles -Recurse -File -Include *.dll, *.exe | ForEach-Object FullName)
     Invoke-Native 'sign: hub sidecar + native files' { & $signScript @toSign }
+
+    # Tauri signs the NSIS plugins it uses itself (System, nsDialogs, …) in its NSIS cache, but not
+    # nsExec.dll, which our installer hooks use; the installer unpacks it to a temp folder and loads
+    # it, so sign it the same way. Without the cache (first build) the installer check catches it.
+    $nsExec = Join-Path $env:LOCALAPPDATA 'tauri\NSIS\Plugins\x86-unicode\nsExec.dll'
+    if (-not (Test-Path $nsExec)) {
+        Write-Warning "sign: $nsExec not found (Tauri downloads NSIS during this build); run again to sign it"
+    } elseif ((Get-AuthenticodeSignature -LiteralPath $nsExec).Status -ne 'Valid') {
+        Invoke-Native 'sign: NSIS nsExec plugin' { & $signScript $nsExec }
+    }
 }
 
 # --- 4. Tauri build ---------------------------------------------------------------------------
@@ -170,11 +180,15 @@ if ($hasUpdaterKey) {
 }
 
 if ($Sign) {
+    # PowerShell 7, not Windows PowerShell: no `-ExecutionPolicy Bypass` (endpoint security tools
+    # watch for that flag), so the policy must allow a local script. PowerShell 7 defaults to
+    # RemoteSigned; Windows PowerShell keeps its own policy, Restricted on Windows clients unless set.
+    if (-not (Get-Command pwsh -ErrorAction SilentlyContinue)) {
+        throw 'signing needs PowerShell 7 (pwsh) on PATH: winget install Microsoft.PowerShell'
+    }
     $bundle.windows = [ordered]@{
         signCommand = [ordered]@{
-            cmd  = 'powershell'
-            # No `-ExecutionPolicy Bypass`: sign.ps1 is a local file, which the default
-            # RemoteSigned policy runs, and endpoint security tools watch for that flag.
+            cmd  = 'pwsh'
             args = @('-NoProfile', '-NonInteractive', '-File', $signScript, '%1')
         }
     }

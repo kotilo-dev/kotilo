@@ -21,7 +21,8 @@
     4. uploads the installers, their `.sig` files and the standalone docs CLI over the draft's
        unsigned copies and patches the Windows entries of latest.json with the new signatures.
 
-  Publishing the draft stays a manual step. Nothing is uploaded with -NoUpload.
+  Publishing the draft stays a manual step. Nothing is uploaded with -NoUpload; such a dry run
+  only warns when HEAD is not the tag or the tree is not clean, and builds the current tree.
 
   Prerequisites (besides those of release.ps1):
     - SimplySign Desktop installed and logged in (the certificate shows up in Cert:\CurrentUser\My).
@@ -29,6 +30,7 @@
       (default ~\.tauri\<exePrefix>.key). Its password: TAURI_SIGNING_PRIVATE_KEY_PASSWORD, or
       asked for (Enter for none).
     - ARM64: LLVM/clang (`winget install LLVM.LLVM`); release.ps1 adds the Rust target itself.
+    - 7-Zip (`winget install 7zip.7zip`), to unpack each installer and check every file in it.
     - GitHub CLI logged in with write access to the repository.
 
 .EXAMPLE
@@ -95,15 +97,20 @@ try {
     Write-Step "checks for $Tag ($($Arch -join ', '))"
 
     if ($Tag -ne "v$version") { throw "tag $Tag does not match tauri.conf.json version $version" }
+    # A dry run (-NoUpload) may build the current tree, e.g. to try the signing path before the next
+    # tag exists; what gets uploaded must match the tag exactly.
+    function Assert-ReleaseTree([string] $Problem) {
+        if ($NoUpload) { Write-Warning "$Problem (dry run: building the current tree)" } else { throw $Problem }
+    }
     $tagCommit = Invoke-Checked 'git rev-parse tag' { git -C $root rev-parse "$Tag^{commit}" }
     $head = Invoke-Checked 'git rev-parse HEAD' { git -C $root rev-parse HEAD }
-    if ($tagCommit -ne $head) { throw "HEAD ($head) is not the commit of $Tag ($tagCommit); run: git checkout $Tag" }
+    if ($tagCommit -ne $head) { Assert-ReleaseTree "HEAD ($head) is not the commit of $Tag ($tagCommit); run: git checkout $Tag" }
     # Changed tracked files, and untracked files where the build picks them up (release.ps1 copies
     # adapters/ wholesale, the hub csproj globs *.cs); untracked notes elsewhere do not matter.
     $dirty = @(Invoke-Checked 'git status' { git -C $root status --porcelain } | Where-Object {
             $_ -notlike '`?`? *' -or $_ -match '^\?\? (adapters|hub|apps|crates|schema|scripts)/'
         })
-    if ($dirty) { throw "working tree differs from the tag; a signed release must match it exactly:`n$($dirty -join "`n")" }
+    if ($dirty) { Assert-ReleaseTree "working tree differs from the tag; a signed release must match it exactly:`n$($dirty -join "`n")" }
 
     if (-not $NoUpload) {
         $release = Invoke-Checked 'gh release view' { gh release view $Tag --json isDraft,assets } | ConvertFrom-Json
@@ -116,6 +123,10 @@ try {
         }
         if ($names -notcontains 'latest.json') { throw "draft $Tag has no latest.json (was the updater key secret missing in CI?)" }
     }
+
+    $sevenZip = (Get-Command 7z -ErrorAction SilentlyContinue).Source
+    if (-not $sevenZip) { $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe' }
+    if (-not (Test-Path $sevenZip)) { throw "7-Zip is needed to check the files inside the installers: winget install 7zip.7zip" }
 
     if ($Arch -contains 'arm64' -and -not (Get-Command clang -ErrorAction SilentlyContinue) -and
         -not (Test-Path (Join-Path $env:ProgramFiles 'LLVM\bin\clang.exe'))) {
@@ -195,13 +206,31 @@ try {
         $installer = Get-ChildItem $artifacts -File -Filter "*_$($version)_$a-setup.exe" | Select-Object -First 1
         if (-not $installer) { throw "verify: no $a installer in $artifacts" }
         $docsAsset = Join-Path $artifacts "$prefix-docs-$version-$triple.exe"
-        # The app exe is signed in the cargo release dir; the sidecars are signed (and packed) from
-        # src-tauri\binaries\, while their copies in the release dir stay as cargo left them.
-        $inner = @(Join-Path $cargoTarget "$triple\release\$prefix.exe") +
-            @('hook', 'docs', 'statusline', 'hub' | ForEach-Object { Join-Path $tauriDir "binaries\$prefix-$_-$triple.exe" })
-        $hubFiles = Get-ChildItem (Join-Path $root 'target\release-staging\hub-files') -Recurse -File -Include *.dll, *.exe |
-            ForEach-Object FullName
-        foreach ($f in @($installer.FullName, $docsAsset) + $inner + $hubFiles) { Test-OurSignature $f $Thumbprint }
+        foreach ($f in @($installer.FullName, $docsAsset)) { Test-OurSignature $f $Thumbprint }
+
+        # What ships is what counts: Tauri signs copies (the app exe in the cargo release dir stays
+        # unsigned), so unpack the installer and check every exe/dll in it, NSIS plugins included.
+        # ConPTY is Microsoft-signed and shipped as is.
+        $unpacked = Join-Path ([IO.Path]::GetTempPath()) "$prefix-verify-$a"
+        Remove-Item $unpacked -Recurse -Force -ErrorAction SilentlyContinue
+        Invoke-Checked "unpack $($installer.Name)" { & $sevenZip x -y -bso0 -bsp0 "-o$unpacked" $installer.FullName }
+        $packed = @(Get-ChildItem $unpacked -Recurse -File -Include *.exe, *.dll)
+        foreach ($name in @("$prefix.exe", 'uninstall.exe') + @('hook', 'docs', 'statusline', 'hub' | ForEach-Object { "$prefix-$_.exe" })) {
+            if (-not ($packed | Where-Object Name -eq $name)) { throw "verify: $name is missing from $($installer.Name)" }
+        }
+        foreach ($f in $packed) {
+            if ($f.FullName -like "$unpacked\conpty\*") {
+                $sig = Get-AuthenticodeSignature -LiteralPath $f.FullName
+                if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch '^CN=Microsoft Corporation,') {
+                    throw "verify: $($f.FullName) should carry Microsoft's signature, has $($sig.Status) $($sig.SignerCertificate.Subject)"
+                }
+                Write-Host "  ok  $($f.FullName) (Microsoft)"
+            } else {
+                Test-OurSignature $f.FullName $Thumbprint
+            }
+        }
+        Write-Host "  $($packed.Count) files in $($installer.Name) checked"
+        Remove-Item $unpacked -Recurse -Force
 
         $sigFile = "$($installer.FullName).sig"
         if (-not (Test-Path $sigFile)) { throw "verify: updater signature missing: $sigFile" }

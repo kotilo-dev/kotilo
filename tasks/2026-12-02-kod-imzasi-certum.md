@@ -1,7 +1,7 @@
 # Windows sürümlerini Certum sertifikasıyla imzalamak
 
 **Durum:** DEVAM EDİYOR
-**Tarih:** 2026-12-02 (son güncelleme: 2026-12-02)
+**Tarih:** 2026-12-02 (son güncelleme: 2026-12-04)
 **Etkilenen yer:** Certum hesabı (kullanıcı), `.github/workflows/release.yml`, `apps/desktop/src-tauri/tauri.conf.json` (imza komutu), README "Code signing policy", `docs/DECISIONS.md` (D-084), kullanıcı belgeleri (SmartScreen notları). SAP'a yazma yok.
 
 ## A. BRIEF (işe başlamadan önce)
@@ -23,11 +23,14 @@ Kotilo'nun Windows sürümleri şimdiye kadar imzasız çıktı. Bu yüzden Smar
 
 ### Plan
 - [x] 1. (kullanıcı) Certum "Data verification": kişisel bilgiler, proje adresi, kimlik belgesi. 2026-12-02 gönderildi (otomatik kimlik doğrulaması; belgeler: doğalgaz faturası, depo sayfası, katkı verenler, GitHub profili). Certum incelemesi 1–7 gün. IDnow kimlik doğrulaması aynı gün tamamlandı.
-- [ ] 2. (kullanıcı) Certum onayı ve "Certificate activation": SimplySign hesabı + mobil uygulama, sertifikanın SimplySign'da etkinleştirilmesi.
+- [x] 2. (kullanıcı) 2026-12-04: Certum doğrulamayı bitirdi; aynı gün etkinleştirme yapıldı (RSA 3072 bulut anahtarı, SimplySign mobil uygulaması "imza + tek kullanımlık kod" işleviyle etkinleştirildi). Sertifika 2026-12-04'te düzenlendi, geçerlilik sonu 2027-12-04. Sırada: SimplySign Desktop kurulumu ve girişi; SimplySign Desktop kuruldu; sertifika `Cert:\CurrentUser\My`'de görünüyor (özel anahtarlı, Certum Code Signing 2021 CA). 2026-12-04 deneme imzası: `sign.ps1` ile bir `.ps1` dosyası imzalandı, `Get-AuthenticodeSignature` Valid, zaman damgası Certum Timestamp 2026.
 - [x] 3. Yol kararı: C (yerel imza). 2026-12-02 kullanıcı onayladı. Düzeltme: yalnızca kurulum dosyasını sonradan imzalamak yetmez (içerideki exe/DLL'ler imzasız kalır, Smart App Control engeller); Windows paketleri yerelde `release.ps1 -Sign` ile derlenir.
 - [x] 4. `scripts/release-windows-signed.ps1` yazıldı: ön kontroller (etikette temiz ağaç, taslak sürüm, sertifika, güncelleyici anahtarı, ARM64 için clang), kanarya imzası, mimari başına `release.ps1 -Sign`, imza + zaman damgası + `.sig` anahtar kimliği doğrulaması, taslağa yükleme ve `latest.json` Windows imzalarının güncellenmesi.
 - [x] 5. (kullanıcı) ARM64 için LLVM kurulumu (`winget install LLVM.LLVM`). 2026-12-02: winget sonunda 0x8007029c hatası verdi ama LLVM 23.1.7 kurulmuş, `clang --version` çalışıyor. İmzasız ARM64 deneme derlemesi 2,8 dakikada durdu: `ring` için MSVC ARM64 araçları (`cl.exe`/`lib.exe`, VS bileşeni `Microsoft.VisualStudio.Component.VC.Tools.ARM64`) Build Tools 2022'de kurulu değil; Windows SDK'nın arm64 kütüphaneleri var. Kullanıcı bileşeni kurdu; ikinci deneme 10,3 dakikada başarılı (`Kotilo_0.11.2_arm64-setup.exe` 40,96 MB, CI'ınki 40,40 MB; fark yerel araç sürümlerinden). Ayrıca EDR için: kanarya imzası artık kendi `.ps1` dosyamıza atılıyor (sistem exe kopyası değil), `release.ps1` signCommand'dan `-ExecutionPolicy Bypass` kaldırıldı (makine politikası RemoteSigned).
 - [ ] 6. Sertifika gelince ilk gerçek deneme: `-Arch x64 -NoUpload`, sonra kurulumun temiz bir makinede (Smart App Control açık) denenmesi.
+  - 2026-12-04 denemeleri ve bulunan sorunlar: (a) betik v0.11.2 etiketinde yok; `-NoUpload` artık etiket/temiz ağaç farkında yalnızca uyarıyor ve mevcut ağacı derliyor. (b) `sign.ps1` taşınma zip'inden kalan "internetten indirildi" işareti yüzünden RemoteSigned altında çalışmadı; işaret üç betikten kaldırıldı. (c) Tauri'nin imza komutu `powershell` (5.1) çağırıyordu; 5.1'in kuralı bu makinede Restricted, `-ExecutionPolicy Bypass` 2026-12-02'de kaldırılmıştı; komut `pwsh` oldu. (d) Derleme imzalı çıktı; kurulum açılıp bakıldı: 24 exe/dll'in 21'i bizim imzamızla, conpty'nin 2 dosyası Microsoft imzasıyla, yalnızca NSIS eklentisi `nsExec.dll` imzasız (Tauri onu imzalamıyor, kurulum kancalarımız kullanıyor). `release.ps1 -Sign` artık Tauri'nin NSIS önbelleğindeki `nsExec.dll`'i imzalıyor; doğrulama, cargo klasöründeki kopyalar yerine kurulumu 7-Zip ile açıp içindeki her exe/dll'i denetliyor (eski liste, Tauri'nin imzalamadığı cargo kopyasına baktığı için yanlış hata verdi).
+  - 2026-12-04 son deneme başarılı: `release-windows-signed.ps1 -Arch x64 -NoUpload` uçtan uca geçti. Kurulum, docs CLI ve kurulumun içindeki 24 exe/dll'in hepsi doğrulandı (22'si bizim imzamız + zaman damgası, conpty'nin 2'si Microsoft); `.sig` doğru güncelleyici anahtarıyla (ABF470B9D1FDC010). Sırada: temiz makinede Smart App Control açıkken kurulum denemesi (kullanıcı).
+  - Açık: kurulum kancası (`installer-hooks.nsh`) hub'ı durdurmak için `powershell -ExecutionPolicy Bypass` çalıştırıyor; güvenlik yazılımları bu bayrağı izliyor. İmzalı sürümden önce değerlendirilecek.
 - [ ] 7. README "Code signing policy", kullanıcı belgeleri (EN/TR SmartScreen notları) ilk imzalı sürümle birlikte. D-084 ve `release.yml` yorumu 2026-12-02 yazıldı.
 - [ ] 8. İmzalı ilk sürüm (kullanıcı isteyince): imza ve güncelleme yolu temiz bir makinede kontrol edilir.
 
@@ -40,7 +43,7 @@ Kotilo'nun Windows sürümleri şimdiye kadar imzasız çıktı. Bu yüzden Smar
 ### ⚠ Senden beklenenler (başlamadan önce)
 | # | Karar / eylem | Neden gerekli | İşi durduruyor mu? (Evet/Hayır) | Cevap |
 |---|---|---|---|---|
-| 1 | Certum "Data verification" formunu doldur ve kimlik belgesini yükle | Sertifika ancak Certum onaylayınca düzenleniyor | Evet | |
+| 1 | Certum "Data verification" formunu doldur ve kimlik belgesini yükle | Sertifika ancak Certum onaylayınca düzenleniyor | Evet | Yapıldı; Certum 2026-12-04'te doğrulamayı bitirdi |
 | 2 | Onay e-postası gelince "Certificate activation" adımını yap, sonucu bana yaz | Teknik denemeler etkin sertifika olmadan başlayamaz | Evet | |
 
 ### Kararlar
