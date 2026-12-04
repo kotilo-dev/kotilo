@@ -36,7 +36,8 @@ async function openAssistant(page: Page, params: Record<string, string>): Promis
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 400, height: 580 });
   await page.goto(`/?${new URLSearchParams({ view: "assistant", theme: "dark", lang: "en", ...params }).toString()}`);
-  await expect(page.locator("html")).toHaveAttribute("data-view", "assistant");
+  // The first page of a run waits for Vite's cold compile, like `waitForApp` (30 s).
+  await expect(page.locator("html")).toHaveAttribute("data-view", "assistant", { timeout: 30_000 });
   await expect(page.getByTestId("assistant")).toBeVisible();
   return errors;
 }

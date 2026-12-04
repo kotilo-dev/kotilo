@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForApp } from "./app";
 import { startAtFixtureTime } from "./clock";
 
 startAtFixtureTime(test);
@@ -30,6 +31,9 @@ test("tray menu · usage summary and waiting sessions", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/?theme=dark&lang=en");
+  // The setup's timed snapshots can all land before a slow (loaded) app listens; send one more.
+  await waitForApp(page);
+  await page.evaluate(() => window.__e2e.pushHubSnapshot());
   await expect
     .poll(async () => (await page.evaluate(() => window.__e2eTray.menus.at(-1) ?? [])).join("|"), { timeout: 10_000 })
     .toMatch(/^Today: .+ tokens ≈ .+\|5-hour block: .+ left\|Claude Code · 5-hour 42%\|Claude Code · Weekly 18%\|Codex CLI · 5-hour 62%\|Codex CLI · Weekly 31%\|---\|Waiting for you\|gateway · Codex CLI · Needs permission\|---\|Show .+\|Quit .+$/);

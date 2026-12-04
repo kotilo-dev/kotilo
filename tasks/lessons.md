@@ -24,3 +24,9 @@
 - 2026-11-29 · Playwright checks of kotilo.dev: scroll through the page before a full-page screenshot, or
   `loading="lazy"` images come out as black boxes; stub `api.github.com`, or repeated loads hit the rate
   limit and the 403s look like site errors.
+- 2026-12-04 · When filtering test output with grep, keep the failure message (`-A12` after `[FAIL]`, or
+  `--reporter=line` without heavy filters). A one-off failure (`Body_limit_follows_max_minutes`) could not be
+  diagnosed because only the `[FAIL]` line was kept and it never reproduced.
+- 2026-12-04 · Before calling an e2e test "pre-existing broken", repeat it under load (`--repeat-each=6
+  --workers=6`): the tray test passed alone and failed under load because its only hub snapshot came from
+  timers that fire before a slow app listens.

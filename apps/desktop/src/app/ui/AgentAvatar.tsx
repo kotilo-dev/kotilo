@@ -1,11 +1,13 @@
 /** DESIGN_SYSTEM §2.4: square avatar, agent letter in its ink on its tile. */
 import { agentIdentity } from "../agentIdentity";
 import { useDefinitionsStore } from "../../stores/definitionsStore";
+import { useResolvedTheme } from "../theme/resolvedTheme";
 import { agentDisplayName } from "./agents";
 
 export function AgentAvatar({ agent, size = 28 }: { agent: string; size?: number }) {
   const definitions = useDefinitionsStore((s) => s.definitions);
-  const id = agentIdentity(agent, definitions);
+  const theme = useResolvedTheme((s) => s.theme);
+  const id = agentIdentity(agent, definitions, theme);
   const name = agentDisplayName(agent, definitions);
   return (
     <span

@@ -2,10 +2,13 @@
  * Agent identity (DESIGN_SYSTEM §2.4): avatar letter + tile/ink colours. The adapter
  * definition (`adapter.json` `avatar`) is the source; built-in agents render their colours
  * through the `--agent-<key>-*` tokens in `index.css` (kept equal to their adapter.json by
- * `agentIdentity.test.ts`), user adapters with the hex values from their own file. Keyed by
+ * `agentIdentity.test.ts`), user adapters with the hex values from their own file (on light
+ * themes the pair derived from it, `avatarColors.ts`). Keyed by
  * both the desktop's pane `AgentKind` and the adapter id (`claude-code`, `codex`, …).
  */
 import type { AdapterDefinition, AgentKind } from "../lib/ipc";
+import { avatarColorsForTheme } from "./avatarColors";
+import type { ResolvedTheme } from "./theme/resolvedTheme";
 import { useDefinitionsStore } from "../stores/definitionsStore";
 
 export type AgentIdentityKey =
@@ -57,6 +60,7 @@ const ADAPTER_FOR_KIND: Partial<Record<string, string>> = { claude: "claude-code
 export function agentIdentity(
   kindOrAdapterId: AgentKind | string,
   definitions: readonly AdapterDefinition[] = useDefinitionsStore.getState().definitions,
+  theme: ResolvedTheme = "dark",
 ): AgentIdentity {
   const raw = kindOrAdapterId.toLowerCase();
   const key = (ALIASES[raw] ?? (raw in LETTERS ? raw : "other")) as AgentIdentityKey;
@@ -64,7 +68,7 @@ export function agentIdentity(
   const avatar = definitions.find((d) => d.id === adapterId)?.avatar ?? null;
   if (key === "other" && avatar) {
     // A user adapter: its colours are data from its own adapter.json.
-    return { key, letter: avatar.letter, bg: avatar.bg, ink: avatar.ink };
+    return { key, letter: avatar.letter, ...avatarColorsForTheme(avatar.bg, avatar.ink, theme) };
   }
   return {
     key,

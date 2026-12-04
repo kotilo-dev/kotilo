@@ -11,6 +11,7 @@ using Serilog.Events;
 namespace Hub.Service.Tests;
 
 /// <summary><c>/v1/assistant/*</c> against a fake OpenAI-compatible server that streams server-sent events.</summary>
+[Collection(GlobalLoggerTests.Name)]
 public sealed class AssistantApiTests(HubFixture hub) : IClassFixture<HubFixture>, IAsyncLifetime
 {
     /// <summary>Words that only appear in the conversation: the log must never contain them.</summary>

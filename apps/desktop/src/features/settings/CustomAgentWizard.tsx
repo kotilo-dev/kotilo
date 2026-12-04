@@ -9,6 +9,8 @@ import { APP_SLUG, HOOK_COMMAND } from "../../app/constants";
 import { useStrings } from "../../app/i18n";
 import { agentsSaveUserDefinition, clipboardWriteText, hubRequest, type UserAdapterDefinition } from "../../lib/ipc";
 import { useDefinitionsStore } from "../../stores/definitionsStore";
+import { avatarColorsForTheme } from "../../app/avatarColors";
+import { useResolvedTheme } from "../../app/theme/resolvedTheme";
 import { useToastStore } from "../../stores/toastStore";
 import { Button, Dialog, Field, Select, TextInput } from "./controls";
 import {
@@ -73,12 +75,15 @@ export function CodeBlock({ code, label }: { code: string; label: string }) {
 }
 
 function Swatch({ bg, ink, letter, size = 30 }: { bg: string; ink: string; letter: string; size?: number }) {
-  // User avatar colours are data (adapter.json hex), so they are applied inline.
+  // User avatar colours are data (adapter.json hex), so they are applied inline; light themes
+  // preview the derived light pair the avatar will use (DESIGN_SYSTEM §2.4).
+  const theme = useResolvedTheme((s) => s.theme);
+  const colors = avatarColorsForTheme(bg, ink, theme);
   return (
     <span
       aria-hidden
       className="inline-flex shrink-0 items-center justify-center rounded-button font-bold"
-      style={{ width: size, height: size, background: bg, color: ink, fontSize: Math.round(size * 0.46) }}
+      style={{ width: size, height: size, background: colors.bg, color: colors.ink, fontSize: Math.round(size * 0.46) }}
     >
       {letter || "?"}
     </span>

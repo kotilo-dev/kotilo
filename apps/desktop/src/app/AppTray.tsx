@@ -21,6 +21,14 @@ import { useRouteStore } from "../stores/routeStore";
 /** The stream updates usage every few seconds; the menu follows at most this often. */
 const UPDATE_THROTTLE_MS = 5_000;
 
+interface AppliedMenu {
+  signature: string;
+  at: number;
+  menu: Menu | null;
+  /** Hub connection the applied menu shows; `null` before the first one. */
+  connected: boolean | null;
+}
+
 export function AppTray() {
   const s = useStrings();
   const stateLabel = useStateLabel();
@@ -56,21 +64,23 @@ export function AppTray() {
   }, []);
 
   const summary = traySummary({ connected, usage, limits, sessions }, s, APP_NAME, stateLabel);
-  const latest = useRef({ summary, s });
-  latest.current = { summary, s };
-  const applied = useRef<{ signature: string; at: number; menu: Menu | null }>({ signature: "", at: 0, menu: null });
+  const latest = useRef({ summary, s, connected });
+  latest.current = { summary, s, connected };
+  const applied = useRef<AppliedMenu>({ signature: "", at: 0, menu: null, connected: null });
 
   useEffect(() => {
     if (!tray || summary.signature === applied.current.signature) return;
-    const wait = Math.max(0, applied.current.at + UPDATE_THROTTLE_MS - Date.now());
+    // A hub (dis)connect shows at once: on start the menu was built before the hub answered and
+    // kept saying "not running" for the whole throttle window. Only usage ticks are throttled.
+    const wait = connected !== applied.current.connected ? 0 : Math.max(0, applied.current.at + UPDATE_THROTTLE_MS - Date.now());
     const timer = setTimeout(() => {
-      const { summary: now, s: strings } = latest.current;
+      const { summary: now, s: strings, connected: nowConnected } = latest.current;
       if (now.signature === applied.current.signature) return;
-      applied.current = { ...applied.current, signature: now.signature, at: Date.now() };
+      applied.current = { ...applied.current, signature: now.signature, at: Date.now(), connected: nowConnected };
       void applySummary(tray, now, strings, applied);
     }, wait);
     return () => clearTimeout(timer);
-  }, [tray, summary.signature]);
+  }, [tray, summary.signature, connected]);
 
   return null;
 }
@@ -79,7 +89,7 @@ async function applySummary(
   tray: TrayIcon,
   summary: TraySummary,
   s: Strings,
-  applied: { current: { signature: string; at: number; menu: Menu | null } },
+  applied: { current: AppliedMenu },
 ): Promise<void> {
   try {
     const waiting = summary.waiting.map((w) => ({

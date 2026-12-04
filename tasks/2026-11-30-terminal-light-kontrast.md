@@ -1,7 +1,7 @@
 # Light modda terminal yazılarının silik görünmesi
 
-**Durum:** KISMEN TAMAMLANDI (commit 1fb63eb, gözle kontrol bekliyor)
-**Tarih:** 2026-11-30 (son güncelleme: 2026-11-30)
+**Durum:** TAMAMLANDI (commit 1fb63eb; kullanıcı 2026-12-04'te gözle kontrol etti)
+**Tarih:** 2026-11-30 (son güncelleme: 2026-12-04)
 **Etkilenen yer:** `apps/desktop/src/features/terminal/` (terminalRegistry.ts, TerminalView.tsx, terminalRegistry.test.ts). SAP'a yazma yok.
 
 ## A. BRIEF (işe başlamadan önce)
@@ -50,9 +50,8 @@ Kod değişikliği hazır ve testler geçiyor. Gerçek uygulamada gözle kontrol
 - Commit: kullanıcı istemedi.
 - Saydam pencere + light tema: kontrol bilinçli olarak kapalı (gerekçe Riskler bölümünde). Sorun orada da görülürse ayrıca ele alınmalı.
 ### ⚠ Senden beklenenler (şimdi)
-| # | Eylem | Neden | Aciliyet | İşi durduruyor mu? (Evet/Hayır) |
-|---|---|---|---|---|
-| 1 | `npm --prefix apps/desktop run tauri dev` ile light modda bir agent oturumu açıp gri yazılara bak | Gerçek agent çıktısını yalnızca sen görebilirsin | Düşük | Hayır |
-| 2 | Sonuç iyiyse commit iste | Commit yalnızca istek üzerine yapılıyor | Düşük | Hayır |
+Senden beklenen bir şey yok.
+
+2026-12-04: Kullanıcı light modu gerçek uygulamada denedi: "light modun verdiği parlaklık dolayısıyla dark kadar iyi değil ama yine de iyi." İş kapatıldı.
 ### Sonraki oturum için not
 Değişiklik working tree'de, commit'lenmedi (`git status` üç dosyayı gösterir). Kullanıcı kontrol sonucunu söyleyince: iyiyse commit; yazılar hâlâ silikse oranı yükseltmeyi (ör. 7) veya saydam modda gerçek zemine göre çözüm aramayı değerlendir.

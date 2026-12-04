@@ -34,6 +34,9 @@ describe("agent identity from adapter definitions", () => {
     const user = { ...builtinDefinitions()[0]!, id: "my-agent", displayName: "My Agent", avatar: { letter: "M", bg: "#1c262e", ink: "#86c8f0" }, source: "user" as const };
     expect(agentIdentity("my-agent", [user])).toEqual({ key: "other", letter: "M", bg: "#1c262e", ink: "#86c8f0" });
     expect(agentIdentity("unknown", [user])).toMatchObject({ key: "other", letter: "?", bg: "var(--agent-other-bg)" });
+    // Light themes draw the pair derived from the user's ink; built-ins stay on their tokens.
+    expect(agentIdentity("my-agent", [user], "light")).toMatchObject({ key: "other", letter: "M", bg: "#dbeffb" });
+    expect(agentIdentity("codex", builtinDefinitions(), "light").bg).toBe("var(--agent-codex-bg)");
   });
 
   it("names agents from their definitions, with built-in fallbacks", () => {

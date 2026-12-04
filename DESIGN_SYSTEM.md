@@ -55,7 +55,7 @@ Her durum rengi için yarı saydam zemin (`rgba(… ,0.12–0.16)`) ve açık m�
 
 ### 2.4 Ajan kimlik renkleri
 
-Avatar = 28–36px köşeli kare, harf + koyu zemin + açık mürekkep (koyu tema). Açık temada aynı ton açık zemin (mürekkebin beyaz üzerinde %30'u) ve aynı ton/doygunlukta koyulaştırılmış mürekkep (zeminine ≥ 4,8:1) olarak çizilir; değerler `index.css` açık tema bloğunda. Kaynak her ajanın `adapters/<id>/adapter.json` `avatar` alanıdır; yerleşik ajanlar `--agent-<key>-*` token'larıyla çizilir (değerler adapter.json ile aynı, `agentIdentity.test.ts` denetler). Özel (kullanıcı) ajanlar sihirbazdaki sabit paletten seçer (durum/ANSI mürekkepleri; zemin = mürekkebin `--bg` üzerinde %14 karışımı) ve renkleri kendi dosyalarından satır içi uygulanır.
+Avatar = 28–36px köşeli kare, harf + koyu zemin + açık mürekkep (koyu tema). Açık temada aynı ton açık zemin (mürekkebin beyaz üzerinde %30'u) ve aynı ton/doygunlukta koyulaştırılmış mürekkep (zeminine ≥ 4,8:1) olarak çizilir; değerler `index.css` açık tema bloğunda. Kaynak her ajanın `adapters/<id>/adapter.json` `avatar` alanıdır; yerleşik ajanlar `--agent-<key>-*` token'larıyla çizilir (değerler adapter.json ile aynı, `agentIdentity.test.ts` denetler). Özel (kullanıcı) ajanlar sihirbazdaki sabit paletten seçer (durum/ANSI mürekkepleri; zemin = mürekkebin `--bg` üzerinde %14 karışımı) ve renkleri kendi dosyalarından satır içi uygulanır. Dosyada yalnızca koyu tema çifti durur; açık temadaki çift aynı kuralla koddan türetilir (`apps/desktop/src/app/avatarColors.ts`; `avatarColors.test.ts` kuralın yerleşik açık tema değerlerini ±2 içinde ürettiğini denetler).
 
 | Ajan | Harf | Zemin | Mürekkep |
 |---|---|---|---|

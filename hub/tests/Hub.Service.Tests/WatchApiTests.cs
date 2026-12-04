@@ -16,6 +16,7 @@ namespace Hub.Service.Tests;
 /// <c>/v1/watch</c> end to end on a real hub, and AGENTS.md rule 5: a command that matched a rule appears in no log line and
 /// no SQLite file. Logging is captured from before the host starts, so every line the hub writes is seen.
 /// </summary>
+[Collection(GlobalLoggerTests.Name)]
 public sealed class WatchApiTests : IAsyncLifetime
 {
     private const string Marker = "ZZ-MARKER-9137-qq";
