@@ -15,6 +15,11 @@ import "monaco-editor/basic-languages/monaco.contribution";
 import "monaco-editor/language/json/monaco.contribution";
 import "monaco-editor/language/css/monaco.contribution";
 import "monaco-editor/language/html/monaco.contribution";
+// The icon font (diff +/- markers, fold arrows, light bulb, find widget). `editor.main` imports
+// these two files itself, `editor.api` does not, and the package's `exports` map only resolves
+// `.js` subpaths, hence the relative path.
+import "../../../../node_modules/monaco-editor/esm/vs/base/browser/ui/codicons/codicon/codicon.css";
+import "../../../../node_modules/monaco-editor/esm/vs/base/browser/ui/codicons/codicon/codicon-modifiers.css";
 import { PALETTES } from "../../../app/theme/palette";
 import { themeTokensById } from "../../../app/theme/derive";
 import { useResolvedTheme } from "../../../app/theme/resolvedTheme";
