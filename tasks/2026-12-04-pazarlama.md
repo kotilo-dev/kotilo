@@ -72,19 +72,22 @@ Duyurunun malzemesi büyük ölçüde hazır: mesaj dokümanı, altı kanal içi
 Yeni: `docs/marketing/{messaging,launch-posts,video-desktop,listings}.md`, `packaging/winget/README.md`, `packaging/winget/manifests/k/Kotilo/Desktop/0.11.3/*.yaml` (3 dosya), `apps/desktop/e2e/promo/desktop-video.spec.ts`, `apps/desktop/scripts/promo-video.ps1`. Değişen: `tasks/todo.md`, bu dosya. Uygulama kodu değişmedi.
 
 ### Yapılmayanlar ve açık kalanlar
-- Video ikinci kesim tamamlandı (2026-12-04): müzikli ve sessiz MP4, GIF. Üç kusur giderildi; ikon hatası uygulamada düzeltildi (`apps/desktop/src/features/viewer/renderers/monacoSetup.ts`, commit bekliyor, bir sonraki sürümde çıkar).
-- README başına GIF ve `og-desktop.jpg` yenilemesi (plan 4. adım): videonun son hali netleşince.
-- winget PR'ı ve liste PR'ları: dış depolara yazılacağı için onayını bekliyor.
-- Yayın takvimi (8. adım): onay ve video sonrası.
+- Video tamamlandı ve onaylandı: ikinci kesim, müzikli (pumpupthemind "Hip Hop Beat", Pixabay) ve sessiz MP4, README GIF'i (2b6d9a3, push edildi, CI 47391900274 yeşil; macos-smoke ilk denemede makine bulamadığı için iptal olmuştu, yeniden çalıştırınca geçti).
+- YouTube: başlık, açıklama (bölüm zaman damgalarıyla), etiketler, ayarlar ve kapak `%USERPROFILE%\Videos\kotilo-desktop-promo\` (`youtube-details.md`, `thumbnail.png`). Kullanıcı 2026-12-04'te yükledi: https://www.youtube.com/watch?v=TfUhKPo_s68. Müzik adı Pixabay'den doğrulanmadı.
+- Sosyal önizleme görselleri (plan 4. adımın kalanı): kotilo-site `assets/img/og-desktop.jpg` ve GitHub deposunun "social preview" görseli (kullanıcı depo ayarlarından yükler; API yok).
+- YouTube linki eklendi (2026-12-04): kotilo-site `desktop/index.html` içinde özellikler ile gizlilik arasına tıklayınca yüklenen video bölümü (`assets/video.js`, kapak `assets/img/desktop/video.webp`), `docs/marketing/video-desktop.md`. Yerel sunucuda Playwright ekran görüntüsüyle kontrol edildi, konsol hatası yok. kotilo-site 9e1474f, push edildi.
+- winget PR'ı açıldı (2026-12-04, kullanıcı onayıyla): https://github.com/microsoft/winget-pkgs/pull/497226. Öncesinde `winget validate` geçti ve iki kurulum dosyasının SHA256 değeri GitHub release'teki değerlerle eşleşti. Yerel `winget install --manifest` testi yapılmadı (yönetici ayarı gerekiyor). CLA bot imza isteyebilir; Deck PR'ı (#472867) hâlâ açık. Liste PR'ları: dış depolara yazılacağı için onay bekliyor.
+- Yayın takvimi (8. adım): onay bekliyor.
 - Yanıtı dokümanlarda olmayan sorular: "always allow" nereye ne yazıyor, WSL/SSH içindeki ajanlar, boşta bellek kullanımı.
+- Kod imzası, diğer ürünler: 2026-12-04 Deck (`kotilo-deck-8e`) ve Kit (`kotilo-kit-79`) oturumlarına devir mesajı gönderildi (Certum bulut anahtarı .pfx olarak alınamaz, imza yerelde Tauri signCommand ile; Kotilo'nun üç betiği ve D-084). 2026-12-04: kullanıcıya göre iki oturum da imza üzerinde çalışıyor. New Tab (mağaza imzalı), Zebar Pack ve Deck widget'ları kapsam dışı.
 
 ### ⚠ Senden beklenenler (şimdi)
 | # | Eylem | Neden | Aciliyet | İşi durduruyor mu? (Evet/Hayır) |
 |---|---|---|---|---|
-| 1 | İkinci kesimi izle (`kotilo-desktop-demo-music.mp4`), onay ver | Onaydan sonra README GIF'i ve sosyal önizleme görseli yapılacak | Yüksek | Evet |
 | 2 | Üç [CONFIRM] cümlesi: Copilot CLI ve OpenCode canlı denendi mi; "büyük ölçüde Claude Code ile yazıldı" doğru mu; LinkedIn'de geliştirme süresi | Doğrulanmamış iddia paylaşılmasın | Orta | Hayır (paylaşımdan önce gerekli) |
-| 3 | winget PR'ını açmama onay ver (ya da kendin aç) | microsoft/winget-pkgs'e dışarıya yazılan bir PR | Orta | Hayır |
-| 4 | Kanalların bu turda hepsi aynı hafta mı, yayılarak mı gitsin | Takvim buna göre | Düşük | Hayır |
+| 3 | winget PR #497226'yı izle; CLA bot isterse imzala | Moderatör incelemesi ve CLA olmadan birleşmez | Orta | Hayır |
+| 4 | Kanallar aynı hafta mı, yayılarak mı | Takvim buna göre | Düşük | Hayır |
+| 5 | Sosyal önizleme görsellerine geçilsin mi | kotilo-site deposu değişir; GitHub görselini sen yüklersin | Düşük | Hayır |
 
 ### Sonraki oturum için not
-Malzeme `docs/marketing/` altında; görev bu dosyada devam eder. Depo 0 yıldızlı (2026-12-04), yıldız sınırlı listeler sonraya. Video kaydı her `npm run e2e` çalıştırmasında `test-results/` silindiği için kopyası Videos klasöründe. awesome-claude-code'a yalnızca kullanıcı web formuyla başvurabilir.
+Malzeme `docs/marketing/` altında; görev bu dosyada devam eder. Commit'ler: a09742b (Monaco ikon fontu, uygulama hatası; bir sonraki sürümün notlarına yazılmalı), 33bc51e (pazarlama kiti), 2b6d9a3 (README GIF). Video yeniden kaydı: `pwsh apps/desktop/scripts/promo-video.ps1` (ffmpeg PATH'te ya da `FFMPEG`; müzik varsayılanı Downloads'taki parça; çıktılar Videos klasörüne kopyalanır, çünkü her Playwright çalıştırması `test-results/`'u siler). Depo 0 yıldızlı (2026-12-04), yıldız sınırlı listeler sonraya. awesome-claude-code'a yalnızca kullanıcı web formuyla başvurabilir. `%USERPROFILE%\Videos\kotilo-promo\` klasörü Zebar Pack videosuna ait, karıştırma.

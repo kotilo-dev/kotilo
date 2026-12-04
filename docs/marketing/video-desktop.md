@@ -38,6 +38,8 @@ at least 3 s.
 - `kotilo-desktop-demo.gif` (scenes 2–3 only, ≤ 8 s, ≤ 5 MB) – top of the README.
 - YouTube title: "Kotilo Desktop – a home for your AI coding agents"; description from `messaging.md`
   with the links; no vendor name in the title.
+- Published 2026-12-04: https://www.youtube.com/watch?v=TfUhKPo_s68 (music cut). Embedded on
+  kotilo.dev/desktop/ as a click-to-load player (`assets/video.js`).
 
 ## Recording (first cut, 2026-12-04)
 
