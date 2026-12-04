@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- Social preview card for Kotilo Desktop, rendered to an image with Playwright (see README.md here).
+     Size from the query string: ?w=1200&h=630 (og:image) or ?w=1280&h=640 (GitHub social preview).
+     Colours and type follow the kotilo.dev "Moss" identity (kotilo-site assets/style.css). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kotilo Desktop social card</title>
+<style>
+  @font-face {
+    font-family: "Recursive";
+    src: url("https://kotilo.dev/assets/fonts/Recursive-Variable.woff2") format("woff2");
+    font-weight: 300 900;
+  }
+  :root {
+    --bg: #18201c; --bg-sunken: #121815; --text: #e6e3da; --text-2: #c3c4bb; --text-muted: #9aa39c;
+    --border: rgba(230, 227, 218, 0.10); --blocked: #e2685a; --working: #e0a64a; --done: #7aa7d6; --idle: #7fa06b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: "Recursive", sans-serif; color: var(--text); background: var(--bg); }
+  .card {
+    position: relative; overflow: hidden; display: grid; grid-template-columns: 47% 1fr;
+    width: var(--w); height: var(--h); padding: 64px 0 64px 72px;
+    background: radial-gradient(120% 90% at 100% 100%, #222d27 0%, var(--bg) 60%);
+  }
+  .text { display: flex; flex-direction: column; justify-content: space-between; padding-right: 32px; }
+  .brand { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 760; letter-spacing: -0.02em; }
+  .brand img { width: 44px; height: 44px; }
+  .brand span { color: var(--text-muted); font-weight: 400; }
+  h1 { margin: 0; font-size: 66px; line-height: 1.04; font-weight: 780; letter-spacing: -0.035em; }
+  h1 em { font-style: normal; color: var(--blocked); }
+  .lead { margin: 18px 0 0; font-size: 25px; line-height: 1.35; color: var(--text-2); }
+  .facts { display: flex; gap: 22px; font-size: 19px; color: var(--text-muted); }
+  .facts b { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: 2px; }
+  .shots { position: relative; }
+  .shots img { position: absolute; display: block; border: 1px solid var(--border); border-radius: 6px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+  .pane { top: 0; left: 0; width: 580px; }
+  .permission { top: 226px; left: 44px; width: 530px; border-color: rgba(226, 104, 90, 0.45) !important; }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="text">
+    <div class="brand"><img src="kotilo.svg" alt="">Kotilo <span>Desktop</span></div>
+    <div>
+      <h1>Which agent <em>needs you?</em></h1>
+      <p class="lead">A home for your AI coding agents: real terminals, live status, one-click permissions.</p>
+    </div>
+    <div class="facts">
+      <span><b style="background: var(--idle)"></b>Free and open source</span>
+      <span><b style="background: var(--done)"></b>Windows · Linux · macOS</span>
+    </div>
+  </div>
+  <div class="shots">
+    <img class="pane" src="pane.png" alt="">
+    <img class="permission" src="card.png" alt="">
+  </div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const card = document.getElementById("card");
+  card.style.setProperty("--w", (q.get("w") || 1200) + "px");
+  card.style.setProperty("--h", (q.get("h") || 630) + "px");
+</script>
+</body>
+</html>
