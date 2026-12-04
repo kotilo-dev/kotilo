@@ -50,7 +50,7 @@ Tray ve assistant e2e testlerinin, macOS'taki hub testinin nedenleri bulunup dü
 - **Birim testleri:** Boş makinede 128 dosya ve 1196 testin hepsi geçti; yeni `avatarColors.test.ts` dahil.
 - **Hub servis testleri:** 113/113; üç kopya aynı anda çalıştırıldığında da 3 × 113 geçti.
 - **Temiz tam e2e çalışması (düzeltmelerden önce):** 174 testin 173'ü geçti, tek başarısızı assistant testiydi. Düzeltmelerden sonra tam e2e paketi yeniden çalıştırılmadı; değişen iki paket ayrı ayrı çalıştırıldı.
-- **Görsel kontrol:** Light temadaki sihirbaz ajanı avatarına gözle bakılmadı; renkler testle denetlendi.
+- **Görsel kontrol:** Kullanıcı light temada bir özel ajan ekleyip avatarın doğru çizildiğini doğruladı (2026-12-04).
 
 ### Değişen nesneler / dosyalar
 - `apps/desktop/src/app/AppTray.tsx`, `apps/desktop/e2e/usage.spec.ts`, `apps/desktop/e2e/assistant.spec.ts`
@@ -64,9 +64,7 @@ Tray ve assistant e2e testlerinin, macOS'taki hub testinin nedenleri bulunup dü
 - 520b00f'nin CI çalışmasındaki "başarısız" sonuç kodla ilgili değil: macOS hub işine 15 dakika boyunca makine atanmamış ve iş iptal edilmiş.
 
 ### ⚠ Senden beklenenler (şimdi)
-| # | Eylem | Neden | Aciliyet | İşi durduruyor mu? (Evet/Hayır) |
-|---|---|---|---|---|
-| 1 | Light temada bir sihirbaz ajanının avatarına göz atmak | Renkler testle denetlendi ama gözle bakılmadı | Düşük | Hayır |
+Senden beklenen bir şey yok.
 
 ### Sonraki oturum için not
 Her şey push edildi ve CI yeşil. Sıradaki büyük iş Certum imzalaması (onay bekleniyor), ardından pazarlama.
