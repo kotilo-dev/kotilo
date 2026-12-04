@@ -48,6 +48,8 @@ const GLOBAL_BINDINGS: readonly string[] = [
   // `ctrl+p commands` menüsü/readline geçmişi bozulmasın).
   "Mod+Shift+P",
   "Mod+,",
+  // Files in this terminal: opens from the terminal it lists.
+  "Mod+Shift+O",
   // faz7-spec §12.2/§12.3: F1 (Help) is global, like Ctrl+B — never reaches the shell, even from
   // a terminal. WebView2 has no F1 default of its own to fight with.
   "F1",

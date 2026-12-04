@@ -137,3 +137,65 @@ test("a program that tracks the mouse owns Ctrl+click on a link; Ctrl+Shift+clic
   await expect.poll(() => page.evaluate(() => window.__e2eOpenedUrls)).toEqual(["https://example.com/docs"]);
   expect(errors, errors.join("\n")).toEqual([]);
 });
+
+test("Ctrl+click on a file path opens it in the viewer even while a program tracks the mouse", async ({ page }) => {
+  const errors = await openShell(page);
+  // Claude Code's fullscreen mode tracks the mouse but does not open plain-text file paths itself.
+  await writeToTerminal(page, "\x1b[2J\x1b[H\x1b[?1000h\x1b[?1006hEdited src/app.ts:12 just now\r\n");
+  const box = (await page.locator(".xterm-screen").boundingBox())!;
+  const cell = await page.evaluate(async () => {
+    const registry = await import("/src/features/terminal/terminalRegistry.ts");
+    const term = registry.allEntries()[0]!.term as unknown as { _core: { _renderService: { dimensions: { css: { cell: { width: number; height: number } } } } } };
+    return term._core._renderService.dimensions.css.cell;
+  });
+  const x = box.x + cell.width * 10.5;
+  const y = box.y + cell.height * 0.5;
+  await page.mouse.move(x, y);
+  await page.waitForTimeout(300);
+  await page.keyboard.down("Control");
+  await page.mouse.click(x, y);
+  await page.keyboard.up("Control");
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { useViewerStore } = await import("/src/stores/viewerStore.ts");
+        return Object.values(useViewerStore.getState().byWorkspace).flatMap((ws) => ws.tabs.map((t) => ("rel" in t ? t.rel : "")));
+      }),
+    )
+    .toContain("src/app.ts");
+  expect(errors, errors.join("\n")).toEqual([]);
+});
+
+test("Ctrl+Shift+O lists the existing files the terminal mentions, with a preview and actions", async ({ page }) => {
+  const errors = await openShell(page);
+  await writeToTerminal(page, "Read src/app.ts:12 and src/missing.ts\r\nEdited src/hub/client.ts\r\nRead src/app.ts again\r\n");
+  await page.locator(".xterm-screen").click();
+  await page.keyboard.press("Control+Shift+O");
+
+  const dialog = page.getByRole("dialog", { name: "Files in this terminal" });
+  await expect(dialog).toBeVisible();
+  const rows = dialog.getByRole("option");
+  // Newest mention first; the missing file is not listed; app.ts keeps the line it was shown with.
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("app.ts:12");
+  await expect(rows.nth(1)).toContainText("client.ts");
+  await expect(dialog.getByTestId("terminal-file-preview")).toContainText("export const ready = true;");
+  await page.screenshot({ path: "test-results/screens/terminal-files-panel.png" });
+
+  await dialog.getByRole("button", { name: "Copy relative path" }).click();
+  await expect.poll(() => page.evaluate(() => window.__e2eClipboard.at(-1))).toBe("src/app.ts");
+
+  await page.keyboard.type("client");
+  await expect(rows).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { useViewerStore } = await import("/src/stores/viewerStore.ts");
+        return Object.values(useViewerStore.getState().byWorkspace).flatMap((ws) => ws.tabs.map((t) => ("rel" in t ? t.rel : "")));
+      }),
+    )
+    .toContain("src/hub/client.ts");
+  expect(errors, errors.join("\n")).toEqual([]);
+});

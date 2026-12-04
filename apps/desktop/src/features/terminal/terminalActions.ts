@@ -2,6 +2,7 @@
  * D-068: terminal extras as user actions (tab menu and command palette), with their toasts.
  */
 import { strings } from "../../app/strings";
+import { useTerminalFilesStore } from "../../stores/terminalFilesStore";
 import { useTerminalStore } from "../../stores/terminalStore";
 import { useToastStore } from "../../stores/toastStore";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
@@ -28,4 +29,15 @@ export function currentTerminalTabId(): string | null {
   if (!workspaceId) return null;
   const ws = useTerminalStore.getState().byWorkspace[workspaceId];
   return ws?.focusedTabId ?? ws?.activeTabId ?? null;
+}
+
+/** Opens "Files in this terminal" for the current terminal; a toast when there is none. */
+export function showTerminalFiles(): void {
+  const workspaceId = useWorkspaceStore.getState().activeId;
+  const tabId = currentTerminalTabId();
+  if (!workspaceId || !tabId) {
+    useToastStore.getState().show(strings.terminal.filesNoTerminal);
+    return;
+  }
+  useTerminalFilesStore.getState().open({ workspaceId, tabId });
 }

@@ -36,6 +36,18 @@ declare global {
 window.__e2eTray = { menus: [], tooltips: [] };
 window.__e2eClipboard = [];
 window.__e2eOpenedUrls = [];
+
+// Terminal file links and "Files in this terminal": the demo files that exist (invented text).
+const TERMINAL_DEMO_FILES: Record<string, string> = {
+  "src/app.ts": Array.from({ length: 30 }, (_, i) => (i === 11 ? "export const ready = true;" : `// demo line ${i + 1}`)).join("\n"),
+  "src/hub/client.ts": "export function connect(): void {}\n",
+};
+
+function terminalFileLink(candidate: string): { rel: string; line: number | null; column: number | null } | null {
+  const m = /^(?:\.\/)?([^:]+)(?::(\d+))?/.exec(candidate.replace(/\\/g, "/"));
+  if (!m || TERMINAL_DEMO_FILES[m[1]!] === undefined) return null;
+  return { rel: m[1]!, line: m[2] ? Number(m[2]) : null, column: null };
+}
 window.__e2eCompanion = { agents: [], usage: [], sent: [], keys: [] };
 
 const params = new URLSearchParams(window.location.search);
@@ -294,7 +306,15 @@ mockIPC(
         return timelineFx.gitChanges;
       case "git_show_head":
         return worktreeFx.showHead(String(args.path ?? ""), typeof args.rev === "string" ? args.rev : null) ?? docsFx.showHead(String(args.path ?? ""), typeof args.rev === "string" ? args.rev : null) ?? timelineFx.showHead(String(args.path ?? ""));
+      case "fs_resolve_link":
+        return terminalFileLink(String(args.candidate ?? ""));
+      case "fs_stat":
+        return TERMINAL_DEMO_FILES[String(args.rel ?? "")] !== undefined ? { size: 200, mtimeMs: 0, hash: "demo" } : null;
       case "fs_read_text":
+        if (TERMINAL_DEMO_FILES[String(args.rel ?? "")] !== undefined) {
+          const text = TERMINAL_DEMO_FILES[String(args.rel ?? "")]!;
+          return { text, encoding: "utf8", eol: "lf", mixedEol: false, hash: "demo", mtimeMs: 0, size: text.length, readOnly: false, readOnlyReason: null };
+        }
         return worktreeFx.readText(String(args.rel ?? "")) ?? docsFx.readText(String(args.rel ?? "")) ?? contextFx.readText(String(args.rel ?? "")) ?? timelineFx.readText(String(args.rel ?? ""));
       case "worktree_list":
         return worktreeFx.list();

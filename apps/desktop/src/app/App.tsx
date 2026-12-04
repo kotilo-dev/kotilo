@@ -24,7 +24,8 @@ import { AgentsPanel } from "../features/agents/AgentsPanel";
 import { TerminalPanel } from "../features/terminal/TerminalPanel";
 import { focusTerminal } from "../features/terminal/terminalRegistry";
 import { spawnTerminal } from "../features/terminal/defaultShell";
-import { copyOutputWithToast, currentTerminalTabId, resetWithToast } from "../features/terminal/terminalActions";
+import { copyOutputWithToast, currentTerminalTabId, resetWithToast, showTerminalFiles } from "../features/terminal/terminalActions";
+import { TerminalFilesPanel } from "../features/terminal/TerminalFilesPanel";
 import { installQuickCommands } from "../features/quickCommands/quickCommandActions";
 import { ViewerPanel } from "../features/viewer/ViewerPanel";
 import { TimelineRail } from "../features/timeline/TimelineRail";
@@ -305,6 +306,14 @@ export function App() {
           if (tabId) void copyOutputWithToast(tabId);
         },
       }),
+      // Files in this terminal: global, so it opens from a focused terminal too (keyRouting).
+      registerCommand({
+        id: "terminal.listFiles",
+        title: () => strings.commandTitles.terminalListFiles,
+        category: () => strings.commandCategories.terminal,
+        keybinding: "Mod+Shift+O",
+        run: () => showTerminalFiles(),
+      }),
       registerCommand({
         id: "workspaces.add",
         title: () => strings.commandTitles.workspacesAdd,
@@ -418,6 +427,7 @@ export function App() {
       <CloseGuard />
       <AppTray />
       <QuickPick />
+      <TerminalFilesPanel />
       <HelpModal />
       <WorktreeDialogs />
     </div>

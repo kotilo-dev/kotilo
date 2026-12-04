@@ -18,13 +18,10 @@ import { useStrings } from "../../app/strings";
 import {
   clipboardReadText,
   clipboardWriteText,
-  fsResolveLink,
   openExternalUrl,
   ptyWrite,
   ptyWriteBytes,
   ptyResize,
-  onFsChanged,
-  type ResolvedLink,
 } from "../../lib/ipc";
 import { useViewerStore } from "../../stores/viewerStore";
 import { useTerminalStore, type TerminalTab } from "../../stores/terminalStore";
@@ -35,6 +32,7 @@ import { routeKey } from "./keyRouting";
 import { focusTabWhenShown } from "./focusTab";
 import { isMac, isModPressed } from "../../lib/keys";
 import { extractLinkCandidates } from "./linkCandidates";
+import { installLinkCacheInvalidation, resolveLinkCached } from "./linkResolve";
 import { buildCellColumnMap, cellRangeFromStringRange } from "./cellColumnMap";
 import { countPastedLines, shouldWarnMultilinePaste } from "./pasteWarning";
 import { PasteWarningModal } from "./PasteWarningModal";
@@ -42,7 +40,6 @@ import { unscaledFontSize } from "../../app/ui/uiScale";
 import { ContextMenu, type ContextMenuItem, type ContextMenuState } from "../workspaces/ContextMenu";
 
 const RESIZE_DEBOUNCE_MS = 50;
-const LINK_CACHE_LIMIT = 500;
 /** WebGL reloads after a context loss (GPU reset, driver update); a GPU that keeps losing it keeps the DOM renderer. */
 const WEBGL_MAX_RELOADS = 3;
 const WEBGL_RELOAD_DELAY_MS = 1000;
@@ -53,37 +50,6 @@ const WEBGL_RELOAD_DELAY_MS = 1000;
  */
 const SHORTCUT_PASTE_DEDUPE_MS = 1000;
 let lastShortcutPasteAt = Number.NEGATIVE_INFINITY;
-
-// --- Link resolution cache (LRU, 500 entries, fully cleared on fs:changed – §2.6) ------------
-
-const linkCache = new Map<string, ResolvedLink | null>();
-let linkCacheListenerInstalled = false;
-
-function cacheKey(workspaceId: string, baseRel: string, candidate: string): string {
-  return `${workspaceId}\0${baseRel}\0${candidate}`;
-}
-
-function cacheGet(key: string): ResolvedLink | null | undefined {
-  if (!linkCache.has(key)) return undefined;
-  const value = linkCache.get(key) ?? null;
-  linkCache.delete(key);
-  linkCache.set(key, value); // most recently used moves to the end (LRU)
-  return value;
-}
-
-function cacheSet(key: string, value: ResolvedLink | null): void {
-  if (linkCache.size >= LINK_CACHE_LIMIT) {
-    const oldest = linkCache.keys().next().value;
-    if (oldest !== undefined) linkCache.delete(oldest);
-  }
-  linkCache.set(key, value);
-}
-
-function installLinkCacheInvalidation(): void {
-  if (linkCacheListenerInstalled) return;
-  linkCacheListenerInstalled = true;
-  void onFsChanged(() => linkCache.clear());
-}
 
 // --- Key routing: keydown decides, keypress/keyup carry the same decision (§4.2) ------------
 
@@ -277,7 +243,9 @@ export function TerminalView({ workspaceId, tab, visible }: TerminalViewProps) {
                   ]);
                   return;
                 }
-                if (programGotClick(event)) return;
+                // Unlike web links, no program opens these plain-text paths itself (Claude Code's
+                // fullscreen mode opens only its OSC 8 links), and they open in our own viewer, so
+                // there is no second tab to avoid: Ctrl/Cmd+click opens even under mouse tracking.
                 open();
               },
             };
@@ -729,16 +697,7 @@ function handleTerminalLocalShortcut(
 }
 
 async function resolveAndOpenLink(workspaceId: string, baseRel: string, candidate: string): Promise<void> {
-  const key = cacheKey(workspaceId, baseRel, candidate);
-  let resolved = cacheGet(key);
-  if (resolved === undefined) {
-    try {
-      resolved = await fsResolveLink(workspaceId, baseRel, candidate);
-    } catch {
-      resolved = null;
-    }
-    cacheSet(key, resolved);
-  }
+  const resolved = await resolveLinkCached(workspaceId, baseRel, candidate);
   if (!resolved) return;
   useViewerStore
     .getState()

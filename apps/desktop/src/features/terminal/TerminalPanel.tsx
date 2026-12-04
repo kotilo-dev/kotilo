@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { HeaderButton } from "../../app/HeaderButton";
+import { formatKeybinding } from "../../lib/keys";
 import { PanelHeader } from "../../app/PanelHeader";
 import { ConfirmModal } from "../../app/ConfirmModal";
 import { useStrings } from "../../app/strings";
@@ -27,7 +28,7 @@ import { InlineInput } from "../workspaces/InlineInput";
 import { spawnTerminal } from "./defaultShell";
 import { splitBeside, splitTabToRight, stripTabIds } from "./splitLayout";
 import { focusTabWhenShown } from "./focusTab";
-import { copyOutputWithToast, resetWithToast } from "./terminalActions";
+import { copyOutputWithToast, resetWithToast, showTerminalFiles } from "./terminalActions";
 import { AgentPane } from "../workspace/AgentPane";
 import { WorktreeBadge, useWorktreeMatch } from "../worktrees/WorktreeBadge";
 import { openCreateWorktreeDialog } from "../worktrees/worktreeActions";
@@ -227,6 +228,12 @@ function NewMenuButton({
       <HeaderButton title={strings.quickCommands.button} aria-label={strings.quickCommands.button} aria-haspopup="menu" onClick={() => openMenu("quick")}>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+        </svg>
+      </HeaderButton>
+      <HeaderButton title={`${strings.terminal.filesButton} (${formatKeybinding("Mod+Shift+O")})`} aria-label={strings.terminal.filesButton} onClick={() => showTerminalFiles()}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+          <path d="M14 3v6h6M8 13h8M8 17h5" />
         </svg>
       </HeaderButton>
       {menu && rect && (
