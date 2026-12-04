@@ -2,10 +2,13 @@
 
 ## SmartScreen warning on install or launch
 
-Releases are not code-signed yet (**unsigned**). Windows SmartScreen shows
-"Windows protected your PC" / "Unknown publisher" the first time you run the
-installer, and sometimes the first time you launch the app. Click **More info**,
-then **Run anyway**. This is expected and not a sign of a corrupted download.
+Releases from 0.11.3 on are code-signed; the publisher is "Open Source Developer
+MUSTAFA SADIK". The certificate is new, so Windows SmartScreen may still show
+"Windows protected your PC" the first time you run the installer until the
+certificate has built up a reputation. Click **More info**, check that the
+publisher is the one above, then click **Run anyway**. Releases up to 0.11.2 are
+unsigned and show "Unknown publisher"; Smart App Control blocks them, so update to a
+signed release.
 
 ## WebView2 missing
 

@@ -12,7 +12,7 @@ to open it any time, no repository access needed. It follows the app's language
 ## Installation
 
 Kotilo ships as a per-user NSIS installer: `Kotilo_<version>_x64-setup.exe`
-(for example `Kotilo_0.11.2_x64-setup.exe`).
+(for example `Kotilo_0.11.3_x64-setup.exe`).
 
 - **No administrator rights are needed.** The installer runs in per-user mode
   (`installMode: currentUser`).
@@ -21,9 +21,9 @@ Kotilo ships as a per-user NSIS installer: `Kotilo_<version>_x64-setup.exe`
 - It requires the **WebView2 Runtime**. Most Windows 11 machines already have it; if
   not, the installer downloads and installs it for you (it uses WebView2's
   "download bootstrapper" mode).
-- Because builds are **unsigned**, Windows SmartScreen will show an "Unknown
-  publisher" warning the first time you run the installer (and possibly the first
-  time you launch the app). Click **More info**, then **Run anyway**.
+- Releases from 0.11.3 on are **code-signed** (publisher "Open Source Developer
+  MUSTAFA SADIK"). While the certificate is new, Windows SmartScreen may still warn
+  the first time you run the installer; click **More info**, then **Run anyway**.
 
 ### Upgrading
 

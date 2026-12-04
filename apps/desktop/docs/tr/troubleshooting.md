@@ -2,11 +2,13 @@
 
 ## Kurulumda ya da açılışta SmartScreen uyarısı
 
-Sürümler henüz kod imzalı değildir (**imzasız**). Windows SmartScreen, kurulumu ilk
-çalıştırdığınızda (ve bazen uygulamayı ilk açtığınızda) "Windows bilgisayarınızı
-korudu" / "Bilinmeyen yayımcı" uyarısı gösterir. **Ek bilgi**'ye, sonra **Yine de
-çalıştır**'a tıklayın. Bu beklenen bir durumdur; indirmenin bozuk olduğu anlamına
-gelmez.
+0.11.3 ve sonraki sürümler kod imzalıdır; yayımcı "Open Source Developer MUSTAFA
+SADIK" olarak görünür. Sertifika yeni olduğu için, itibarı oluşana kadar Windows
+SmartScreen kurulumu ilk çalıştırdığınızda yine "Windows bilgisayarınızı korudu"
+uyarısı gösterebilir. **Ek bilgi**'ye tıklayın, yayımcının yukarıdaki ad olduğunu
+kontrol edin, sonra **Yine de çalıştır**'a tıklayın. 0.11.2'ye kadarki sürümler
+imzasızdır ve "Bilinmeyen yayımcı" gösterir; Akıllı Uygulama Denetimi (Smart App
+Control) bunları engeller, bu yüzden imzalı bir sürüme güncelleyin.
 
 ## WebView2 eksik
 

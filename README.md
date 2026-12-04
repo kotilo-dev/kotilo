@@ -96,7 +96,7 @@ Kotilo installs an agent's hooks or plugin only when you click **Install** for t
 
 Requirements: Windows 11 (x64 or ARM64) and the Microsoft Edge WebView2 Runtime, which most Windows 11 machines already have (the installer downloads it from Microsoft if it is missing).
 
-**SmartScreen and Smart App Control:** until releases are signed (see [Code signing policy](#code-signing-policy)), Windows SmartScreen may warn about an unknown publisher; choose **More info → Run anyway** if you trust the download. Smart App Control blocks unsigned apps entirely; with it turned on you need a signed release or a build from source.
+**SmartScreen and Smart App Control:** Windows releases are code-signed from `v0.11.3` on (see [Code signing policy](#code-signing-policy)), so Smart App Control lets them run. The certificate is new, so for a while SmartScreen may still warn on the download; the publisher is shown as "Open Source Developer MUSTAFA SADIK". Choose **More info → Run anyway** if you trust the download. Releases up to `v0.11.2` are unsigned and are blocked by Smart App Control.
 
 ### Linux (x64)
 
@@ -183,15 +183,13 @@ Bug reports, fixes and new agent adapters are welcome. Read [CONTRIBUTING.md](CO
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+Windows releases from `v0.11.3` on are signed with a Certum Open Source Code Signing certificate issued to "Open Source Developer MUSTAFA SADIK" (issuer: Certum Code Signing 2021 CA), with an RFC 3161 timestamp so signatures stay valid after the certificate expires. Releases up to and including `v0.11.2` are unsigned betas. macOS and Linux packages are not code-signed by this project yet.
 
-Kotilo is applying to the SignPath Foundation. Until the project is accepted, release binaries are unsigned (every release so far, up to and including `v0.11.2`, is an unsigned beta); this section will say from which version on releases are signed.
-
-- **What is signed:** Kotilo's own binaries, built from this repository: the installer and uninstaller, `kotilo.exe`, `kotilo-hub.exe`, `kotilo-hook.exe` and `kotilo-docs.exe`. Third-party libraries shipped with the app (for example `e_sqlite3.dll` and the Whisper runtime) and Microsoft's ConPTY (`conpty.dll`, `OpenConsole.exe`, already signed by Microsoft) are not signed by this project.
-- **Builds:** release binaries are built by GitHub Actions from this repository ([`.github/workflows/release.yml`](.github/workflows/release.yml), [`scripts/release.ps1`](scripts/release.ps1)); nothing is built or signed on a personal machine for a release.
+- **What is signed:** every executable and library in the Windows installer: the installer and uninstaller, `kotilo.exe`, `kotilo-hub.exe`, `kotilo-hook.exe`, `kotilo-statusline.exe`, `kotilo-docs.exe` (also the standalone release asset), the libraries shipped with the hub (`e_sqlite3.dll`, the Whisper runtime) and the installer's NSIS plugins. Only Microsoft's ConPTY (`conpty.dll`, `OpenConsole.exe`) is shipped with Microsoft's own signature.
+- **Builds:** a `v*` tag runs the release workflow on GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)), which builds all platforms and a draft release. The Windows installers are then rebuilt from the same tagged commit on the maintainer's machine and signed there ([`scripts/release-windows-signed.ps1`](scripts/release-windows-signed.ps1), [`scripts/release.ps1`](scripts/release.ps1)), because the certificate's key lives in Certum's cloud (SimplySign) and is unlocked with a one-time code from the maintainer's phone. The script refuses to upload unless the tree matches the tag exactly, and checks every signed file before it replaces the draft's unsigned Windows assets.
 - **Committers and reviewers:** [@xmsadik](https://github.com/xmsadik). Changes from other contributors are reviewed by a committer before they are merged.
-- **Approvers:** [@xmsadik](https://github.com/xmsadik) approves each signing request manually.
-- **Team security:** everyone with write access to the repository or access to the signing project uses multi-factor authentication.
+- **Approvers:** [@xmsadik](https://github.com/xmsadik) is the only person who can sign; each signing session needs the one-time code from the phone.
+- **Team security:** everyone with write access to the repository uses multi-factor authentication; the signing key never leaves Certum's cloud service and is not a CI secret.
 
 **Privacy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The exceptions, all of which you control:
 

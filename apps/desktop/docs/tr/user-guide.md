@@ -13,7 +13,7 @@ diline (Türkçe ya da İngilizce) göre açılır.
 ## Kurulum
 
 Kotilo kullanıcı başına kurulan bir NSIS kurulum dosyasıyla gelir:
-`Kotilo_<sürüm>_x64-setup.exe` (örneğin `Kotilo_0.11.2_x64-setup.exe`).
+`Kotilo_<sürüm>_x64-setup.exe` (örneğin `Kotilo_0.11.3_x64-setup.exe`).
 
 - **Yönetici hakkı gerekmez.** Kurulum kullanıcı kipinde çalışır
   (`installMode: currentUser`).
@@ -21,9 +21,10 @@ Kotilo kullanıcı başına kurulan bir NSIS kurulum dosyasıyla gelir:
   kullanıcıya özel (`HKCU`) bir kaldırma kaydı oluşturur.
 - **WebView2 Runtime** gerekir. Çoğu Windows 11 bilgisayarda zaten vardır; yoksa
   kurulum onu indirip kurar (WebView2'nin "download bootstrapper" kipini kullanır).
-- Sürümler **imzasız** olduğu için Windows SmartScreen, kurulumu (ve belki uygulamayı)
-  ilk çalıştırdığınızda "Bilinmeyen yayımcı" uyarısı gösterir. **Ek bilgi**'ye, sonra
-  **Yine de çalıştır**'a tıklayın.
+- 0.11.3 ve sonraki sürümler **kod imzalıdır** (yayımcı "Open Source Developer
+  MUSTAFA SADIK"). Sertifika yeniyken Windows SmartScreen, kurulumu ilk
+  çalıştırdığınızda yine uyarabilir; **Ek bilgi**'ye, sonra **Yine de çalıştır**'a
+  tıklayın.
 
 ### Güncelleme
 
