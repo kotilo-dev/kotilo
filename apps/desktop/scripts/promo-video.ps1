@@ -37,12 +37,13 @@ if (Test-Path $Music) {
   if ($LASTEXITCODE) { throw 'music mix failed' }
 } else { Write-Warning "music track not found, skipped: $Music" }
 
-# GIF: scenes 2-3 (permission card), 8 s starting at 14.5 s of the film.
+# GIF: scenes 2-3 (permission card), 8 s from 14.5 s, cropped to the two terminals and the card
+# (x 395-1625) so the text stays readable at README width (880 px).
 $palette = Join-Path $out 'palette.png'
 $gifStart = $offset + 14.5
 $gs = $gifStart.ToString('0.00', $ci)
-& $ffmpeg -y -loglevel error -ss $gs -t 8 -i $webm -vf "fps=12,scale=960:-1:flags=lanczos,palettegen=stats_mode=diff" $palette
-& $ffmpeg -y -loglevel error -ss $gs -t 8 -i $webm -i $palette -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4" $gif
+& $ffmpeg -y -loglevel error -ss $gs -t 8 -i $webm -vf "crop=1230:1080:395:0,fps=12,scale=880:-1:flags=lanczos,palettegen=stats_mode=diff" $palette
+& $ffmpeg -y -loglevel error -ss $gs -t 8 -i $webm -i $palette -lavfi "crop=1230:1080:395:0,fps=12,scale=880:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4" $gif
 if ($LASTEXITCODE) { throw 'gif failed' }
 
 # One still per scene for a visual check.

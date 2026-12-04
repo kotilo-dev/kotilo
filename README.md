@@ -4,6 +4,8 @@ A home for your AI coding agents: real terminals with live agent status, permiss
 
 **Website:** [kotilo.dev](https://kotilo.dev) · **Download:** [latest release](https://github.com/kotilo-dev/kotilo/releases/latest) · **User guide:** [wiki](https://github.com/kotilo-dev/kotilo/wiki)
 
+![Two agents side by side: Codex asks to run a database command, the permission card shows the command and its risk, and one click allows it](docs/images/demo.gif)
+
 Kotilo is Finnish for a snail shell ("koti" means home). It is a portable shell you carry your agents around in. It is free and open source under the Apache License 2.0.
 
 ## What it is
@@ -39,7 +41,7 @@ Kotilo does not replace or wrap the agents. It does not include them, does not t
   </tr>
 </table>
 
-<sub>Screenshots show version 0.11.1 with invented demo data from the end-to-end tests. More, page by page, in the [wiki](https://github.com/kotilo-dev/kotilo/wiki).</sub>
+<sub>The animation (0.11.3) and the screenshots (0.11.1) show invented demo data from the end-to-end tests. More, page by page, in the [wiki](https://github.com/kotilo-dev/kotilo/wiki).</sub>
 
 ## Features
 
