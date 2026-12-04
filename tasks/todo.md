@@ -2,7 +2,7 @@
 
 - 2026-12-04 · Bekleyen maddeler: tray testi, sihirbaz ajan renkleri, kararsız testler, push · TAMAMLANDI (cd72631, CI yeşil) · [dosya](2026-12-04-bekleyen-maddeler.md)
 - 2026-12-04 · Terminalde geçen dosyaları listeleyen panel · TAMAMLANDI (79e5554) · [dosya](2026-12-04-terminal-dosya-listesi.md)
-- 2026-12-02 · Windows sürümlerini Certum sertifikasıyla imzalamak · DEVAM EDİYOR (2026-12-02 Certum'a gönderildi, 1–7 gün inceleme) · [dosya](2026-12-02-kod-imzasi-certum.md)
+- 2026-12-02 · Windows sürümlerini Certum sertifikasıyla imzalamak · TAMAMLANDI (0.11.3 imzalı yayımlandı) · [dosya](2026-12-02-kod-imzasi-certum.md)
 - 2026-11-30 · Light modda terminal yazılarının silik görünmesi · TAMAMLANDI (1fb63eb, 2026-12-04 gözle kontrol edildi) · [dosya](2026-11-30-terminal-light-kontrast.md)
 - 2026-11-29 · kotilo.dev için yeni görsel kimlik ("Yosun" yönü) · TAMAMLANDI (47818f7, yayında) · [dosya](2026-11-29-site-kimlik.md)
 - 2026-11-29 · Kotilo için resimli GitHub wiki ve README güncellemesi · TAMAMLANDI (59577f2) · [dosya](2026-11-29-github-wiki.md)

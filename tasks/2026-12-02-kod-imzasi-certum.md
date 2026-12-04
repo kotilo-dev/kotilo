@@ -1,6 +1,6 @@
 # Windows sürümlerini Certum sertifikasıyla imzalamak
 
-**Durum:** DEVAM EDİYOR
+**Durum:** TAMAMLANDI
 **Tarih:** 2026-12-02 (son güncelleme: 2026-12-04)
 **Etkilenen yer:** Certum hesabı (kullanıcı), `.github/workflows/release.yml`, `apps/desktop/src-tauri/tauri.conf.json` (imza komutu), README "Code signing policy", `docs/DECISIONS.md` (D-084), kullanıcı belgeleri (SmartScreen notları). SAP'a yazma yok.
 
@@ -33,7 +33,7 @@ Kotilo'nun Windows sürümleri şimdiye kadar imzasız çıktı. Bu yüzden Smar
   - 2026-12-04 kullanıcı denemesi: imzalı kurulum, eski Kotilo kurulu başka bir makinede eskisinin üzerine kuruldu; Dijital İmzalar sekmesinde imza görüldü, kurulum sorunsuz. O makinedeki Smart App Control durumu bildirilmedi (açık değilse engelleme testi sayılmaz).
   - Kurulum kancasındaki `-ExecutionPolicy Bypass` 7. adımda kaldırıldı.
 - [x] 7. README "Code signing policy", kullanıcı belgeleri (EN/TR SmartScreen notları) ilk imzalı sürümle birlikte. D-084 ve `release.yml` yorumu 2026-12-02 yazıldı. 2026-12-04 yapıldı (c03de22): README imza politikası Certum'a göre yeniden yazıldı, EN/TR kullanım kılavuzu ve sorun giderme güncellendi, D-084'e ek yazıldı. Kurulum kancasından `-ExecutionPolicy Bypass` kaldırıldı (Restricted altında `-Command` metninin çalıştığı denendi).
-- [ ] 8. İmzalı ilk sürüm (kullanıcı isteyince): imza ve güncelleme yolu temiz bir makinede kontrol edilir. 2026-12-04: kullanıcı "kalan işlere devam" dedi; sürüm 0.11.3'e yükseltildi (ea223e2). Sırada: push, CI, `v0.11.3` etiketi, Release iş akışı, kullanıcının `release-windows-signed.ps1` (yüklemeli) çalıştırması, taslağı kullanıcının yayımlaması.
+- [x] 8. İmzalı ilk sürüm (kullanıcı isteyince): imza ve güncelleme yolu temiz bir makinede kontrol edilir. 2026-12-04: kullanıcı "kalan işlere devam" dedi; sürüm 0.11.3'e yükseltildi (ea223e2). Sırada: push, CI, `v0.11.3` etiketi, Release iş akışı, kullanıcının `release-windows-signed.ps1` (yüklemeli) çalıştırması, taslağı kullanıcının yayımlaması. 2026-12-04: CI yeşil (macOS smoke bir kez makine atanmadığı için iptal, yeniden çalıştırınca geçti); `v0.11.3` Release iş akışı 6/6 başarılı, sürüm notları taslağa yazıldı. Kullanıcı `release-windows-signed.ps1` çalıştırdı (x64 + ARM64, yüklemeli). Taslaktan indirilip bağımsız kontrol: iki kurulum ve iki docs CLI bizim sertifikamızla geçerli ve zaman damgalı; kurulumların içindeki 24 (x64) ve 19 (ARM64) exe/dll'in hepsi geçerli ve zaman damgalı; `latest.json` Windows imzaları yüklenen `.sig` dosyalarıyla aynı. Sırada: kullanıcının taslağı yayımlaması. 2026-12-04 16:16 UTC kullanıcı yayımladı; `releases/latest/download/latest.json` 0.11.3 veriyor (7 platform).
 
 ### Riskler ve varsayımlar
 - Certum SimplySign için CI desteği resmi değil; TOTP'yi secret'tan üretme yöntemi denenmedi. Olmazsa yerel imza (adım 5).
@@ -55,10 +55,35 @@ Kotilo'nun Windows sürümleri şimdiye kadar imzasız çıktı. Bu yüzden Smar
 
 ## B. RAPOR (iş bittikten sonra)
 ### Sonuç
+Kotilo 0.11.3, Windows kurulumları Certum açık kaynak sertifikasıyla imzalı ilk sürüm olarak 2026-12-04'te yayımlandı. Otomatik güncelleme zinciri (aynı güncelleyici anahtarı) korunuyor.
+
 ### Yapılanlar
+- Certum doğrulaması, etkinleştirme (RSA 3072 bulut anahtarı, SimplySign) ve SimplySign Desktop kurulumu (kullanıcı). Sertifika 2027-12-04'e kadar geçerli.
+- `scripts/release-windows-signed.ps1`: tag build'den sonra Windows kurulumlarını yerelde imzalı derler, kurulumu 7-Zip ile açıp içindeki her exe/dll'i doğrular, taslaktaki imzasız kopyaları ve `latest.json` Windows imzalarını değiştirir. `-NoUpload` deneme modu mevcut ağacı derleyebilir.
+- İlk denemede bulunan ve düzeltilen sorunlar: Tauri imza komutu `pwsh` oldu (Windows PowerShell 5.1'in kuralı Restricted); `nsExec.dll` NSIS eklentisi imzalanıyor; doğrulama artık kullanıcıya giden dosyalara bakıyor; taşınma zip'inden kalan "internetten indirildi" işareti üç betikten kaldırıldı.
+- Kurulum kancasından `-ExecutionPolicy Bypass` kaldırıldı.
+- README imza politikası, EN/TR kullanım kılavuzu ve sorun giderme, D-084 eki, sürüm notları.
+
 ### Nasıl doğrulandı
+- x64 deneme derlemesi (`-NoUpload`): kurulumun içindeki 24 exe/dll doğrulandı; kullanıcı başka bir makinede eski sürümün üzerine kurdu, imzayı gördü, kurulum sorunsuz.
+- Kurulum kancası komutu Restricted kuralı altında, bayraksız denendi: süreç durduruldu.
+- 0.11.3: CI 7/7 yeşil, Release iş akışı 6/6. Yayımlanan taslaktan indirilen dosyalar bağımsız kontrol edildi: iki kurulum ve iki docs CLI geçerli + zaman damgalı; içerideki 24 (x64) ve 19 (ARM64) dosyanın hepsi geçerli + zaman damgalı; `latest.json` Windows imzaları `.sig` dosyalarıyla aynı; yayımdan sonra güncelleme beslemesi 0.11.3 veriyor.
+- Doğrulanmayan: Smart App Control açık bir makinede kurulum; 0.11.2'den 0.11.3'e gerçek otomatik güncelleme; ARM64 kurulumun gerçek ARM cihazda çalışması.
+
 ### Değişen nesneler / dosyalar
+`scripts/release-windows-signed.ps1`, `scripts/release.ps1`, `apps/desktop/src-tauri/windows/installer-hooks.nsh`, `README.md`, `apps/desktop/docs/{,tr/}user-guide.md`, `apps/desktop/docs/{,tr/}troubleshooting.md`, `docs/DECISIONS.md` (D-084), sürüm dosyaları (`package.json`, `package-lock.json`, `tauri.conf.json`, `hub/Directory.Build.props`), `tasks/lessons.md`.
+
 ### Yapılmayanlar ve açık kalanlar
+- Smart App Control testi: kullanıcının elinde bu özelliği açık bir makine olması gerekiyor.
+- macOS ve Linux imzası kapsam dışıydı (Apple hesabı ayrı iş).
+- SignPath başvurusu geri çekilmedi (kapsam dışı); kabul edilirse imza CI'a taşınabilir (D-084).
+- Sertifika her yıl yenilenmeli (sonraki: 2027-12-04 öncesi).
+
 ### ⚠ Senden beklenenler (şimdi)
+| # | Eylem | Neden | Aciliyet | İşi durduruyor mu? (Evet/Hayır) |
+|---|---|---|---|---|
+| 1 | 0.11.2 kurulu makinede uygulama içi güncellemeyi kabul edip 0.11.3'ün açıldığını bildirmek | İmzalı sürüme otomatik güncelleme yolunun gerçek kanıtı | Bu hafta | Hayır |
+| 2 | Fırsat olursa Smart App Control açık bir makinede kurulum denemek | İmzanın engeli kaldırdığının doğrudan kanıtı | Düşük | Hayır |
+
 ### Sonraki oturum için not
-(Ara not, 2026-12-02) Commit edilmemiş değişiklikler: `scripts/release-windows-signed.ps1` (yeni), `.github/workflows/release.yml` (yalnızca yorum), `docs/DECISIONS.md` (D-084), bu dosya, `tasks/todo.md`. Betik sertifikasız denendi: sözdizimi (pwsh 7; 5.1 bilerek reddediliyor), ön kontrol mesajları, başka klasörden çalıştırma, güncelleyici anahtar kimliği (`ABF470B9D1FDC010`: yerel anahtar = tauri.conf = 0.11.2 CI imzaları). Fable incelemesindeki 1–5 ve 7 numaralı bulgular uygulandı (yan programlar `src-tauri\binaries\` altında doğrulanıyor, izlenmeyen derleme girdileri engelleniyor, anahtar ortamdan siliniyor, `Push-Location $root`, `#requires -Version 7`, parmak izi temizliği); 6 (`.sig` dosya adı eşleşmesi) düşük risk diye atlandı. Gerçek imza, kaldırıcının imzası ve Tauri'nin yan programları gerçekten `binaries\` içinde imzaladığı varsayımı ilk gerçek çalıştırmada doğrulanacak.
+Sonraki Windows sürümleri: tag → Release iş akışı → `./scripts/release-windows-signed.ps1` (SimplySign Desktop girişli, güncelleyici şifresiyle) → taslağı kontrol → yayımla. Sertifika parmak izi 6BDCDC7D3174AD4C77274983C44A0B7921FFAEFB. Pazarlama işi imzalamadan sonraya bırakılmıştı; sıradaki iş o.
