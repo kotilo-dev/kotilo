@@ -42,6 +42,35 @@ export function groupAgents(agents: Agent[]): AgentGroup[] {
   );
 }
 
+export interface NestedAgents {
+  /** Agents shown as top-level rows (grouped by state). */
+  top: Agent[];
+  /** Helpers by their parent agent's pane id, in `sortAgents` order. */
+  helpers: ReadonlyMap<string, Agent[]>;
+}
+
+/**
+ * `kotilo-cli` helpers stay under their parent's row whatever their state. `parentPaneOf` maps a
+ * pane to the pane of its parent tab (`undefined` for a normal tab). A helper whose parent has
+ * no agent record in the list (a plain shell, a closed pane) is shown as a top-level row.
+ */
+export function nestHelpers(agents: Agent[], parentPaneOf: (paneId: string) => string | undefined): NestedAgents {
+  const byPane = new Set(agents.map((a) => a.paneId));
+  const helpers = new Map<string, Agent[]>();
+  const top: Agent[] = [];
+  for (const agent of sortAgents(agents)) {
+    const parent = parentPaneOf(agent.paneId);
+    if (parent && parent !== agent.paneId && byPane.has(parent)) {
+      const list = helpers.get(parent) ?? [];
+      list.push(agent);
+      helpers.set(parent, list);
+    } else {
+      top.push(agent);
+    }
+  }
+  return { top, helpers };
+}
+
 /** Bir workspace'teki agent'lardan en acil olanın durumu; agent yoksa `null`. */
 export function urgentStateForWorkspace(agents: Agent[], workspaceId: string): AgentState | null {
   let best: AgentState | null = null;

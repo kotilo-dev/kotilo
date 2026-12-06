@@ -18,6 +18,9 @@ namespace Hub.Infrastructure.Adapters;
 /// </summary>
 public static class BuiltInAdapters
 {
+    /// <summary>D-086: the hidden built-in agent every OSC 7501 program status is reported under (no hooks, no definition).</summary>
+    public const string ProgramId = "program";
+
     public static IReadOnlyList<AgentIntegration> Create(AppPaths paths, string hookExePath, UsageSourceContext usage) =>
     [
         new(new ClaudeCodeAdapter(), new ClaudeSettingsMerger(paths.ClaudeSettingsPath, hookExePath))
@@ -50,5 +53,7 @@ public static class BuiltInAdapters
         {
             UsageSources = [new OpenCodeUsageSource(paths.Agents.OpenCodeDatabasePath, usage)],
         },
+        // Hidden (AdapterEntry.Hidden): not an agent the user installs or configures.
+        new(new GenericAdapter(ProgramId, "Program"), null),
     ];
 }

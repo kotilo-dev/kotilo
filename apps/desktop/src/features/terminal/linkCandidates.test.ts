@@ -34,6 +34,13 @@ describe("extractLinkCandidates", () => {
     expect(found[0]).toMatchObject({ pathPart: "/c/dev/proj/src/foo.ts", line: null });
   });
 
+  it("keeps the leading '/' of a macOS/Linux absolute path", () => {
+    const found = extractLinkCandidates("Wrote /Users/me/proj/src/foo.ts:42:7 and /home/me/a/b.md");
+    expect(found).toHaveLength(2);
+    expect(found[0]).toMatchObject({ text: "/Users/me/proj/src/foo.ts:42:7", pathPart: "/Users/me/proj/src/foo.ts", line: 42, column: 7 });
+    expect(found[1]).toMatchObject({ pathPart: "/home/me/a/b.md", line: null });
+  });
+
   it("excludes URLs entirely (web-links addon owns those)", () => {
     const found = extractLinkCandidates("see https://example.com/a/b.ts:42 for details");
     expect(found).toHaveLength(0);

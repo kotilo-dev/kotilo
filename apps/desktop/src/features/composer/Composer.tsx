@@ -18,7 +18,6 @@ import {
   isAppError,
   onDictationComposer,
   pickFiles,
-  ptyWrite,
   toAppError,
   type QuickOpenItem,
   type SavedPrompt,
@@ -29,6 +28,7 @@ import { PasteWarningModal } from "../terminal/PasteWarningModal";
 import { shouldWarnMultilinePaste } from "../terminal/pasteWarning";
 import { bracketedPasteMode, focusTerminal } from "../terminal/terminalRegistry";
 import { useComposerInbox } from "./composerInbox";
+import { sendToPane } from "./sendToPane";
 import { quickCommandsFor } from "../quickCommands/quickCommandLogic";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 import {
@@ -46,14 +46,11 @@ import {
   mentionToken,
   moveIndex,
   newPromptId,
-  pastePayload,
   removeSavedPrompt,
   SUGGESTION_LIMIT,
   type MentionQuery,
 } from "./composerLogic";
 
-/** Pause between the paste and Enter, so TUIs that time paste bursts see Enter on its own. */
-const ENTER_DELAY_MS = 40;
 const SUGGEST_DEBOUNCE_MS = 80;
 const MAX_INPUT_HEIGHT = 160;
 const NOTICE_MS = 6000;
@@ -290,9 +287,7 @@ export function Composer({ workspaceId, tabId, paneId, agentName }: ComposerProp
 
   async function deliver(body: string, bracketed: boolean) {
     try {
-      await ptyWrite(paneId, pastePayload(body, bracketed));
-      await new Promise((resolve) => setTimeout(resolve, ENTER_DELAY_MS));
-      await ptyWrite(paneId, "\r");
+      await sendToPane(paneId, body, bracketed);
       setText("");
       setAttachments([]);
       setMention(null);

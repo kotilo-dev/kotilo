@@ -191,10 +191,11 @@ const SCRUBBED_ENV_VARS: [&str; 4] = [
 /// The sidecars Tauri bundles: (cargo package, binary, suffix after `<exePrefix>-`). The cargo
 /// names stay internal (`agenthub-*`); the bundled copies are named after the brand's exe prefix.
 /// `agenthub-statusline` (D-078) is a second binary of the hook package.
-const SIDECARS: [(&str, &str, &str); 3] = [
+const SIDECARS: [(&str, &str, &str); 4] = [
     ("agenthub-hook", "agenthub-hook", "hook"),
     ("agenthub-hook", "agenthub-statusline", "statusline"),
     ("agenthub-docs", "agenthub-docs", "docs"),
+    ("agenthub-cli", "agenthub-cli", "cli"),
 ];
 
 fn build_sidecars(exe_prefix: &str) {
@@ -205,6 +206,7 @@ fn build_sidecars(exe_prefix: &str) {
 
     let agenthub_hook_dir = workspace_root.join("crates").join("hook");
     let docs_dir = workspace_root.join("crates").join("docs");
+    let cli_dir = workspace_root.join("crates").join("cli");
     let proto_dir = workspace_root.join("crates").join("proto");
 
     // Precise file-level triggers (a directory's own mtime does not change when an
@@ -217,6 +219,14 @@ fn build_sidecars(exe_prefix: &str) {
         agenthub_hook_dir.join("Cargo.toml"),
         docs_dir.join("Cargo.toml"),
         docs_dir.join("build.rs"),
+        cli_dir.join("Cargo.toml"),
+        cli_dir.join("build.rs"),
+        cli_dir.join("src").join("lib.rs"),
+        cli_dir.join("src").join("main.rs"),
+        cli_dir.join("src").join("platform").join("mod.rs"),
+        cli_dir.join("src").join("platform").join("windows.rs"),
+        cli_dir.join("src").join("platform").join("other.rs"),
+        proto_dir.join("src").join("cli.rs"),
         proto_dir.join("src").join("lib.rs"),
         proto_dir.join("build.rs"),
         proto_dir.join("Cargo.toml"),
@@ -333,6 +343,7 @@ fn check_tauri_config(manifest_dir: &Path, brand: &serde_json::Value) {
     let expected_bin = format!("binaries/{}-hook", brand_str(brand, "exePrefix"));
     let expected_docs_bin = format!("binaries/{}-docs", brand_str(brand, "exePrefix"));
     let expected_statusline_bin = format!("binaries/{}-statusline", brand_str(brand, "exePrefix"));
+    let expected_cli_bin = format!("binaries/{}-cli", brand_str(brand, "exePrefix"));
     let checks = [
         ("productName", conf.pointer("/productName"), name),
         (
@@ -345,6 +356,7 @@ fn check_tauri_config(manifest_dir: &Path, brand: &serde_json::Value) {
         ("bundle.externalBin[0]", conf.pointer("/bundle/externalBin/0"), expected_bin.as_str()),
         ("bundle.externalBin[1]", conf.pointer("/bundle/externalBin/1"), expected_docs_bin.as_str()),
         ("bundle.externalBin[2]", conf.pointer("/bundle/externalBin/2"), expected_statusline_bin.as_str()),
+        ("bundle.externalBin[3]", conf.pointer("/bundle/externalBin/3"), expected_cli_bin.as_str()),
     ];
     let mismatches: Vec<String> = checks
         .iter()

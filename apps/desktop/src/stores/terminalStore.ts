@@ -51,6 +51,13 @@ export interface TerminalTab {
    * edilen sekmelerde bu alan yok (`undefined`).
    */
   autoStart?: boolean;
+  /**
+   * `kotilo-cli run`: the tab this one is a helper of. Session only (helper tabs are never
+   * persisted); cleared when the parent tab closes, after which the helper is a normal tab.
+   */
+  parentTabId?: string;
+  /** The helper's name (the CLI's `--name`), shown in the tab strip. */
+  helperName?: string;
 }
 
 export interface WorkspaceTerminalState {
@@ -93,6 +100,11 @@ export interface NewTerminalOptions {
   profileId?: ShellKind | null;
   cwdRel?: string;
   agentCommand?: string | null;
+  /** `false` keeps the current active tab (helpers started in the background); default true. */
+  activate?: boolean;
+  /** Makes the tab a helper of this tab (same workspace): placed after it and its other helpers. */
+  parentTabId?: string;
+  helperName?: string;
 }
 
 export interface StartOptions {
@@ -166,13 +178,21 @@ function defaultTitleFor(profiles: ShellProfile[], profileId: ShellKind | null, 
   return agentCommand ?? profileNameFor(profiles, profileId);
 }
 
-function serialize(byWorkspace: Record<string, WorkspaceTerminalState>): PersistedTerminalState {
+/**
+ * Helper tabs (`parentTabId`) are session-only: the persisted tab record holds the agent command,
+ * and a helper's task could end up in it (rule 5); pane ids are renewed on restart anyway.
+ */
+export function serialize(byWorkspace: Record<string, WorkspaceTerminalState>): PersistedTerminalState {
   const out: PersistedTerminalState = {};
   for (const [workspaceId, ws] of Object.entries(byWorkspace)) {
-    const activeIndex = Math.max(0, ws.tabs.findIndex((t) => t.id === ws.activeTabId));
-    const splits = serializePairs(ws.tabs.map((t) => t.id), ws.splits ?? {});
+    const kept = ws.tabs.filter((t) => !t.parentTabId);
+    const active = ws.tabs.find((t) => t.id === ws.activeTabId);
+    // An active helper is remembered as its parent.
+    const activeId = active?.parentTabId ?? ws.activeTabId;
+    const activeIndex = Math.max(0, kept.findIndex((t) => t.id === activeId));
+    const splits = serializePairs(kept.map((t) => t.id), ws.splits ?? {});
     out[workspaceId] = {
-      tabs: ws.tabs.map((t) => ({
+      tabs: kept.map((t) => ({
         title: t.title,
         titleEdited: t.titleEdited,
         profileId: t.profileId,
@@ -238,13 +258,27 @@ function withSplits(ws: WorkspaceTerminalState, activeTabId: string | null, spli
   return { ...ws, activeTabId, splits, splitTabId: activeTabId ? (splits[activeTabId] ?? null) : null };
 }
 
+/** `tab` right after `parentId` and its helper subtree (helpers of helpers too). */
+function insertAfterHelpers(tabs: TerminalTab[], parentId: string, tab: TerminalTab): TerminalTab[] {
+  let at = tabs.findIndex((t) => t.id === parentId);
+  const subtree = new Set([parentId]);
+  for (let next = tabs[at + 1]; next?.parentTabId && subtree.has(next.parentTabId); next = tabs[at + 1]) {
+    subtree.add(next.id);
+    at++;
+  }
+  return [...tabs.slice(0, at + 1), tab, ...tabs.slice(at + 1)];
+}
+
 function removeTabFromState(set: Setter, workspaceId: string, tabId: string): void {
   set((s) => {
     const ws = s.byWorkspace[workspaceId];
     if (!ws) return {};
     const idx = ws.tabs.findIndex((t) => t.id === tabId);
     if (idx === -1) return {};
-    const tabs = ws.tabs.filter((t) => t.id !== tabId);
+    // Helpers of the closed tab become normal tabs.
+    const tabs = ws.tabs
+      .filter((t) => t.id !== tabId)
+      .map((t) => (t.parentTabId === tabId ? { ...t, parentTabId: undefined, helperName: undefined } : t));
     // M4: closing either half of a split dissolves that pair; the other half stays on its own.
     const splits = withoutTab(ws.splits ?? {}, tabId);
     let activeTabId = ws.activeTabId;
@@ -417,8 +451,15 @@ export const useTerminalStore = create<TerminalStore>((set, get) => ({
     };
     set((s) => {
       const ws = s.byWorkspace[workspaceId] ?? { tabs: [], activeTabId: null };
+      const parentId = opts?.parentTabId && ws.tabs.some((t) => t.id === opts.parentTabId) ? opts.parentTabId : undefined;
+      if (parentId) {
+        tab.parentTabId = parentId;
+        tab.helperName = opts?.helperName;
+      }
+      const tabs = parentId ? insertAfterHelpers(ws.tabs, parentId, tab) : [...ws.tabs, tab];
       // A new tab has no split of its own: it opens alone.
-      return { byWorkspace: { ...s.byWorkspace, [workspaceId]: withSplits({ ...ws, tabs: [...ws.tabs, tab] }, id, ws.splits ?? {}) } };
+      const activeTabId = opts?.activate === false ? ws.activeTabId : id;
+      return { byWorkspace: { ...s.byWorkspace, [workspaceId]: withSplits({ ...ws, tabs }, activeTabId, ws.splits ?? {}) } };
     });
     schedulePersist(get().byWorkspace);
     return id;

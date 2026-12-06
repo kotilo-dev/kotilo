@@ -217,6 +217,12 @@ export function TerminalSection() {
         label={s.settings.terminal.osc52Clipboard}
         hint={s.settings.terminal.osc52ClipboardHint}
       />
+      <Checkbox
+        checked={terminal.programStatus ?? true}
+        onChange={(v) => update({ terminal: { programStatus: v } })}
+        label={s.settings.terminal.programStatus}
+        hint={s.settings.terminal.programStatusHint}
+      />
       {features.bundledConpty && (
         <Checkbox
           checked={terminal.bundledConpty}

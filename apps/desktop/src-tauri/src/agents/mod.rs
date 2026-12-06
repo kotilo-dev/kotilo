@@ -5,6 +5,8 @@
 //! decides when the frontend needs a fresh `agents:changed` snapshot.
 
 pub mod heuristic;
+pub mod program_hub;
+pub mod program_status;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -100,6 +102,8 @@ pub enum AgentState {
 pub enum Source {
     Hook,
     Heuristic,
+    /// D-086: the program in the pane reported its own status with OSC 7501.
+    Program,
 }
 
 /// The wire type (spec §1.6) *is* the internal record and serializes exactly as the
@@ -131,6 +135,10 @@ pub struct Agent {
     /// shown through its permission dialog): answered in the terminal, never with the
     /// permission card's allow/deny keys. Mirrors the hub's WaitingInput for these tools.
     pub question_pending: bool,
+    /// D-086: the `app` label of an OSC 7501 program status (`adapter_id == "program"`); shown in
+    /// place of the agent name. `None` for every other record.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
 }
 
 // ---------------------------------------------------------------------------------
@@ -317,6 +325,7 @@ pub fn apply_agent_hook(
             background_tasks: Vec::new(),
             background_shell: false,
             question_pending: false,
+            label: None,
         },
     };
 
@@ -442,6 +451,88 @@ pub fn apply_agent_hook(
     next.state = new_state;
 
     HookOutcome::Upsert(next)
+}
+
+// ---------------------------------------------------------------------------------
+// OSC 7501 program status (D-086)
+// ---------------------------------------------------------------------------------
+
+/// The built-in adapter id every program-status record carries (the hub's hidden `program` adapter).
+pub const PROGRAM_ADAPTER_ID: &str = "program";
+
+/// The hub session id of a program-status pane.
+pub fn program_session_id(pane_id: &str) -> String {
+    format!("pane:{pane_id}")
+}
+
+#[derive(Debug, PartialEq)]
+pub enum ProgramOutcome {
+    /// A hook or heuristic agent owns the pane: the report is dropped entirely.
+    Ignore,
+    /// An empty `state=`: the record goes away.
+    Remove,
+    Upsert(Agent),
+}
+
+/// Pure (unit-tested): applies one OSC 7501 report to the pane's previous record. A record that
+/// is not `Program`-sourced always wins. `blocked` is a "waiting for you" question, never a
+/// permission card; `done` honours the same seen rule as a hook `Stop`; `error` ends in Idle
+/// (the hub gets the error event). `label` is sticky: a report without `app` keeps the last one.
+pub fn apply_program_status(
+    prev: Option<&Agent>,
+    pane_id: &str,
+    workspace_id: &str,
+    status: &program_status::ProgramStatus,
+    seen: bool,
+    now_ms: u64,
+) -> ProgramOutcome {
+    use program_status::ProgramState;
+
+    if prev.is_some_and(|a| a.source != Source::Program) {
+        return ProgramOutcome::Ignore;
+    }
+    let Some(reported) = status.state else {
+        return ProgramOutcome::Remove;
+    };
+    let (state, question) = match reported {
+        ProgramState::Working => (AgentState::Working, false),
+        ProgramState::Blocked => (AgentState::Blocked, true),
+        ProgramState::Done if seen => (AgentState::Idle, false),
+        ProgramState::Done => (AgentState::Done, false),
+        ProgramState::Idle | ProgramState::Error => (AgentState::Idle, false),
+    };
+    let mut next = prev.cloned().unwrap_or_else(|| Agent {
+        id: pane_id.to_string(),
+        pane_id: pane_id.to_string(),
+        workspace_id: workspace_id.to_string(),
+        kind: AgentKind::Other,
+        adapter_id: Some(PROGRAM_ADAPTER_ID.to_string()),
+        state,
+        since_ms: now_ms,
+        source: Source::Program,
+        session_id: Some(program_session_id(pane_id)),
+        background_tasks: Vec::new(),
+        background_shell: false,
+        question_pending: false,
+        label: None,
+    });
+    if status.app.is_some() {
+        next.label = status.app.clone();
+    }
+    if next.state != state {
+        next.since_ms = now_ms;
+    }
+    next.state = state;
+    next.question_pending = question;
+    ProgramOutcome::Upsert(next)
+}
+
+/// What [`AgentTracker::apply_program_status`] did with a report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProgramApply {
+    /// Dropped: the pane has no live record slot for it (unknown pane, or a hook/heuristic agent owns it).
+    Ignored,
+    Applied { changed: bool },
 }
 
 // ---------------------------------------------------------------------------------
@@ -650,6 +741,13 @@ pub fn leftover_step(
     (true, Some(processes))
 }
 
+/// Anything but the shell running under the pane (`pty::decide_busy`).
+fn pane_has_children(pty: &PtyRegistry, pane: &crate::pty::PaneSummary, union: &[crate::pty::ProcSnapshotEntry]) -> bool {
+    let shell_image_name = pty.shell_info(&pane.pane_id).map(|(_, name)| name).unwrap_or_default();
+    let pairs: Vec<(u32, Option<String>)> = union.iter().map(|e| (e.pid, Some(e.name.clone()))).collect();
+    crate::pty::decide_busy(&pairs, pane.shell_pid, &shell_image_name).busy
+}
+
 struct TrackedRecord {
     agent: Agent,
     presence_miss_count: u32,
@@ -843,6 +941,25 @@ impl AgentTracker {
             }
             other => other,
         };
+        // D-086: a real hook takes the pane over from a program status; nothing of the program
+        // record stays on it, and its hub session ends.
+        let took_over = prev.as_ref().is_some_and(|a| a.source == Source::Program);
+        let outcome = match outcome {
+            HookOutcome::Upsert(mut agent) if took_over => {
+                agent.label = None;
+                if msg.agent.is_empty() {
+                    agent.adapter_id = None;
+                }
+                if agent.session_id == prev.as_ref().and_then(|a| a.session_id.clone()) {
+                    agent.session_id = None;
+                }
+                HookOutcome::Upsert(agent)
+            }
+            other => other,
+        };
+        if took_over {
+            program_hub::notify_end(&msg.pane_id);
+        }
 
         let changed = match outcome {
             HookOutcome::Remove => {
@@ -901,6 +1018,53 @@ impl AgentTracker {
             self.mark_dirty();
         }
         changed
+    }
+
+    /// D-086: applies one OSC 7501 report ([`apply_program_status`]). `known_pane` as in
+    /// [`Self::on_hook`]: a report for a pane that is gone must not leave a ghost record.
+    pub fn apply_program_status(
+        &self,
+        pane_id: &str,
+        workspace_id: &str,
+        known_pane: bool,
+        status: &program_status::ProgramStatus,
+        now: u64,
+    ) -> ProgramApply {
+        if !known_pane {
+            return ProgramApply::Ignored;
+        }
+        let mut state = self.lock();
+        let seen = is_seen(&state.visible_pane_id, state.window_focused, pane_id);
+        let prev = state.records.get(pane_id).map(|r| r.agent.clone());
+        let changed = match apply_program_status(prev.as_ref(), pane_id, workspace_id, status, seen, now) {
+            ProgramOutcome::Ignore => return ProgramApply::Ignored,
+            ProgramOutcome::Remove => {
+                let removed = state.records.remove(pane_id).is_some();
+                if removed {
+                    log::info!("agent pane={} program status cleared", short_pane_id(pane_id));
+                }
+                removed
+            }
+            ProgramOutcome::Upsert(agent) => {
+                let changed = prev.as_ref() != Some(&agent);
+                if changed {
+                    log::info!(
+                        "agent pane={} program state={:?} source=program",
+                        short_pane_id(pane_id),
+                        agent.state
+                    );
+                    state.end_leftover_watch_for_record(pane_id);
+                    let screen = state.records.remove(pane_id).map(|r| r.screen).unwrap_or_default();
+                    state.records.insert(pane_id.to_string(), TrackedRecord { screen, ..TrackedRecord::new(agent) });
+                }
+                changed
+            }
+        };
+        drop(state);
+        if changed {
+            self.mark_dirty();
+        }
+        ProgramApply::Applied { changed }
     }
 
     /// Spec §1.6: `done -> idle` when the frontend reports this pane as newly visible
@@ -968,11 +1132,16 @@ impl AgentTracker {
     /// source.
     pub fn pane_died(&self, pane_id: &str) -> bool {
         let mut state = self.lock();
-        let removed = state.records.remove(pane_id).is_some();
+        let record = state.records.remove(pane_id);
+        let removed = record.is_some();
         state.hook_ended_until.remove(pane_id);
         state.last_applied_ts_ms.remove(pane_id);
         state.leftover_watch.remove(pane_id);
         drop(state);
+        // The hub session of a program-status pane ends with the pane (even with no record left).
+        if record.is_none_or(|r| r.agent.source == Source::Program) {
+            program_hub::notify_end(pane_id);
+        }
         if removed {
             self.mark_dirty();
         }
@@ -987,7 +1156,11 @@ impl AgentTracker {
     pub fn clear_all(&self) -> bool {
         let mut state = self.lock();
         let had_anything = !state.records.is_empty();
-        state.records.clear();
+        for (id, record) in state.records.drain() {
+            if record.agent.source == Source::Program {
+                program_hub::notify_end(&id);
+            }
+        }
         state.hook_ended_until.clear();
         state.last_applied_ts_ms.clear();
         state.leftover_watch.clear();
@@ -1044,7 +1217,9 @@ impl AgentTracker {
             .cloned()
             .collect();
         for id in ghosts {
-            state.records.remove(&id);
+            if state.records.remove(&id).is_some_and(|r| r.agent.source == Source::Program) {
+                program_hub::notify_end(&id);
+            }
             changed = true;
         }
         state.hook_ended_until.retain(|id, _| live.contains(id.as_str()));
@@ -1154,6 +1329,7 @@ impl AgentTracker {
                             background_tasks: Vec::new(),
                             background_shell: false,
                             question_pending: false,
+                            label: None,
                         }),
                     );
                     true
@@ -1161,16 +1337,25 @@ impl AgentTracker {
                     false
                 }
             }
+            // D-086: a program-status record is only ended by `state=`, the pane's death or a
+            // real hook. A working/blocked one whose pane has had no child process for two
+            // ticks (the script crashed or was killed) goes Idle instead; Done/Idle marks stay.
+            Some(record) if record.agent.source == Source::Program => {
+                let busy = pane_has_children(pty, pane, &union);
+                let (go_idle, new_miss) = heuristic::program_presence_tick(record.agent.state, busy, record.presence_miss_count);
+                let Some(record) = state.records.get_mut(&pane.pane_id) else { return false };
+                record.presence_miss_count = new_miss;
+                if go_idle {
+                    log::info!("agent pane={} program has no process left, now idle", short_pane_id(&pane.pane_id));
+                    record.agent.state = AgentState::Idle;
+                    record.agent.since_ms = now;
+                    record.agent.question_pending = false;
+                    program_hub::notify_idle(&pane.pane_id);
+                }
+                go_idle
+            }
             Some(record) => {
-                let shell_image_name = pty
-                    .shell_info(&pane.pane_id)
-                    .map(|(_, name)| name)
-                    .unwrap_or_default();
-                let pairs: Vec<(u32, Option<String>)> = union
-                    .iter()
-                    .map(|e| (e.pid, Some(e.name.clone())))
-                    .collect();
-                let busy = crate::pty::decide_busy(&pairs, pane.shell_pid, &shell_image_name).busy;
+                let busy = pane_has_children(pty, pane, &union);
                 let (remove, new_miss) = heuristic::presence_tick(
                     record.agent.source,
                     matched.is_some(),
@@ -1259,8 +1444,10 @@ impl AgentTracker {
     ) -> bool {
         let seen = is_seen(&state.visible_pane_id, state.window_focused, &pane.pane_id);
         let record = state.records.get_mut(&pane.pane_id);
+        // D-086: a program-status record has no screen rules, whatever a user adapter is called.
         let rules = record
             .as_ref()
+            .filter(|r| r.agent.source != Source::Program)
             .and_then(|r| r.agent.adapter_id.as_deref())
             .and_then(|id| defs.get(id))
             .map(|d| d.rules.as_slice())
@@ -1437,6 +1624,7 @@ mod tests {
             background_tasks: Vec::new(),
             background_shell: false,
             question_pending: false,
+            label: None,
         }
     }
 
@@ -2426,4 +2614,149 @@ mod tests {
         assert!(union.is_empty());
     }
 
+    // -- D-086: OSC 7501 program status ----------------------------------------------
+
+    use program_status::{ProgramState, ProgramStatus};
+
+    fn report(state: Option<ProgramState>, app: Option<&str>) -> ProgramStatus {
+        ProgramStatus { state, app: app.map(str::to_string) }
+    }
+
+    fn program_upsert(prev: Option<&Agent>, state: ProgramState, app: Option<&str>, seen: bool, now: u64) -> Agent {
+        match apply_program_status(prev, "p1", "w1", &report(Some(state), app), seen, now) {
+            ProgramOutcome::Upsert(a) => a,
+            other => panic!("expected Upsert, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn program_status_creates_an_other_record_owned_by_the_program() {
+        let a = program_upsert(None, ProgramState::Working, Some("Build"), false, 100);
+        assert_eq!(a.kind, AgentKind::Other);
+        assert_eq!(a.source, Source::Program);
+        assert_eq!(a.adapter_id.as_deref(), Some("program"));
+        assert_eq!(a.session_id.as_deref(), Some("pane:p1"));
+        assert_eq!(a.label.as_deref(), Some("Build"));
+        assert_eq!((a.state, a.since_ms, a.question_pending), (AgentState::Working, 100, false));
+        assert_eq!((a.pane_id.as_str(), a.workspace_id.as_str()), ("p1", "w1"));
+    }
+
+    #[test]
+    fn program_status_state_mapping() {
+        let blocked = program_upsert(None, ProgramState::Blocked, None, false, 1);
+        assert_eq!((blocked.state, blocked.question_pending), (AgentState::Blocked, true));
+        assert_eq!(program_upsert(None, ProgramState::Done, None, false, 1).state, AgentState::Done);
+        assert_eq!(program_upsert(None, ProgramState::Done, None, true, 1).state, AgentState::Idle, "seen");
+        assert_eq!(program_upsert(None, ProgramState::Idle, None, false, 1).state, AgentState::Idle);
+        assert_eq!(program_upsert(None, ProgramState::Error, None, false, 1).state, AgentState::Idle);
+        // question_pending ends with the next report
+        let after = program_upsert(Some(&blocked), ProgramState::Working, None, false, 2);
+        assert!(!after.question_pending);
+    }
+
+    #[test]
+    fn program_status_clear_removes_the_record() {
+        let prev = program_upsert(None, ProgramState::Working, None, false, 1);
+        assert_eq!(apply_program_status(Some(&prev), "p1", "w1", &report(None, None), false, 2), ProgramOutcome::Remove);
+    }
+
+    #[test]
+    fn program_status_is_ignored_when_a_hook_or_heuristic_agent_owns_the_pane() {
+        for source in [Source::Hook, Source::Heuristic] {
+            let prev = agent(AgentState::Idle, 1, source, AgentKind::Claude);
+            for status in [report(Some(ProgramState::Working), Some("X")), report(None, None)] {
+                assert_eq!(apply_program_status(Some(&prev), "p1", "w1", &status, false, 5), ProgramOutcome::Ignore);
+            }
+        }
+    }
+
+    #[test]
+    fn program_status_keeps_since_ms_while_the_state_holds_and_the_label_is_sticky() {
+        let first = program_upsert(None, ProgramState::Working, Some("Build"), false, 100);
+        let same = program_upsert(Some(&first), ProgramState::Working, None, false, 200);
+        assert_eq!((same.since_ms, same.label.as_deref()), (100, Some("Build")));
+        let renamed = program_upsert(Some(&same), ProgramState::Done, Some("Deploy"), false, 300);
+        assert_eq!((renamed.since_ms, renamed.label.as_deref()), (300, Some("Deploy")));
+    }
+
+    #[test]
+    fn program_records_are_exempt_from_presence_removal() {
+        assert_eq!(heuristic::presence_tick(Source::Program, false, false, 5), (false, 0));
+    }
+
+    #[test]
+    fn program_label_is_serialized_only_when_present() {
+        let with = serde_json::to_value(program_upsert(None, ProgramState::Idle, Some("T"), false, 1)).unwrap();
+        assert_eq!((with["label"].as_str(), with["source"].as_str()), (Some("T"), Some("program")));
+        let without = serde_json::to_value(agent(AgentState::Idle, 1, Source::Hook, AgentKind::Claude)).unwrap();
+        assert!(without.get("label").is_none());
+    }
+
+    #[test]
+    fn tracker_applies_program_status_and_marks_dirty() {
+        let tracker = AgentTracker::new();
+        let working = report(Some(ProgramState::Working), Some("Job"));
+        assert_eq!(tracker.apply_program_status("p1", "w1", false, &working, 10), ProgramApply::Ignored, "unknown pane");
+        assert!(tracker.snapshot().is_empty());
+
+        assert_eq!(tracker.apply_program_status("p1", "w1", true, &working, 10), ProgramApply::Applied { changed: true });
+        assert!(tracker.take_dirty());
+        assert_eq!(tracker.apply_program_status("p1", "w1", true, &working, 11), ProgramApply::Applied { changed: false });
+        assert!(!tracker.take_dirty());
+        let snap = tracker.snapshot();
+        assert_eq!((snap.len(), snap[0].state, snap[0].source), (1, AgentState::Working, Source::Program));
+
+        assert_eq!(tracker.apply_program_status("p1", "w1", true, &report(None, None), 12), ProgramApply::Applied { changed: true });
+        assert!(tracker.snapshot().is_empty());
+        assert!(tracker.take_dirty());
+    }
+
+    #[test]
+    fn tracker_done_becomes_idle_when_the_pane_is_seen() {
+        let tracker = AgentTracker::new();
+        tracker.set_focus(Some("p1".to_string()), true);
+        tracker.apply_program_status("p1", "w1", true, &report(Some(ProgramState::Done), None), 10);
+        assert_eq!(tracker.snapshot()[0].state, AgentState::Idle);
+        tracker.set_focus(None, true);
+        tracker.apply_program_status("p1", "w1", true, &report(Some(ProgramState::Working), None), 11);
+        tracker.apply_program_status("p1", "w1", true, &report(Some(ProgramState::Done), None), 12);
+        assert_eq!(tracker.snapshot()[0].state, AgentState::Done);
+    }
+
+    #[test]
+    fn tracker_ignores_program_status_while_a_hook_agent_owns_the_pane() {
+        let tracker = AgentTracker::new();
+        tracker.on_hook(&hook_msg("p1", "SessionStart", 5, json!({})), true);
+        tracker.take_dirty();
+        let r = tracker.apply_program_status("p1", "w1", true, &report(Some(ProgramState::Working), Some("X")), 10);
+        assert_eq!(r, ProgramApply::Ignored);
+        let snap = tracker.snapshot();
+        assert_eq!((snap[0].source, snap[0].label.clone()), (Source::Hook, None));
+        assert!(!tracker.take_dirty());
+    }
+
+    #[test]
+    fn a_hook_takes_the_pane_over_from_a_program_status() {
+        let tracker = AgentTracker::new();
+        tracker.apply_program_status("p1", "w1", true, &report(Some(ProgramState::Working), Some("Job")), 10);
+        assert!(tracker.on_hook(&hook_msg("p1", "SessionStart", 20, json!({})), true));
+        let snap = tracker.snapshot();
+        assert_eq!(snap.len(), 1);
+        assert_eq!(snap[0].source, Source::Hook);
+        assert_eq!((snap[0].label.clone(), snap[0].session_id.clone()), (None, None));
+        assert_ne!(snap[0].adapter_id.as_deref(), Some("program"));
+        // and the program can no longer touch it
+        assert_eq!(
+            tracker.apply_program_status("p1", "w1", true, &report(Some(ProgramState::Idle), None), 30),
+            ProgramApply::Ignored
+        );
+    }
+
+    #[test]
+    fn pane_death_removes_a_program_record() {
+        let tracker = AgentTracker::new();
+        tracker.apply_program_status("p1", "w1", true, &report(Some(ProgramState::Blocked), None), 10);
+        assert!(tracker.pane_died("p1"));
+        assert!(tracker.snapshot().is_empty());
+    }
 }

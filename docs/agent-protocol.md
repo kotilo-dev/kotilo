@@ -120,3 +120,18 @@ Built-in adapters map their native hook payloads to the same normalized kinds (`
 | Protocol | `waiting-permission` | `waiting-input` | `done` / `error` |
 
 The hub installs built-in agents' hooks itself (backup first, only entries whose command contains `kotilo-hook`); the routes are in [hub-api.md](hub-api.md#ingest-and-adapters).
+
+## 8. Program status (OSC 7501)
+
+A program that has no adapter can still show its state: it writes an OSC 7501 sequence to its terminal. The format follows Herdr's "Program Status Protocol"; Herdr documents only an example, so this section is Kotilo's interpretation (D-086).
+
+```
+printf '\e]7501;state=working:app=nightly-backup\e\\'     # ST terminator
+printf '\e]7501;state=blocked\a'                            # BEL works too
+printf '\e]7501;state=\a'                                   # clear
+```
+
+- Payload: `key=value` pairs separated by `:`, at most 256 bytes. Keys: `state` (`working`, `blocked`, `done`, `idle`, `error`, case-insensitive; empty clears) and `app` (a label, at most 32 printable characters; kept until the next `app`). Other keys and other values are ignored.
+- Kotilo shows the state on the tab, in the agents list and in notifications under the hidden built-in agent `program`: `blocked` → waiting for you (`waiting-input`), `done` → finished, `idle` → idle without a "completed" notification, `error` → error.
+- The state lasts until the program clears it, the pane closes, or a real agent hook takes the pane over. `working` and `blocked` also turn into idle once no program runs in the shell any more (a crashed script); `done` stays. Report from a script or tool, not from a shell function. While a hooked agent (Claude Code, Codex, …) owns the pane, OSC 7501 is ignored.
+- Settings → Terminal → "Let programs report their status" turns it off.

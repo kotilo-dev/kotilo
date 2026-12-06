@@ -8,6 +8,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { useStrings } from "../../app/i18n";
 import { agentDisplayName } from "../../app/ui";
+import { agentRecordName } from "../../app/ui/agents";
 import { useAppActive } from "../../app/ui/useAppActive";
 import { useNow } from "../../app/ui/useNow";
 import { gitHead } from "../../lib/ipc";
@@ -195,7 +196,7 @@ export function AgentPane({ workspaceId, tab, visible, split }: { workspaceId: s
   }, [lastAnswer]);
 
   const agentKey = adapterId ?? agent?.kind ?? "other";
-  const agentName = adapterId ? agentDisplayName(adapterId, definitions) : agent ? s.agents.kindLabel[agent.kind] : "";
+  const agentName = agent?.adapterId === "program" ? agentRecordName(agent, definitions) : adapterId ? agentDisplayName(adapterId, definitions) : agent ? s.agents.kindLabel[agent.kind] : "";
   const projectName = session?.projectName || workspaceName;
 
   const sinceMs = session ? Date.parse(session.stateSince) : (agent?.sinceMs ?? now);

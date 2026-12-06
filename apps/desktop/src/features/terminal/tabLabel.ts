@@ -1,5 +1,5 @@
 import { agentIdentity } from "../../app/agentIdentity";
-import { agentDisplayName } from "../../app/ui/agents";
+import { agentDisplayName, agentRecordName } from "../../app/ui/agents";
 import { useAgentStore } from "../../stores/agentStore";
 import { useDefinitionsStore } from "../../stores/definitionsStore";
 import { useTerminalStore, type TerminalTab } from "../../stores/terminalStore";
@@ -49,7 +49,7 @@ export function useTabLabels(tabs: readonly TerminalTab[]): TabLabel[] {
     tabs.map((tab) => {
       const a = tab.status === "running" && tab.paneId ? agents.find((x) => x.paneId === tab.paneId) : undefined;
       const id = a ? (a.adapterId ?? a.kind) : null;
-      return tabLabelFor(tab, id, id ? agentDisplayName(id, definitions) : "", defaults);
+      return tabLabelFor(tab, id, a?.adapterId === "program" ? agentRecordName(a, definitions) : id ? agentDisplayName(id, definitions) : "", defaults);
     }),
   );
 }

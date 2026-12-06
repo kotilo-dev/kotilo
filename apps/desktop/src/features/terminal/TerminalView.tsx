@@ -91,13 +91,14 @@ export function TerminalView({ workspaceId, tab, visible }: TerminalViewProps) {
    * True when xterm reported this click to a program that tracks the mouse. Such programs may
    * open the link on Ctrl/Cmd+click themselves (Claude Code's fullscreen mode does), so opening it
    * here too gave two browser tabs. As in Windows Terminal, the program owns the click; Shift
-   * (Option on macOS with `macOptionClickForcesSelection`) is not reported, so it opens here.
-   * Mirrors xterm's `SelectionService.shouldForceSelection`.
+   * is not reported, so it opens here (mirrors xterm's `SelectionService.shouldForceSelection`).
+   * On macOS the program never sees Cmd: mouse reports carry only Shift/Alt/Ctrl bits, so a
+   * Cmd+click reaches it as a plain click and nothing would open. There, as in iTerm2 and
+   * Ghostty, the terminal always opens the link itself.
    */
   const programGotClick = (event: MouseEvent) => {
-    if ((term.modes.mouseTrackingMode ?? "none") === "none") return false;
-    const forced = isMac() ? event.altKey && !!term.options.macOptionClickForcesSelection : event.shiftKey;
-    return !forced;
+    if (isMac() || (term.modes.mouseTrackingMode ?? "none") === "none") return false;
+    return !event.shiftKey;
   };
   /** Bumped to load WebGL again after a context loss (otherwise the DOM renderer stays until a tab switch). */
   const [webglAttempt, setWebglAttempt] = useState(0);

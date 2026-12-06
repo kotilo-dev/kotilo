@@ -29,13 +29,13 @@ export function sectionTexts(s: Strings, id: SettingsSectionId): string[] {
     case "editor":
       return [name, ...values(st.appearance, ["editorFontFamily", "editorFontSize", "viewerAutoHide"])];
     case "terminal":
-      return [name, ...values(st.terminal, ["fontFamily", "fontSize", "defaultShell", "copyOnSelect", "warnMultilinePaste", "osc52Clipboard", "bundledConpty", "colorScheme"]), s.worktrees.settings.branchPrefix];
+      return [name, ...values(st.terminal, ["fontFamily", "fontSize", "defaultShell", "copyOnSelect", "warnMultilinePaste", "osc52Clipboard", "programStatus", "bundledConpty", "colorScheme"]), s.worktrees.settings.branchPrefix];
     case "quickCommands":
       return [name, ...values(s.quickCommands, ["intro", "kindCommand", "kindPrompt", "commandsGroup", "promptsGroup", "add"])];
     case "files":
       return [name, ...values(st.files, ["hiddenPatterns", "respectGitignore"]), st.clipboard.copyPathAfterImageSave];
     case "agents":
-      return [name, t.agents.integrations, t.groups.launch, t.groups.deck, s.agentSetup.addCustom];
+      return [name, st.agents.helperCli, t.agents.integrations, t.groups.launch, t.groups.deck, s.agentSetup.addCustom];
     case "ai":
       return [name, ...values(s.ai, ["features", "cliProviders", "endpoints", "provider", "model", "addEndpoint", "fullyLocal"]), ...Object.values(s.ai.featureNames)];
     case "notifications":

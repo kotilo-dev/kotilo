@@ -4,6 +4,7 @@ members = [
     "apps/desktop/src-tauri",
     "crates/proto",
     "crates/hook",
+    "crates/cli",
     "crates/docs",
 ]
 

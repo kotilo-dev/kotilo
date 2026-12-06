@@ -407,3 +407,25 @@ Preparation: `tauri dev` after `dotnet build hub/AgentHub.sln` (dev app closed),
 | WR-6 | Put a `.kotilo/watch.json` with one rule into the repo | Settings lists the project as not used; no match until "Use this project's rules" is on, then it matches |
 | WR-7 | Break the JSON in that file; add a user rule with an invalid regex | Settings shows the problem (with the line for the file); other rules keep working |
 | WR-8 | After the runs: search the Kotilo logs and the hub database for the test commands | No command text, only rule ids |
+
+## Program status and helper agents (D-086, D-087)
+
+Preparation: `tauri dev` after `dotnet build hub/AgentHub.sln` (dev app closed), a workspace, Claude Code and Codex installed with the integration. A status lasts only while a child process runs, so each step runs a small script. In PowerShell: `pwsh -NoProfile -c "[Console]::Write([char]27+']7501;state=working:app=demo'+[char]7); Start-Sleep 30"`.
+
+| # | Steps | Expected |
+|---|---|---|
+| PS-1 | In a plain bash tab: `sh -c "printf '\e]7501;state=working:app=demo\a'; sleep 30"` | The tab dot shows working; the agents list shows "demo"; about 2 s after the sleep ends it turns idle |
+| PS-2 | `sh -c "printf '\e]7501;state=blocked\a'; sleep 30"` with the window unfocused | "Waiting for you" state and a notification (ntfy too if set up) |
+| PS-3 | `sh -c "printf '\e]7501;state=done\a'"` on a background tab, then `printf '\e]7501;state=\a'` | Done (unseen) mark that stays after the script ends, then the record disappears |
+| PS-4 | Start Claude Code in a tab, run the PS-1 command through its shell tool | Claude's own state is unchanged |
+| PS-5 | Settings → Terminal → turn "Let programs report their status" off, repeat PS-1 | Nothing changes |
+| PS-6 | Windows, ConPTY check without the UI: `cargo test -p agenthub --lib -- --ignored --nocapture conpty_osc_7501` | Passes: the sequence reaches the reader |
+| HC-1 | In a Claude Code tab ask: "Run `kotilo-cli help`, then start a Codex helper that reviews my uncommitted diff and reports back to you" | A Codex tab opens right after the Claude tab with the "└" marker and the helper name; focus stays on Claude; the agents list nests it under Claude; the review arrives in Claude prefixed "[helper codex]" |
+| HC-2 | Ask Claude to run `kotilo-cli ls`, `kotilo-cli wait codex` and `kotilo-cli read codex --lines 20` | Table with name/agent/state; wait ends with 0 when Codex finishes; read prints the tail |
+| HC-3 | Ask Claude to `kotilo-cli send` to a tab it did not start (give a name of another tab) and `kotilo-cli run notepad` | Both refused with a clear message; nothing typed or started |
+| HC-4 | Let the helper hit a permission question, then `kotilo-cli send codex "yes"` | Exit code 2, nothing typed |
+| HC-5 | Restart Kotilo | The helper tab is not restored; the parent is |
+| HC-6 | Close the parent tab while the helper runs | The helper stays as a normal tab without the marker |
+| HC-7 | Settings → Agents → turn "Let agents start helper agents" off, run `kotilo-cli ls` | Refused: "turned off in Settings" |
+| HC-8 | macOS: repeat HC-1 and HC-2 | Same behavior (socket under the per-user folder) |
+| HC-9 | After the runs: search the Kotilo logs and the hub database for the task and review text | Not found |

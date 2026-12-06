@@ -107,6 +107,9 @@ pub struct TerminalSettings {
     /// D-068: programs may set the clipboard with OSC 52 (writes only, never reads).
     #[serde(default = "default_true")]
     pub osc52_clipboard: bool,
+    /// D-086: programs may report their own status with OSC 7501 (`state=working` ...).
+    #[serde(default = "default_true")]
+    pub program_status: bool,
     /// D-055: load Microsoft's bundled ConPTY (`conpty` next to the exe) instead of the one
     /// built into Windows; read once at startup, so a change applies after a restart.
     #[serde(default = "default_true")]
@@ -129,6 +132,7 @@ impl Default for TerminalSettings {
             copy_on_select: false,
             warn_multiline_paste: true,
             osc52_clipboard: true,
+            program_status: true,
             bundled_conpty: true,
             color_scheme: default_color_scheme(),
             imported_schemes: Vec::new(),
@@ -149,6 +153,9 @@ pub struct AgentsSettings {
     pub away_summary: bool,
     #[serde(default = "default_away_summary_minutes")]
     pub away_summary_minutes: u32,
+    /// D-087: panes get `kotilo-cli` (start and talk to helper agents); off closes the channel.
+    #[serde(default = "default_true")]
+    pub helper_cli: bool,
 }
 
 impl Default for AgentsSettings {
@@ -158,6 +165,7 @@ impl Default for AgentsSettings {
             notifications: true,
             away_summary: true,
             away_summary_minutes: default_away_summary_minutes(),
+            helper_cli: true,
         }
     }
 }
@@ -833,6 +841,11 @@ impl SettingsStore {
         self.lock().0.clone()
     }
 
+    /// Cheap read for the PTY reader (`terminal.programStatus`); settings change at runtime.
+    pub fn program_status(&self) -> bool {
+        self.lock().0.terminal.program_status
+    }
+
     pub fn respect_gitignore(&self) -> bool {
         self.lock().0.files.respect_gitignore
     }
@@ -975,6 +988,8 @@ mod tests {
         assert!(!s.terminal.copy_on_select);
         assert!(s.terminal.warn_multiline_paste);
         assert!(s.terminal.osc52_clipboard);
+        assert!(s.terminal.program_status);
+        assert!(s.agents.helper_cli);
         assert!(s.companion.enabled);
         assert!(!s.diagnostics.verbose_logging);
         assert_eq!(s.worktrees.branch_prefix, "kotilo/");
@@ -1074,6 +1089,23 @@ mod tests {
             bright_cyan: c(),
             bright_white: c(),
         }
+    }
+
+    #[test]
+    fn program_status_and_helper_cli_default_on_and_round_trip() {
+        let s: Settings =
+            serde_json::from_value(serde_json::json!({ "terminal": {}, "agents": {} })).unwrap();
+        assert!(s.terminal.program_status);
+        assert!(s.agents.helper_cli);
+        let off: Settings = serde_json::from_value(
+            serde_json::json!({ "terminal": { "programStatus": false }, "agents": { "helperCli": false } }),
+        )
+        .unwrap();
+        assert!(!off.terminal.program_status);
+        assert!(!off.agents.helper_cli);
+        let back = serde_json::to_value(&s).unwrap();
+        assert_eq!(back["terminal"]["programStatus"], true);
+        assert_eq!(back["agents"]["helperCli"], true);
     }
 
     #[test]

@@ -120,6 +120,40 @@ public sealed class AdapterApiTests(HubFixture hub) : IClassFixture<HubFixture>
     }
 
     [Fact]
+    public async Task Program_status_events_create_a_session_and_the_adapter_stays_hidden()
+    {
+        var pane = "pane-" + Guid.NewGuid().ToString("N");
+        var session = "pane:" + pane;
+
+        async Task Send(string eventName)
+        {
+            var at = DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture);
+            var (status, _) = await PostAsync("/v1/events", $$$"""{"v":1,"agent":"program","event":"{{{eventName}}}","receivedAt":"{{{at}}}","paneId":"{{{pane}}}","workspaceId":"ws-1","hookPid":0,"processChain":[],"payload":{}}""");
+            status.Should().Be(HttpStatusCode.Accepted);
+        }
+
+        await Send("session-start");
+        await Send("working");
+
+        JsonElement found = default;
+        for (var i = 0; i < 60 && found.ValueKind == JsonValueKind.Undefined; i++)
+        {
+            await Task.Delay(50);
+            found = (await GetAsync("/v1/sessions")).EnumerateArray()
+                .FirstOrDefault(s => s.GetProperty("sessionId").GetString() == session && s.GetProperty("state").GetString() == "Working");
+        }
+
+        found.ValueKind.Should().Be(JsonValueKind.Object, "the program event created a Working session");
+        found.GetProperty("agent").GetString().Should().Be("program");
+        found.GetProperty("paneId").GetString().Should().Be(pane);
+
+        var ids = (await GetAsync("/v1/adapters")).EnumerateArray().Select(i => i.GetProperty("id").GetString()).ToList();
+        ids.Should().NotContain("program");
+        (await PostAsync("/v1/adapters/reload")).Body.EnumerateArray().Select(i => i.GetProperty("id").GetString()).Should().NotContain("program");
+        (await PostAsync("/v1/adapters/program/hooks/install")).Status.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Limits_keep_their_shape()
     {
         (await GetAsync("/v1/limits")).ValueKind.Should().Be(JsonValueKind.Array);

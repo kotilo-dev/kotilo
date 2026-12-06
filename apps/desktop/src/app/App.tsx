@@ -47,6 +47,7 @@ import { useQuickPickStore } from "../stores/quickPickStore";
 import { nextBlockedTarget, sortAgents } from "../features/agents/agentLogic";
 import { navigateToAgent } from "../features/agents/navigate";
 import { installLaunchCommands } from "../features/agents/launch";
+import { installCliBridge } from "../features/helpers/cliBridge";
 import { installUnseenWork } from "../features/agents/unseenWork";
 import { installCompanion } from "../features/companion/companionBridge";
 import { useDefinitionsStore } from "../stores/definitionsStore";
@@ -125,6 +126,8 @@ export function App() {
   // M3: "Agents: New <agent>" palette commands for every installed adapter definition plus
   // the user's own commands (re-registered when either list changes).
   useEffect(() => installLaunchCommands(), []);
+  // `kotilo-cli` requests (helper agents): Rust asks, the webview opens tabs / types / reads.
+  useEffect(() => installCliBridge(), []);
   // 0.6: "Agents: New agent in worktree…".
   useEffect(() => installWorktreeCommands(), []);
   useEffect(() => installDocsCommands(), []);

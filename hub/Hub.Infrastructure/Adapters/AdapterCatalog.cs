@@ -25,6 +25,9 @@ public sealed record AdapterEntry(string Id, string DisplayName, AdapterSource S
     public IHookInstaller? Installer { get; init; }
 
     public string? Error { get; init; }
+
+    /// <summary>The built-in <c>program</c> adapter (OSC 7501): receives events, but is never listed or installable.</summary>
+    public bool Hidden => Source == AdapterSource.BuiltIn && Id == BuiltInAdapters.ProgramId;
 }
 
 /// <summary>

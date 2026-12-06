@@ -17,7 +17,9 @@ import { useLayoutStore } from "../../stores/layoutStore";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 import { useTerminalStore, findTabByPaneIdInMap } from "../../stores/terminalStore";
 import type { Agent } from "../../lib/ipc";
-import { formatElapsed, groupAgents, type AgentGroup } from "./agentLogic";
+import { agentRecordName } from "../../app/ui/agents";
+import { useDefinitionsStore } from "../../stores/definitionsStore";
+import { formatElapsed, groupAgents, nestHelpers, type AgentGroup, type NestedAgents } from "./agentLogic";
 import { navigateToAgent } from "./navigate";
 import { ContextMenu, type ContextMenuItem } from "../workspaces/ContextMenu";
 import { PaneStatusDot } from "../workspace/PaneStatus";
@@ -85,12 +87,17 @@ function InstallBanner() {
   );
 }
 
-function AgentRow({ agent, now }: { agent: Agent; now: number }) {
+function AgentRow({ agent, now, depth = 0 }: { agent: Agent; now: number; depth?: number }) {
   const strings = useStrings();
   const workspaceName = useWorkspaceStore((s) => s.workspaces.find((w) => w.id === agent.workspaceId)?.name ?? "");
   const byWorkspace = useTerminalStore((s) => s.byWorkspace);
   // Only a title the user chose adds information; the default one would repeat the row.
+  const definitions = useDefinitionsStore((s) => s.definitions);
   const tab = findTabByPaneIdInMap(byWorkspace, agent.paneId)?.tab;
+  // A program that reports with OSC 7501 has no avatar of its own: its label names the row.
+  const programName = agent.adapterId === "program" ? agentRecordName(agent, definitions) : null;
+  // A helper started with `kotilo-cli` shows its helper name unless the user renamed the tab.
+  const helperName = depth > 0 ? tab?.helperName : undefined;
   const tabTitle = tab ? (tab.titleEdited ? tab.title : null) : strings.agents.noTab;
   const background =
     agent.state === "working" && agent.backgroundTasks && agent.backgroundTasks.length > 0
@@ -102,6 +109,8 @@ function AgentRow({ agent, now }: { agent: Agent; now: number }) {
         role="button"
         tabIndex={0}
         className="flex h-6 shrink-0 items-center gap-1.5 px-2 text-label cursor-pointer"
+        data-helper-depth={depth > 0 ? depth : undefined}
+        style={depth > 0 ? { paddingLeft: `${0.5 + depth * 1}rem` } : undefined}
         // Keep focus from landing on the row on mousedown; the terminal takes it after the click.
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => navigateToAgent(agent, { ack: true })}
@@ -118,7 +127,13 @@ function AgentRow({ agent, now }: { agent: Agent; now: number }) {
           background={!!background}
         />
         {/* The avatar alone names the agent (its tooltip and accessible name carry the full name). */}
+        {depth > 0 && (
+          <span className="-ml-1 text-muted" aria-hidden>
+            &#x2514;
+          </span>
+        )}
         <AgentAvatar agent={agent.adapterId ?? agent.kind} size={16} />
+        {(programName || helperName) && <span className="min-w-0 max-w-[7rem] truncate text-text">{helperName ?? programName}</span>}
         <span className="min-w-0 flex-1 truncate text-muted">{workspaceName}</span>
         {tabTitle && <span className="min-w-0 max-w-[8rem] truncate text-muted">{tabTitle}</span>}
         <span className="shrink-0 tabular-nums text-muted">
@@ -128,7 +143,18 @@ function AgentRow({ agent, now }: { agent: Agent; now: number }) {
   );
 }
 
-function AgentSection({ group, now }: { group: AgentGroup; now: number }) {
+function AgentTree({ agent, nested, now, depth = 0 }: { agent: Agent; nested: NestedAgents; now: number; depth?: number }) {
+  return (
+    <>
+      <AgentRow agent={agent} now={now} depth={depth} />
+      {(nested.helpers.get(agent.paneId) ?? []).map((helper) => (
+        <AgentTree key={helper.id} agent={helper} nested={nested} now={now} depth={depth + 1} />
+      ))}
+    </>
+  );
+}
+
+function AgentSection({ group, nested, now }: { group: AgentGroup; nested: NestedAgents; now: number }) {
   const strings = useStrings();
   const collapsed = useLayoutStore((s) => s.layout.collapsedAgentGroups.includes(group.state));
   const setCollapsed = useLayoutStore((s) => s.setAgentGroupCollapsed);
@@ -149,7 +175,7 @@ function AgentSection({ group, now }: { group: AgentGroup; now: number }) {
         <span className="min-w-0 flex-1 truncate">{label}</span>
         <span className="shrink-0 tabular-nums">{group.agents.length}</span>
       </button>
-      {!collapsed && group.agents.map((agent) => <AgentRow key={agent.id} agent={agent} now={now} />)}
+      {!collapsed && group.agents.map((agent) => <AgentTree key={agent.id} agent={agent} nested={nested} now={now} />)}
     </section>
   );
 }
@@ -168,7 +194,14 @@ export function AgentsPanel() {
     void init();
   }, [init]);
 
-  const groups = groupAgents(agents);
+  const byWorkspace = useTerminalStore((s) => s.byWorkspace);
+  // Join: agent pane -> its tab -> parent tab -> parent's pane.
+  const nested = nestHelpers(agents, (paneId) => {
+    const found = findTabByPaneIdInMap(byWorkspace, paneId);
+    const parentId = found?.tab.parentTabId;
+    return parentId ? byWorkspace[found.workspaceId]?.tabs.find((t) => t.id === parentId)?.paneId : undefined;
+  });
+  const groups = groupAgents(nested.top);
 
   return (
     <div className="flex h-full flex-col">
@@ -178,7 +211,7 @@ export function AgentsPanel() {
         {groups.length === 0 ? (
           <EmptyState icon={<Icon name="sessions" size={20} />} title={strings.empty.agents} />
         ) : (
-          groups.map((group) => <AgentSection key={group.state} group={group} now={now} />)
+          groups.map((group) => <AgentSection key={group.state} group={group} nested={nested} now={now} />)
         )}
       </div>
 

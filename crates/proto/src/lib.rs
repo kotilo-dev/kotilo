@@ -2,6 +2,8 @@
 //! `agenthub-hook` sidecar (desktop named-pipe message). Deliberately tiny — `serde`/
 //! `serde_json` only — since it is linked into a cold-start-sensitive CLI.
 
+pub mod cli;
+
 use serde::{Deserialize, Serialize};
 
 /// Product identity generated from the repo's `brand.json` (`build.rs`): display name, folder
@@ -18,6 +20,9 @@ pub mod brand {
 pub const ENV_PANE_ID: &str = "AGENTHUB_PANE_ID";
 pub const ENV_WORKSPACE_ID: &str = "AGENTHUB_WORKSPACE_ID";
 pub const ENV_ENDPOINT: &str = "AGENTHUB_ENDPOINT";
+/// The helper CLI's endpoint (`cli` module): a named pipe / Unix socket the desktop app serves
+/// next to the hook endpoint, injected into every pane.
+pub const AGENTHUB_CLI_ENDPOINT: &str = "AGENTHUB_CLI_ENDPOINT";
 /// Not injected by `pty` — set by a developer in their own shell to get
 /// `agenthub-hook` stderr diagnostics (spec §1.2 item 4) and the app's optional
 /// `hooks.log` (spec §1.3).

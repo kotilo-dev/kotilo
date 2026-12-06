@@ -5,8 +5,9 @@
  *
  * Desteklenen biçimler: `src/foo.ts`, `.\src\foo.ts:42`, `src/foo.ts:42:7`,
  * `src/foo.ts(42,7)` (MSBuild/tsc), `C:\dev\proj\src\foo.ts:42`, `/c/dev/proj/src/foo.ts`
- * (Git Bash), tırnak/parantez içindeki yollar (regex karakter sınıfı zaten tırnak/parantezi
- * dışlıyor — aday doğal olarak onları içermez).
+ * (Git Bash), `/Users/me/proj/src/foo.ts:42` (macOS/Linux mutlak yolu), tırnak/parantez
+ * içindeki yollar (regex karakter sınıfı zaten tırnak/parantezi dışlıyor — aday doğal olarak
+ * onları içermez).
  */
 
 export interface LinkCandidate {
@@ -24,10 +25,12 @@ export interface LinkCandidate {
 
 const URL_RE = /\bhttps?:\/\/[^\s"'<>]*/gi;
 
-// Öneki: sürücü harfi ("C:\"), Git Bash mutlak yolu ("/c/"), ya da "./"/".\" — hepsi opsiyonel.
+// Öneki: sürücü harfi ("C:\"), "/" (macOS/Linux mutlak yolu; Git Bash'in "/c/..." biçimini de
+// kapsar) ya da "./"/".\" — hepsi opsiyonel. "/" olmadan "/Users/me/a.ts" adayı "Users/me/a.ts"
+// olarak kesiliyor, göreli sanılıp çözülemiyordu.
 // Ana gövde: en az bir "segment + ayraç" grubu, sonunda bir segment daha (tek başına "foo.ts"
 // bir aday değildir — gürültüyü azaltmak için en az bir ayraç şart).
-const PATH_RE = /(?:[A-Za-z]:[\\/]|\/[A-Za-z]\/|\.[\\/])?(?:[A-Za-z0-9_.-]+[\\/])+[A-Za-z0-9_.-]+/g;
+const PATH_RE = /(?:[A-Za-z]:[\\/]|\/|\.[\\/])?(?:[A-Za-z0-9_.-]+[\\/])+[A-Za-z0-9_.-]+/g;
 
 const COLON_SUFFIX_RE = /^:(\d+)(?::(\d+))?/;
 const PAREN_SUFFIX_RE = /^\((\d+),(\d+)\)/;

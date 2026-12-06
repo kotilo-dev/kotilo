@@ -4,6 +4,7 @@
 
 pub mod app_lifecycle;
 pub mod assistant;
+pub mod cli_endpoint;
 pub mod conpty;
 pub mod dictation;
 pub mod fonts;

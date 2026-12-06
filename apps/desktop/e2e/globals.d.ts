@@ -12,6 +12,7 @@ declare global {
     __e2ePtyWrites: string[];
     __e2eLeftoverStops: string[];
     __e2eClipboard: string[];
+    __e2eCli: { replies: unknown[]; writes: { paneId: string; data: string }[]; request: (req: unknown) => Promise<void> };
     __e2eOpenedUrls: string[];
     __e2eCompanion: { agents: unknown[]; usage: unknown[]; sent: unknown[]; keys: { paneId: string; keys: string }[] };
     /** 0.6: worktree commands the mocked IPC saw (src/e2e/worktreeFixtures.ts). */

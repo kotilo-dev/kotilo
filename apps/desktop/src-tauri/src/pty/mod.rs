@@ -516,6 +516,17 @@ pub fn build_command(
     ) {
         cmd.env(key, value);
     }
+    // D-087: `kotilo-cli` (helper agents): its endpoint, and its folder appended to PATH.
+    let existing_path = cmd.get_env("PATH").map(std::ffi::OsStr::to_os_string);
+    let cli_bin = crate::cli_server::bin_dir();
+    for (key, value) in crate::cli_server::pane_env(
+        profile.id,
+        &crate::cli_server::endpoint_name(std::process::id()),
+        cli_bin.as_deref(),
+        existing_path.as_ref(),
+    ) {
+        cmd.env(key, value);
+    }
 
     Ok(cmd)
 }
@@ -1202,7 +1213,7 @@ pub fn pty_spawn(
         );
     }
 
-    spawn_reader_and_batcher(reader, on_data, activity, screen);
+    spawn_reader_and_batcher(reader, on_data, activity, screen, app.clone(), pane_id.clone(), workspace_id.clone());
     spawn_wait_thread(app, pane_id.clone(), child);
 
     Ok(SpawnResult { pane_id, pid })
@@ -1245,11 +1256,16 @@ fn spawn_reader_and_batcher(
     channel: Channel<InvokeResponseBody>,
     activity: Arc<PaneActivity>,
     screen: Arc<Mutex<PaneScreen>>,
+    app: AppHandle,
+    pane_id: String,
+    workspace_id: String,
 ) {
     let (tx, rx) = std::sync::mpsc::channel::<Vec<u8>>();
 
     std::thread::spawn(move || {
         let mut buf = [0u8; 8192];
+        // D-086: OSC 7501 program status; scanned only while `terminal.programStatus` is on.
+        let mut status_scanner = crate::agents::program_status::ProgramStatusScanner::new();
         loop {
             match reader.read(&mut buf) {
                 Ok(0) => break,
@@ -1259,6 +1275,21 @@ fn spawn_reader_and_batcher(
                     record_output(&activity);
                     // M3: the screen-rule parser (a no-op unless enabled for this pane).
                     lock_screen(&screen).process(&buf[..n]);
+                    if program_status_enabled(&app) {
+                        for status in status_scanner.feed(&buf[..n]) {
+                            crate::agents::program_hub::submit(
+                                &app,
+                                crate::agents::program_hub::Report {
+                                    pane_id: pane_id.clone(),
+                                    workspace_id: workspace_id.clone(),
+                                    status,
+                                    ts_ms: crate::agents::now_ms(),
+                                },
+                            );
+                        }
+                    } else {
+                        status_scanner.reset();
+                    }
                     if tx.send(buf[..n].to_vec()).is_err() {
                         break;
                     }
@@ -1295,6 +1326,11 @@ fn spawn_reader_and_batcher(
             }
         }
     });
+}
+
+/// `terminal.programStatus`, read per chunk (a lock-free-ish read; the setting changes at runtime).
+fn program_status_enabled(app: &AppHandle) -> bool {
+    app.try_state::<crate::settings::SettingsStore>().is_none_or(|s| s.program_status())
 }
 
 fn flush(channel: &Channel<InvokeResponseBody>, pending: &mut Vec<u8>) -> tauri::Result<()> {
@@ -4522,5 +4558,79 @@ mod unix_tree_process_tests {
         unix_stop_tree(&tree, None, &PANE_STOP_STEPS);
         reaper.join().expect("reaper").expect("sh reaped");
         assert!(unix_live(&tree[1..]).is_empty(), "child {child_pid} still running");
+    }
+}
+
+/// Measurement (not a regression test): does ConPTY pass an OSC 7501 program-status sequence
+/// through to the output reader? Spawns a hidden pty (no desktop input). Run explicitly:
+/// `cargo test -p agenthub --lib -- --ignored conpty_osc_7501`; set `KOTILO_PROBE_CONPTY_DIR`
+/// to a folder with `conpty.dll` + `OpenConsole.exe` to measure the bundled ConPTY (D-055).
+#[cfg(all(test, windows))]
+mod conpty_osc_probe {
+    use super::*;
+
+    fn escaped(bytes: &[u8]) -> String {
+        bytes.iter().map(|b| std::ascii::escape_default(*b).to_string()).collect()
+    }
+
+    /// Spawns powershell writing `ESC ] 7501;state=working:app=probe <terminator>` and returns
+    /// every byte the reader saw in ~3 s.
+    fn capture(terminator: &str) -> Vec<u8> {
+        let script = format!("[Console]::Write([char]27 + ']7501;state=working:app=probe' + {terminator}); Start-Sleep -Milliseconds 500");
+        let pair = native_pty_system()
+            .openpty(PtySize { rows: 24, cols: 80, pixel_width: 0, pixel_height: 0 })
+            .expect("openpty");
+        let mut cmd = CommandBuilder::new("powershell");
+        cmd.args(["-NoProfile", "-Command", &script]);
+        let mut child = pair.slave.spawn_command(cmd).expect("spawn");
+        drop(pair.slave);
+        let mut reader = pair.master.try_clone_reader().expect("reader");
+        let mut writer = pair.master.take_writer().expect("writer");
+        let (tx, rx) = std::sync::mpsc::channel::<Vec<u8>>();
+        std::thread::spawn(move || {
+            let mut buf = [0u8; 4096];
+            while let Ok(n) = reader.read(&mut buf) {
+                if n == 0 || tx.send(buf[..n].to_vec()).is_err() {
+                    break;
+                }
+            }
+        });
+        let mut all = Vec::new();
+        let end = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < end {
+            if let Ok(chunk) = rx.recv_timeout(Duration::from_millis(100)) {
+                all.extend_from_slice(&chunk);
+                // The console host asks for the cursor position at start; without an answer it stalls.
+                if chunk.windows(4).any(|w| w == b"\x1b[6n") {
+                    let _ = writer.write_all(b"\x1b[1;1R");
+                    let _ = writer.flush();
+                }
+            }
+        }
+        let _ = child.kill();
+        all
+    }
+
+    #[test]
+    #[ignore = "measurement: spawns a real ConPTY; run explicitly"]
+    fn conpty_osc_7501_reaches_the_reader() {
+        use std::os::windows::ffi::OsStrExt;
+        let bundled = std::env::var_os("KOTILO_PROBE_CONPTY_DIR");
+        if let Some(dir) = &bundled {
+            let wide: Vec<u16> = std::path::Path::new(dir).as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+            // SAFETY: `wide` is a NUL-terminated UTF-16 path that outlives the call.
+            unsafe { windows::Win32::System::LibraryLoader::SetDllDirectoryW(windows::core::PCWSTR(wide.as_ptr())) }
+                .expect("SetDllDirectoryW");
+        }
+        let which = if bundled.is_some() { "bundled" } else { "system" };
+        let mut passed = true;
+        for (name, terminator) in [("BEL", "[char]7"), ("ST", "[char]27 + '\\'")] {
+            let bytes = capture(terminator);
+            let at = bytes.windows(b"]7501;state=working".len()).position(|w| w == b"]7501;state=working");
+            let context = at.map(|i| escaped(&bytes[i.saturating_sub(4)..(i + 40).min(bytes.len())]));
+            println!("[{which} ConPTY, {name}] total {} bytes; 7501 context: {context:?}; all: {}", bytes.len(), escaped(&bytes));
+            passed &= at.is_some();
+        }
+        assert!(passed, "ConPTY ({which}) did not pass OSC 7501 through; see the output above");
     }
 }

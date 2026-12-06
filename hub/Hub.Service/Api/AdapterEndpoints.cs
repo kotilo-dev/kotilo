@@ -35,14 +35,14 @@ internal static class AdapterEndpoints
 {
     public static void Map(IEndpointRouteBuilder app, AdapterCatalog catalog)
     {
-        app.MapGet("/v1/adapters", () => ApiJson.Ok(catalog.Entries.Select(AdapterDto.From).ToList()));
+        app.MapGet("/v1/adapters", () => ApiJson.Ok(catalog.Entries.Where(e => !e.Hidden).Select(AdapterDto.From).ToList()));
 
         app.MapPost("/v1/adapters/reload", () =>
         {
             var entries = catalog.Reload();
             Log.Information(
                 "Adapters reloaded: {Count} ({Errors} with errors)", entries.Count, entries.Count(e => e.Error is not null));
-            return ApiJson.Ok(entries.Select(AdapterDto.From).ToList());
+            return ApiJson.Ok(entries.Where(e => !e.Hidden).Select(AdapterDto.From).ToList());
         });
 
         app.MapPost("/v1/adapters/{id}/hooks/install", (string id) => HookAction(catalog, id, i => i.Install()));
@@ -52,7 +52,7 @@ internal static class AdapterEndpoints
     /// <summary>200 with the new state; 404 unknown id; 409 for an agent without hooks; 422 unreadable config; 500 I/O.</summary>
     private static IResult HookAction(AdapterCatalog catalog, string id, Func<IHookInstaller, string?> action)
     {
-        if (catalog.Find(id) is not { } entry)
+        if (catalog.Find(id) is not { Hidden: false } entry)
         {
             return ApiJson.Error(StatusCodes.Status404NotFound, "unknownAdapter", $"No adapter '{id}'.");
         }

@@ -250,6 +250,18 @@ export function focusTerminal(tabId: string): void {
   term?.focus?.();
 }
 
+/** Current xterm size of the tab (`null` without a terminal). */
+export function terminalSize(tabId: string): { cols: number; rows: number } | null {
+  const term = entries.get(tabId)?.term;
+  return term ? { cols: term.cols, rows: term.rows } : null;
+}
+
+/** Sizes a terminal that is not on screen (a helper tab) before its pty starts. */
+export function resizeTerminal(tabId: string, cols: number, rows: number): void {
+  const term = entries.get(tabId)?.term as { resize?: (cols: number, rows: number) => void } | undefined;
+  term?.resize?.(cols, rows);
+}
+
 /** Whether the program in the tab turned on bracketed paste (DECSET 2004) – M4 composer send. */
 export function bracketedPasteMode(tabId: string): boolean {
   const term = entries.get(tabId)?.term as { modes?: { bracketedPasteMode?: boolean } } | undefined;

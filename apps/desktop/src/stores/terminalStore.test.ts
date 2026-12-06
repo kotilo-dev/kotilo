@@ -663,3 +663,77 @@ describe("split pane (M4)", () => {
     expect(ws.splitTabId).toBe(ws.tabs[0]!.id);
   });
 });
+
+describe("helper tabs (kotilo-cli)", () => {
+  it("opens after the parent and its earlier helpers without taking the active tab", async () => {
+    const store = await freshStore();
+    await store.useTerminalStore.getState().init();
+    const s = () => store.useTerminalStore.getState();
+    const parent = s().newTerminal("ws1", { agentCommand: "claude" });
+    const other = s().newTerminal("ws1");
+    s().activate("ws1", parent);
+    const h1 = s().newTerminal("ws1", { agentCommand: "codex", activate: false, parentTabId: parent, helperName: "reviewer" });
+    const h2 = s().newTerminal("ws1", { agentCommand: "codex", activate: false, parentTabId: parent, helperName: "reviewer-2" });
+
+    expect(tabsOf(store, "ws1").map((t) => t.id)).toEqual([parent, h1, h2, other]);
+    expect(s().byWorkspace.ws1?.activeTabId).toBe(parent);
+    expect(tabsOf(store, "ws1")[1]).toMatchObject({ parentTabId: parent, helperName: "reviewer" });
+  });
+
+  it("opens after the whole helper subtree, grandchildren included", async () => {
+    const store = await freshStore();
+    await store.useTerminalStore.getState().init();
+    const s = () => store.useTerminalStore.getState();
+    const parent = s().newTerminal("ws1", { agentCommand: "claude" });
+    const other = s().newTerminal("ws1");
+    const h1 = s().newTerminal("ws1", { agentCommand: "codex", activate: false, parentTabId: parent, helperName: "a" });
+    const grand = s().newTerminal("ws1", { agentCommand: "codex", activate: false, parentTabId: h1, helperName: "g" });
+    const h2 = s().newTerminal("ws1", { agentCommand: "codex", activate: false, parentTabId: parent, helperName: "b" });
+    expect(tabsOf(store, "ws1").map((t) => t.id)).toEqual([parent, h1, grand, h2, other]);
+  });
+
+  it("never persists helper tabs and remembers an active helper as its parent", async () => {
+    vi.useFakeTimers();
+    try {
+      const store = await freshStore();
+      await store.useTerminalStore.getState().init();
+      const s = () => store.useTerminalStore.getState();
+      const parent = s().newTerminal("ws1", { agentCommand: "claude" });
+      const helper = s().newTerminal("ws1", { agentCommand: "codex", activate: false, parentTabId: parent, helperName: "h" });
+      const plain = s().newTerminal("ws1");
+      s().activate("ws1", helper);
+      await vi.advanceTimersByTimeAsync(600);
+      const saved = ipc.saveStateSlice.mock.lastCall![1].ws1;
+      expect(saved.tabs.map((t: { agentCommand: string | null }) => t.agentCommand)).toEqual(["claude", null]);
+      expect(saved.activeIndex).toBe(0);
+      expect(JSON.stringify(saved)).not.toContain("codex");
+      expect(plain).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("turns helpers into normal tabs when the parent closes", async () => {
+    const store = await freshStore();
+    await store.useTerminalStore.getState().init();
+    const s = () => store.useTerminalStore.getState();
+    const parent = s().newTerminal("ws1", { agentCommand: "claude" });
+    const helper = s().newTerminal("ws1", { agentCommand: "codex", activate: false, parentTabId: parent, helperName: "h" });
+
+    await s().closeTab("ws1", parent);
+
+    const left = tabsOf(store, "ws1");
+    expect(left.map((t) => t.id)).toEqual([helper]);
+    expect(left[0]!.parentTabId).toBeUndefined();
+    expect(left[0]!.helperName).toBeUndefined();
+  });
+
+  it("ignores a parent from another workspace", async () => {
+    const store = await freshStore();
+    await store.useTerminalStore.getState().init();
+    const s = () => store.useTerminalStore.getState();
+    const parent = s().newTerminal("ws1");
+    const tab = s().newTerminal("ws2", { parentTabId: parent, helperName: "x" });
+    expect(tabsOf(store, "ws2").find((t) => t.id === tab)?.parentTabId).toBeUndefined();
+  });
+});

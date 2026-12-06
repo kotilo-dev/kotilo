@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Agent } from "../../lib/ipc";
 import {
   groupAgents,
+  nestHelpers,
   computeVisiblePaneId,
   countsByState,
   decideNotifications,
@@ -206,5 +207,37 @@ describe("computeVisiblePaneId", () => {
 
   it("returns null when the active tab has no paneId yet (not started)", () => {
     expect(computeVisiblePaneId({ activeWorkspaceId: "ws1", terminalVisible: true, activeTabPaneId: undefined })).toBeNull();
+  });
+});
+
+describe("nestHelpers", () => {
+  const parentOf = (map: Record<string, string>) => (paneId: string) => map[paneId];
+
+  it("keeps a helper under its parent whatever its state", () => {
+    const parent = agent({ id: "a", paneId: "p1", state: "idle" });
+    const helper = agent({ id: "b", paneId: "p2", state: "blocked" });
+    const other = agent({ id: "c", paneId: "p3", state: "working" });
+    const nested = nestHelpers([parent, helper, other], parentOf({ p2: "p1" }));
+    expect(nested.top.map((a) => a.id)).toEqual(["c", "a"]);
+    expect(nested.helpers.get("p1")?.map((a) => a.id)).toEqual(["b"]);
+    expect(groupAgents(nested.top).map((g) => g.state)).toEqual(["working", "idle"]);
+  });
+
+  it("shows a helper at the top when its parent has no agent record", () => {
+    const helper = agent({ id: "b", paneId: "p2", state: "working" });
+    const nested = nestHelpers([helper], parentOf({ p2: "p9" }));
+    expect(nested.top).toEqual([helper]);
+    expect(nested.helpers.size).toBe(0);
+  });
+
+  it("nests helpers of helpers and orders siblings by urgency", () => {
+    const a = agent({ id: "a", paneId: "p1", state: "idle" });
+    const b = agent({ id: "b", paneId: "p2", state: "idle", sinceMs: 5 });
+    const c = agent({ id: "c", paneId: "p3", state: "blocked" });
+    const d = agent({ id: "d", paneId: "p4", state: "idle" });
+    const nested = nestHelpers([a, b, c, d], parentOf({ p2: "p1", p3: "p1", p4: "p2" }));
+    expect(nested.top.map((x) => x.id)).toEqual(["a"]);
+    expect(nested.helpers.get("p1")?.map((x) => x.id)).toEqual(["c", "b"]);
+    expect(nested.helpers.get("p2")?.map((x) => x.id)).toEqual(["d"]);
   });
 });

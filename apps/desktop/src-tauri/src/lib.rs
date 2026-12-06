@@ -3,6 +3,7 @@ pub mod adfs;
 pub mod assistant;
 pub mod agents;
 pub mod brand;
+pub mod cli_server;
 pub mod commands;
 pub mod companion;
 pub mod context;
@@ -120,6 +121,7 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .manage(commands::update::PendingUpdate::default())
         .manage(pty::PtyRegistry::default())
+        .manage(cli_server::PendingReplies::default())
         .manage(WatcherRegistry::default())
         .manage(agents::AgentTracker::new())
         .manage(QuickOpenIndex::default())
@@ -191,6 +193,7 @@ pub fn run() {
             pty::pty_kill,
             pty::pty_busy,
             pty::pty_stop_leftovers,
+            cli_server::host::cli_reply,
             pty::pty_processes,
             commands::agents::agents_list,
             commands::agents::agent_ack,
@@ -369,6 +372,11 @@ pub fn run() {
             let app_handle = app.handle().clone();
             tauri::async_runtime::spawn(ipc_server::run(app_handle));
 
+            // D-087: the helper CLI endpoint (`kotilo-cli` inside panes), and its copy on PATH.
+            tauri::async_runtime::spawn(cli_server::run(app.handle().clone()));
+            let app_exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(std::path::Path::to_path_buf));
+            std::thread::spawn(move || cli_server::install_bundled_cli(app_exe_dir.as_deref()));
+
             // Faz 5 §1.4: the agent tracker's periodic tick/emit loop.
             let app_handle_agents = app.handle().clone();
             tauri::async_runtime::spawn(agents::run_loop(app_handle_agents));
@@ -428,6 +436,7 @@ pub(crate) fn shutdown(app: &tauri::AppHandle) {
     log::info!("{}", logging::exit_message(std::process::id()));
     log::logger().flush();
     platform::hook_endpoint::remove(&ipc_server::endpoint_name(std::process::id()));
+    cli_server::remove_endpoint();
 
     if let Some(registry) = app.try_state::<pty::PtyRegistry>() {
         // Faz 8 / M3: every agent pane with a close sequence gets a graceful close, all running in

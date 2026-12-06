@@ -571,6 +571,37 @@ never stored. A program can also post the same events to the background service
 directly (`POST /v1/events` with the port and token from `port.json` in its data
 folder; both change on every start).
 
+### Program status and helper agents
+
+**Program status.** Any program can show its state on its tab without an adapter by
+writing an OSC 7501 escape sequence, for example
+`printf '\e]7501;state=working:app=nightly-backup\a'`. States: `working`, `blocked`
+(waits for you; notifies), `done`, `idle`, `error`; an empty `state=` clears it.
+Working and waiting turn idle once the program has ended (a crashed script). `app`
+names it in the agents list. While Claude Code or another agent with Kotilo hooks runs
+in the tab, these sequences are ignored. Turn it off in Settings → Terminal → "Let programs report
+their status". Details: `docs/agent-protocol.md` §8.
+
+**Helper agents.** An agent can start other agents as helpers with `kotilo-cli`, which
+is on the PATH of every Kotilo terminal. Ask your agent, for example: "Run
+`kotilo-cli help`, then start a Codex helper to review my diff and report back." The
+helper opens in a new tab right after its parent (marked "└" with its name) without
+taking focus, and nests under the parent in the agents list; you can watch it or take
+over at any time.
+
+| Command | What it does |
+|---|---|
+| `kotilo-cli run <agent> [--name N] [--task TEXT]` | Starts an agent defined in Kotilo (`codex`, `gemini`, `claude-code`, …) with its normal launch command; nothing else can be started |
+| `kotilo-cli send <name\|parent> <text>` | Types text into a helper (or, from a helper, into its parent) and presses Enter; refused while the target waits for you |
+| `kotilo-cli wait <name>` | Waits until the helper finishes the work it was sent (exit 0), needs you (2), exits (3); 124 after the timeout |
+| `kotilo-cli read <name> [--lines N]` | Prints the end of the helper's terminal |
+| `kotilo-cli ls` | Lists your helpers and their state |
+
+An agent only reaches the helpers it started and its own parent. Helper tabs are not
+restored after a restart, and become normal tabs when their parent closes. Kotilo
+never stores the text sent or read. Turn the command off in Settings → Agents → "Let agents
+start helper agents".
+
 ### Notifications
 
 While the background service is running, it decides when to notify, using the rules

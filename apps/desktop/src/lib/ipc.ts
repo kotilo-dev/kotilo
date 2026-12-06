@@ -179,6 +179,29 @@ export function onPtyExit(handler: (payload: PtyExitPayload) => void): Promise<U
   return listen<PtyExitPayload>("pty:exit", (e) => handler(e.payload));
 }
 
+/** `kotilo-cli` request the webview has to carry out (open a helper tab, type into a pane, read a buffer). */
+export type CliRequest =
+  | { id: string; kind: "run"; callerPaneId: string; agentId: string; name: string }
+  | { id: string; kind: "send"; paneId: string; text: string }
+  | { id: string; kind: "read"; paneId: string; lines: number };
+
+export function onCliRequest(handler: (request: CliRequest) => void): Promise<UnlistenFn> {
+  return listen<CliRequest>("cli:request", (e) => handler(e.payload));
+}
+
+export interface CliReply {
+  id: string;
+  ok: boolean;
+  paneId?: string | null;
+  text?: string | null;
+  error?: string | null;
+}
+
+/** Answers a `cli:request`; Rust gives up after 15 s (run) or 5 s (send/read). `false` when Rust no longer waits for the reply (it already timed out). */
+export async function cliReply(reply: CliReply): Promise<boolean> {
+  return invoke<boolean>("cli_reply", { ...reply });
+}
+
 /** 0.3.2: the agent exited but processes it started still run under the pane's shell; `[]` = cleared. */
 export interface PtyLeftoverPayload {
   paneId: string;
@@ -683,7 +706,7 @@ export type AgentKind =
   | "custom"
   | "other";
 export type AgentState = "blocked" | "working" | "done" | "idle";
-export type AgentSource = "hook" | "heuristic";
+export type AgentSource = "hook" | "heuristic" | "program";
 
 export interface Agent {
   id: string;
@@ -701,6 +724,8 @@ export interface Agent {
   backgroundTasks?: string[];
   /** `blocked` on a multiple-choice question (Claude's AskUserQuestion/ExitPlanMode), not a yes/no permission. */
   questionPending?: boolean;
+  /** OSC 7501: the program's own `app=` label (adapterId `program` only); shown instead of the agent name. */
+  label?: string | null;
 }
 
 export async function agentsList(): Promise<Agent[]> {
@@ -927,6 +952,8 @@ export interface Settings {
     warnMultilinePaste: boolean;
     /** D-068: programs may set the clipboard with OSC 52 (writes only). */
     osc52Clipboard: boolean;
+    /** OSC 7501: programs may report their status; missing means on. */
+    programStatus?: boolean;
     /** D-055: Microsoft's bundled ConPTY (sixel images); read by Rust at startup. */
     bundledConpty: boolean;
     /** D-057: "app" (follow the app theme), a built-in theme id, or "imported:<name>". */
@@ -940,6 +967,8 @@ export interface Settings {
     /** D-056: one "while you were away" toast when input resumes after `awaySummaryMinutes`. */
     awaySummary: boolean;
     awaySummaryMinutes: number;
+    /** `kotilo-cli`: agents may start helper agents (own helpers only); missing means on. */
+    helperCli?: boolean;
   };
   files: { hiddenPatterns: string[]; respectGitignore: boolean };
   clipboard: { copyPathAfterImageSave: boolean };

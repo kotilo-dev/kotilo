@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use crate::adapters::Definitions;
 use crate::pty::ProcSnapshotEntry;
 
-use super::Source;
+use super::{AgentState, Source};
 
 /// Lowercase file stem without a trailing `.exe`.
 fn exe_stem(name: &str) -> String {
@@ -99,6 +99,8 @@ pub fn presence_tick(
     let present = match source {
         Source::Heuristic => classifier_matched,
         Source::Hook => busy,
+        // D-086: never removed by presence (the tracker skips the call; this keeps it total).
+        Source::Program => true,
     };
     if present {
         (false, 0)
@@ -106,6 +108,17 @@ pub fn presence_tick(
         let new_miss = miss_count + 1;
         (new_miss >= 2, new_miss)
     }
+}
+
+/// D-086: a program-status record that claims work (`Working`/`Blocked`) while its pane's shell
+/// has had no child process for two consecutive ticks has crashed: returns whether it should go
+/// Idle now, and the new miss counter. `Done`/`Idle` records never go anywhere.
+pub fn program_presence_tick(state: AgentState, busy: bool, miss_count: u32) -> (bool, u32) {
+    if busy || !matches!(state, AgentState::Working | AgentState::Blocked) {
+        return (false, 0);
+    }
+    let miss = miss_count + 1;
+    (miss >= 2, miss)
 }
 
 #[cfg(test)]
@@ -265,5 +278,16 @@ mod tests {
     fn presence_tick_hook_record_removed_after_two_idle_ticks() {
         assert_eq!(presence_tick(Source::Hook, true, false, 0), (false, 1));
         assert_eq!(presence_tick(Source::Hook, true, false, 1), (true, 2));
+    }
+
+    #[test]
+    fn program_presence_idles_a_working_record_after_two_childless_ticks() {
+        assert_eq!(program_presence_tick(AgentState::Working, false, 0), (false, 1));
+        assert_eq!(program_presence_tick(AgentState::Working, false, 1), (true, 2));
+        assert_eq!(program_presence_tick(AgentState::Blocked, false, 1), (true, 2));
+        // A child process (or a Done/Idle mark) resets the streak.
+        assert_eq!(program_presence_tick(AgentState::Working, true, 1), (false, 0));
+        assert_eq!(program_presence_tick(AgentState::Done, false, 5), (false, 0));
+        assert_eq!(program_presence_tick(AgentState::Idle, false, 5), (false, 0));
     }
 }

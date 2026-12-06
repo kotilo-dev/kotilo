@@ -31,9 +31,12 @@ declare global {
     __e2eTray: { menus: string[][]; tooltips: string[] };
     /** What the mocked `pick_files` dialog returns (absolute paths); unset → cancelled. */
     __e2ePickedFiles?: string[];
+    /** `kotilo-cli` bridge: every `cli_reply`, every `pty_write` with its pane, and a way to send a `cli:request`. */
+    __e2eCli: { replies: unknown[]; writes: { paneId: string; data: string }[]; request: (req: unknown) => Promise<void> };
   }
 }
 window.__e2eTray = { menus: [], tooltips: [] };
+window.__e2eCli = { replies: [], writes: [], request: (req) => emit("cli:request", req) };
 window.__e2eClipboard = [];
 window.__e2eOpenedUrls = [];
 
@@ -249,7 +252,11 @@ mockIPC(
         return `${String(args.dirRel)}/screenshot-20261008-101500.png`;
       case "pty_write":
         composerFx.ptyWrites.push(String(args.data ?? ""));
+        window.__e2eCli.writes.push({ paneId: String(args.paneId ?? ""), data: String(args.data ?? "") });
         return null;
+      case "cli_reply":
+        window.__e2eCli.replies.push(args);
+        return true;
       case "workspace_list":
         return { workspaces: workspaceList, activeId: activeWorkspaceId, groups: workspaceGroups };
       case "workspace_set_active":

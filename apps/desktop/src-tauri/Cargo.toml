@@ -132,6 +132,8 @@ windows = { version = "0.62", features = [
     # (`GetTickCount` next to `GetLastInputInfo`).
     "Win32_System_Com",
     "Win32_System_SystemInformation",
+    # The helper CLI endpoint asks the OS which process connected (`GetNamedPipeClientProcessId`).
+    "Win32_System_Pipes",
 ] }
 
 # U-3: `kill`/`killpg` for a pane's process tree and `setsid` for the login-shell PATH
@@ -145,3 +147,5 @@ tempfile = "3"
 # Faz 5 §1.9: the real-pipe integration test drives the actual `agenthub-hook` `run`
 # function against `ipc_server`'s real named pipe.
 agenthub-hook = { path = "../../../crates/hook" }
+# The helper CLI test drives the real client against the CLI endpoint.
+agenthub-cli = { path = "../../../crates/cli" }

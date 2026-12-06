@@ -16,6 +16,7 @@ const NAMES: Record<string, string> = {
   cursor: "Cursor CLI",
   qwen: "Qwen Code",
   droid: "Factory Droid",
+  program: "Program",
 };
 
 export function agentDisplayName(
@@ -28,4 +29,16 @@ export function agentDisplayName(
 /** A desktop pane record's agent name: its adapter's display name, else the coarse kind label. */
 export function agentLabel(agent: { kind: AgentKind; adapterId?: string | null }): string {
   return agent.adapterId ? agentDisplayName(agent.adapterId) : strings.agents.kindLabel[agent.kind];
+}
+
+/**
+ * The name shown for an agent record: a program that reports its status with OSC 7501 (adapter
+ * `program`) is known by its own `app=` label; everything else by its adapter's display name.
+ */
+export function agentRecordName(
+  agent: { kind: AgentKind; adapterId?: string | null; label?: string | null },
+  definitions: readonly AdapterDefinition[] = useDefinitionsStore.getState().definitions,
+): string {
+  if (agent.adapterId === "program") return agent.label?.trim() || agentDisplayName("program", definitions);
+  return agent.adapterId ? agentDisplayName(agent.adapterId, definitions) : strings.agents.kindLabel[agent.kind];
 }

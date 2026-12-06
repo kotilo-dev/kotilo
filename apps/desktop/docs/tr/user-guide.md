@@ -579,6 +579,37 @@ saklanmaz. Bir program aynı olayları doğrudan arka plan servisine de göndere
 (veri klasöründeki `port.json`'daki port ve token ile `POST /v1/events`; ikisi de her
 açılışta değişir).
 
+### Program durumu ve yardımcı ajanlar
+
+**Program durumu.** Herhangi bir program, adaptör olmadan da sekmesinde durum
+gösterebilir: bir OSC 7501 kaçış dizisi yazması yeter, örneğin
+`printf '\e]7501;state=working:app=gece-yedegi\a'`. Durumlar: `working`, `blocked`
+(sizi bekliyor; bildirim gelir), `done`, `idle`, `error`; boş `state=` durumu temizler.
+Program bitince (örneğin çöken bir betik) çalışıyor ve bekliyor durumları boşta olur.
+`app`, ajan listesinde görünen addır. Sekmede Claude Code ya da Kotilo hook'u olan
+başka bir ajan çalışırken bu diziler yok sayılır. Ayarlar → Terminal → "Programların durumunu bildirmesine
+izin ver" ile kapatılır. Ayrıntılar: `docs/agent-protocol.md` §8.
+
+**Yardımcı ajanlar.** Bir ajan, her Kotilo terminalinin PATH'inde bulunan
+`kotilo-cli` ile başka ajanları yardımcı olarak başlatabilir. Ajanınıza örneğin şunu
+söyleyin: "`kotilo-cli help` çalıştır, sonra diff'imi incelemesi için bir Codex
+yardımcısı başlat ve sonucu bana bildirsin." Yardımcı, ana ajanın hemen sağında yeni
+bir sekmede ("└" işareti ve adıyla) odağı çalmadan açılır ve ajan listesinde ana
+ajanın altında görünür; istediğiniz an izleyebilir ya da devralabilirsiniz.
+
+| Komut | Ne yapar |
+|---|---|
+| `kotilo-cli run <ajan> [--name A] [--task METİN]` | Kotilo'da tanımlı bir ajanı (`codex`, `gemini`, `claude-code`, …) normal başlatma komutuyla açar; başka bir şey başlatılamaz |
+| `kotilo-cli send <ad\|parent> <metin>` | Metni yardımcıya (yardımcıdaysanız ana ajana) yazar ve Enter'a basar; hedef sizi bekliyorsa reddedilir |
+| `kotilo-cli wait <ad>` | Yardımcı gönderilen işi bitirene (çıkış 0), sizi bekleyene (2) ya da kapanana (3) kadar bekler; süre dolunca 124 |
+| `kotilo-cli read <ad> [--lines N]` | Yardımcının terminalinin sonunu yazdırır |
+| `kotilo-cli ls` | Yardımcılarınızı ve durumlarını listeler |
+
+Bir ajan yalnız kendi başlattığı yardımcılara ve kendi ana ajanına ulaşabilir.
+Yardımcı sekmeler yeniden açılışta geri gelmez; ana ajan kapanınca normal sekmeye
+döner. Kotilo gönderilen ve okunan metni saklamaz. Komut Ayarlar → Ajanlar → "Ajanların
+yardımcı ajan başlatmasına izin ver" ile kapatılır.
+
 ### Bildirimler
 
 Arka plan servisi çalışırken ne zaman bildirim gösterileceğine o karar verir;

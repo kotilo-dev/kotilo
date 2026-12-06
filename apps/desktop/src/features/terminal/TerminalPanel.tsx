@@ -96,6 +96,7 @@ function TabButton({
     <div
       className={`flex h-7 shrink-0 select-none items-center gap-1.5 border-r border-border px-2 text-xs ${active ? "bg-surface-4" : ""} ${tab.status === "exited" ? "opacity-60" : "opacity-100"}`}
       data-tab-id={tab.id}
+      data-helper={tab.parentTabId ? "true" : undefined}
       onPointerDown={(e) => {
         if (!editing && e.button === 0) onDragPointerDown(e);
       }}
@@ -113,6 +114,11 @@ function TabButton({
       onDoubleClick={() => setEditing(true)}
       title={tab.status === "exited" ? strings.terminal.exitTooltip(tab.exitCode ?? 0) : undefined}
     >
+      {tab.parentTabId && (
+        <span className="-mr-0.5 ml-1.5 text-muted" aria-hidden>
+          &#x2514;
+        </span>
+      )}
       <AgentBadge state={agentState} />
       {label.agent && !editing && <AgentAvatar agent={label.agent} size={16} />}
       {editing ? (
@@ -127,7 +133,7 @@ function TabButton({
         />
       ) : (
         <span className="max-w-[10rem] truncate" title={tab.status === "exited" ? undefined : label.text}>
-          {label.name}
+          {tab.parentTabId && tab.helperName ? tab.helperName : label.name}
         </span>
       )}
       {splitLabel && !editing && (

@@ -320,6 +320,14 @@ export function AgentsSection() {
             listLabel={s.settings.agents.commands}
           />
         </div>
+        <div className="max-w-lg">
+          <Checkbox
+            checked={agents.helperCli ?? true}
+            onChange={(v) => update({ agents: { helperCli: v } })}
+            label={s.settings.agents.helperCli}
+            hint={s.settings.agents.helperCliHint}
+          />
+        </div>
       </SettingsGroup>
       <SettingsGroup title={s.settingsPage.groups.deck}>
         <CompanionSettings />
