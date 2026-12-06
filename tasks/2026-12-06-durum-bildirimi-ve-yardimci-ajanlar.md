@@ -1,6 +1,6 @@
 # Programların kendi durumunu bildirmesi (OSC 7501) ve yardımcı ajanlar (kotilo-cli)
 
-**Durum:** TAMAMLANDI (kod ve otomatik testler; gerçek uygulamada manuel test bekliyor)
+**Durum:** TAMAMLANDI (manuel testler kurulu 0.12.1 ile geçti; yalnız Mac testi HC-8 kaldı)
 **Tarih:** 2026-12-06 (son güncelleme: 2026-12-06)
 **Etkilenen yer:** `apps/desktop` (Rust + React), `crates/proto`, yeni `crates/cli`, `hub/` (bir yerleşik adaptör kaydı), belgeler. SAP'a yazma yok.
 
@@ -151,9 +151,7 @@ Herdr incelemesinden iki özellik alınıyor. **(1)** Terminalde çalışan herh
 ### ⚠ Senden beklenenler (şimdi)
 | # | Eylem | Neden | Aciliyet | İşi durduruyor mu? (Evet/Hayır) |
 |---|---|---|---|---|
-| 1 | `tauri dev` ile manuel testleri çalıştır: PS-1…PS-5 ve HC-1…HC-7, HC-9 (`docs/manual-tests.md`) | Gerçek uygulamada uçtan uca akış ve bildirimler otomatik testlerle kanıtlanamadı; kural 6 gereği masaüstüne girdi gönderemiyorum | Yüksek, sürümden önce | Hayır |
-| 2 | Yeni sürümle Mac'te HC-8'i ve terminal linki düzeltmesini dene | Unix soketi ve macOS yolu bu makinede derlenmedi | Sürümden sonra | Hayır |
-| 3 | Uygunsa commit iste | Kural gereği sormadan commit atmıyorum | Normal | Hayır |
+| 1 | Yeni sürümle Mac'te HC-8'i ve terminal linki düzeltmesini dene | Unix soketi ve macOS yolu bu makinede derlenmedi | Sürümden sonra | Hayır |
 
 ### Sonraki oturum için not
 - **2026-12-06, kullanıcı ara verdi:** Dönüşte manuel testler kullanıcıyla birlikte, tek tek yapılacak: önce PS-1…PS-6, sonra HC-1…HC-9 (`docs/manual-tests.md`, "Program status and helper agents"). Her adımda kullanıcıya komutu ver, sonucu sor, bulguyu bu dosyanın Kararlar bölümüne yaz. Ondan önce: `npm --prefix apps/desktop run build` ve `dotnet build hub/AgentHub.sln` (dev uygulaması kapalıyken), sonra `npm --prefix apps/desktop run tauri dev`. Commit, testlerden sonra ve yalnız istenince.

@@ -1,7 +1,7 @@
 ## Görev dosyaları
 
-- 2026-12-06 · Sürüm 0.12.0 → 0.12.1: testler ve yayın hazırlığı · DEVAM EDİYOR (manuel testte 2 hata düzeltildi, 0.12.1 hazırlanıyor) · [dosya](2026-12-06-surum-0-12-0.md)
-- 2026-12-06 · Programların durum bildirmesi (OSC 7501) ve yardımcı ajanlar (kotilo-cli) · TAMAMLANDI (manuel testler bekliyor) · [dosya](2026-12-06-durum-bildirimi-ve-yardimci-ajanlar.md)
+- 2026-12-06 · Sürüm 0.12.0 → 0.12.1: testler ve yayın hazırlığı · KISMEN TAMAMLANDI (imzalı 0.12.1 taslağı hazır, yayın onayı bekliyor) · [dosya](2026-12-06-surum-0-12-0.md)
+- 2026-12-06 · Programların durum bildirmesi (OSC 7501) ve yardımcı ajanlar (kotilo-cli) · TAMAMLANDI (manuel testler 0.12.1 ile geçti, Mac HC-8 kaldı) · [dosya](2026-12-06-durum-bildirimi-ve-yardimci-ajanlar.md)
 - 2026-12-04 · Kotilo Desktop'ın tanıtımı (pazarlama başlangıcı) · KISMEN TAMAMLANDI (kit, video YouTube ve sitede, winget PR #497226 açık; takvim onaylı, ilk paylaşım 7 Ara) · [dosya](2026-12-04-pazarlama.md)
 - 2026-12-04 · Bekleyen maddeler: tray testi, sihirbaz ajan renkleri, kararsız testler, push · TAMAMLANDI (cd72631, CI yeşil) · [dosya](2026-12-04-bekleyen-maddeler.md)
 - 2026-12-04 · Terminalde geçen dosyaları listeleyen panel · TAMAMLANDI (79e5554) · [dosya](2026-12-04-terminal-dosya-listesi.md)
