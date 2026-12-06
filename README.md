@@ -112,11 +112,11 @@ Then start Kotilo and install the agent integrations as above. Requirements: a d
 
 Not on Linux yet: dictation, the mascot, global hotkeys, the taskbar badge, the back-at-the-desk summary and saving API keys for OpenAI-compatible AI providers (no keyring support yet; the installed agent CLI works). The tray icon needs a desktop with AppIndicator support (on GNOME, the AppIndicator extension).
 
-### macOS (beta)
+### macOS (preview)
 
 macOS 14 Sonoma or later. Download `Kotilo_<version>_aarch64.dmg` (Apple Silicon: M1 and later) or `Kotilo_<version>_x64.dmg` (Intel) from [GitHub Releases](https://github.com/kotilo-dev/kotilo/releases), open it and drag Kotilo to Applications. Then start Kotilo and install the agent integrations as above. Terminals use your login shell (`$SHELL`); shortcuts use ⌘ where Windows uses Ctrl, and in a terminal ⌘C/⌘V copy and paste while Ctrl+C and Ctrl+V go to the shell.
 
-**First launch:** beta builds are not yet signed with an Apple Developer ID, so macOS blocks the first start ("Apple could not verify 'Kotilo' is free of malware…"). Since macOS 15, Control-click → Open no longer skips this. Instead:
+**First launch:** macOS builds are not yet signed with an Apple Developer ID, so macOS blocks the first start ("Apple could not verify 'Kotilo' is free of malware…"). Since macOS 15, Control-click → Open no longer skips this. Instead:
 
 1. Double-click Kotilo in Applications and click **Done** in the warning.
 2. Open **System Settings → Privacy & Security** and scroll down to **Security**.
@@ -185,7 +185,7 @@ Bug reports, fixes and new agent adapters are welcome. Read [CONTRIBUTING.md](CO
 
 ## Code signing policy
 
-Windows releases from `v0.11.3` on are signed with a Certum Open Source Code Signing certificate issued to "Open Source Developer MUSTAFA SADIK" (issuer: Certum Code Signing 2021 CA), with an RFC 3161 timestamp so signatures stay valid after the certificate expires. Releases up to and including `v0.11.2` are unsigned betas. macOS and Linux packages are not code-signed by this project yet.
+Windows releases from `v0.11.3` on are signed with a Certum Open Source Code Signing certificate issued to "Open Source Developer MUSTAFA SADIK" (issuer: Certum Code Signing 2021 CA), with an RFC 3161 timestamp so signatures stay valid after the certificate expires. Releases up to and including `v0.11.2` are unsigned. macOS and Linux packages are not code-signed by this project yet.
 
 - **What is signed:** every executable and library in the Windows installer: the installer and uninstaller, `kotilo.exe`, `kotilo-hub.exe`, `kotilo-hook.exe`, `kotilo-statusline.exe`, `kotilo-docs.exe` (also the standalone release asset), the libraries shipped with the hub (`e_sqlite3.dll`, the Whisper runtime) and the installer's NSIS plugins. Only Microsoft's ConPTY (`conpty.dll`, `OpenConsole.exe`) is shipped with Microsoft's own signature.
 - **Builds:** a `v*` tag runs the release workflow on GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)), which builds all platforms and a draft release. The Windows installers are then rebuilt from the same tagged commit on the maintainer's machine and signed there ([`scripts/release-windows-signed.ps1`](scripts/release-windows-signed.ps1), [`scripts/release.ps1`](scripts/release.ps1)), because the certificate's key lives in Certum's cloud (SimplySign) and is unlocked with a one-time code from the maintainer's phone. The script refuses to upload unless the tree matches the tag exactly, and checks every signed file before it replaces the draft's unsigned Windows assets.
