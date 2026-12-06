@@ -29,7 +29,7 @@ Kotilo Desktop 0.11.3 ilk imzalı Windows sürümü olarak yayında; artık Smar
 - [ ] 5. Kurulum kanalı: winget manifesti hazırla, yerelde `winget validate` ve deneme kurulumu, `winget-pkgs` PR'ı (PR'ı açmadan önce onayın). 2026-12-04: manifest `packaging/winget/` altında, kimlik `Kotilo.Desktop`, `winget validate` başarılı. Deneme kurulumu ve PR bekliyor.
 - [ ] 6. Duyuru metinleri: seçilen kanallar için ayrı ayrı (Show HN, Reddit, X/Bluesky, dev.to yazısı, Product Hunt), her biri o kanalın kurallarına uygun. 2026-12-04: taslaklar `docs/marketing/launch-posts.md`; ucuz modelle eleştirel okuma yapıldı, 15 bulgu işlendi (canlı test edilmemiş ajanların öne çıkarılmaması, SmartScreen uyarısı, macOS imzasız uyarısı, kurulum sonrası adım, geri bildirim linki, X metni 280 karaktere indirildi). [CONFIRM] işaretli üç cümle kullanıcı onayı bekliyor.
 - [ ] 7. Liste PR'ları: ilgili "awesome" listeleri (ör. awesome-claude-code) için giriş metinleri; PR'lar senin onayınla. 2026-12-04: araştırma `docs/marketing/listings.md`; depo 0 yıldızlı olduğu için yıldız sınırı olan listeler (awesome-windows, awesome-tauri kapalı) şimdilik dışarıda. awesome-claude-code yalnızca insanın web formuyla kabul ediyor.
-- [ ] 8. Yayın takvimi: hangi gün hangi kanal, ilk 48 saatte yorumlara cevap planı.
+- [x] 8. Yayın takvimi: hangi gün hangi kanal, ilk 48 saatte yorumlara cevap planı. 2026-12-04 onaylandı; takvim `docs/marketing/launch-posts.md` başında (7 Ara sosyal ağlar, 8 Ara Show HN 17:00, 9–11 Ara Reddit ve dev.to, 15 Ara Product Hunt 11:01).
 
 ### Riskler ve varsayımlar
 - Varsayım: hedef kitle İngilizce konuşan geliştiriciler; metinler İngilizce.
@@ -47,6 +47,7 @@ Kotilo Desktop 0.11.3 ilk imzalı Windows sürümü olarak yayında; artık Smar
 
 ### Kararlar
 - 2026-12-04: Kullanıcı videoya arka plan müziği eklemeyi önerdi. Downloads'taki Pixabay parçalarından iki deneme yapıldı: lo-fi hip-hop (`demo-muzik-hiphop.mp4`) ve cyberpunk (`demo-muzik-cyberpunk.mp4`). Sessiz asıl kopya, sesin kapalı oynatıldığı sosyal medya için saklanıyor. Seçim bekleniyor.
+- 2026-12-04: Yayın takvimi için seçenekler: aynı hafta ya da yayarak. Öneri (iki haftaya yayılmış, Show HN 8 Aralık Salı) kullanıcı tarafından onaylandı.
 - 2026-12-04: Kullanıcı ikinci kesimi onayladı; ikon düzeltmesi (a09742b) ve pazarlama dosyaları (33bc51e) commit'lendi.
 - 2026-12-04: Kullanıcı hip-hop parçasını seçti ve ikinci kesimi istedi. Diff'teki boş kutuların uygulamanın kendi hatası olduğu çıktı (Monaco ikon fontu hiç yüklenmiyordu); `monacoSetup.ts` içinde düzeltildi, çünkü kullanıcılar da aynı boş kutuları görüyordu.
 - 2026-12-04: Kullanıcı imzalı sürümden sonra pazarlamaya geçmek istedi (önceki oturumda). Bu brief ile başlandı.
@@ -77,7 +78,6 @@ Yeni: `docs/marketing/{messaging,launch-posts,video-desktop,listings}.md`, `pack
 - Sosyal önizleme görselleri (2026-12-04): sitenin "Moss" renkleri ve Recursive yazı tipiyle bir kart şablonu yapıldı (`docs/marketing/social-card/`, solda "Which agent needs you?" başlığı, sağda videonun 16. saniyesinden imleçsiz gateway paneli ve izin kartı). Playwright ile 1200×630 `og-desktop.jpg` (kotilo-site'ta eskisinin yerine; ana sayfa ve /desktop/ kullanıyor) ve 1280×640 `github-social-preview.png` üretildi. kotilo-site ve kotilo commit'lendi, push edildi; Canlı sitede yeni görsel doğrulandı (112.700 bayt). GitHub görselini kullanıcı 2026-12-04'te yükledi; GraphQL `usesCustomOpenGraphImage: true`.
 - YouTube linki eklendi (2026-12-04): kotilo-site `desktop/index.html` içinde özellikler ile gizlilik arasına tıklayınca yüklenen video bölümü (`assets/video.js`, kapak `assets/img/desktop/video.webp`), `docs/marketing/video-desktop.md`. Yerel sunucuda Playwright ekran görüntüsüyle kontrol edildi, konsol hatası yok. kotilo-site 9e1474f, push edildi.
 - winget PR'ı açıldı (2026-12-04, kullanıcı onayıyla): https://github.com/microsoft/winget-pkgs/pull/497226. Öncesinde `winget validate` geçti ve iki kurulum dosyasının SHA256 değeri GitHub release'teki değerlerle eşleşti. Yerel `winget install --manifest` testi yapılmadı (yönetici ayarı gerekiyor). CLA bot imza isteyebilir; Deck PR'ı (#472867) hâlâ açık. Liste PR'ları: dış depolara yazılacağı için onay bekliyor.
-- Yayın takvimi (8. adım): onay bekliyor.
 - Yanıtı dokümanlarda olmayan sorular: "always allow" nereye ne yazıyor, WSL/SSH içindeki ajanlar, boşta bellek kullanımı.
 - Kod imzası, diğer ürünler: 2026-12-04 Deck (`kotilo-deck-8e`) ve Kit (`kotilo-kit-79`) oturumlarına devir mesajı gönderildi (Certum bulut anahtarı .pfx olarak alınamaz, imza yerelde Tauri signCommand ile; Kotilo'nun üç betiği ve D-084). 2026-12-04: kullanıcıya göre iki oturum da imza üzerinde çalışıyor. New Tab (mağaza imzalı), Zebar Pack ve Deck widget'ları kapsam dışı.
 
@@ -86,7 +86,8 @@ Yeni: `docs/marketing/{messaging,launch-posts,video-desktop,listings}.md`, `pack
 |---|---|---|---|---|
 | 2 | Üç [CONFIRM] cümlesi: Copilot CLI ve OpenCode canlı denendi mi; "büyük ölçüde Claude Code ile yazıldı" doğru mu; LinkedIn'de geliştirme süresi | Doğrulanmamış iddia paylaşılmasın | Orta | Hayır (paylaşımdan önce gerekli) |
 | 3 | winget PR #497226'yı izle; CLA bot isterse imzala | Moderatör incelemesi ve CLA olmadan birleşmez | Orta | Hayır |
-| 4 | Kanallar aynı hafta mı, yayılarak mı | Takvim buna göre | Düşük | Hayır |
 
 ### Sonraki oturum için not
+**2026-12-04 akşamı ara verildi; kalan maddelere 2026-12-05'te bakılacak.** Sıradakiler: üç [CONFIRM] cümlesi (7 Aralık'taki ilk paylaşımdan önce), temiz makinede indirip kurma denemesi, winget PR #497226'nın takibi. Takvim eklemesi (`launch-posts.md` ve bu dosya) commit'lenmedi.
+
 Malzeme `docs/marketing/` altında; görev bu dosyada devam eder. Commit'ler: a09742b (Monaco ikon fontu, uygulama hatası; bir sonraki sürümün notlarına yazılmalı), 33bc51e (pazarlama kiti), 2b6d9a3 (README GIF). Video yeniden kaydı: `pwsh apps/desktop/scripts/promo-video.ps1` (ffmpeg PATH'te ya da `FFMPEG`; müzik varsayılanı Downloads'taki parça; çıktılar Videos klasörüne kopyalanır, çünkü her Playwright çalıştırması `test-results/`'u siler). Depo 0 yıldızlı (2026-12-04), yıldız sınırlı listeler sonraya. awesome-claude-code'a yalnızca kullanıcı web formuyla başvurabilir. `%USERPROFILE%\Videos\kotilo-promo\` klasörü Zebar Pack videosuna ait, karıştırma.

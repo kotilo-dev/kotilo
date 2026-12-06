@@ -6,8 +6,28 @@ its current self-promotion rules – they change, and they are not checked here.
 
 Items marked **[CONFIRM]** need the maintainer's yes before posting.
 
-Order: video and README GIF first, then Show HN, then the rest over the following days (schedule in
-`tasks/2026-12-04-pazarlama.md`). Screenshots used anywhere get the caption "demo data".
+Order: video and README GIF first, then Show HN, then the rest over the following days. Screenshots used
+anywhere get the caption "demo data".
+
+## Schedule (approved 2026-12-04; times are Turkey time, UTC+3)
+
+One channel a day, so every comment gets an answer in the first hours. Main launch done before 18 December;
+if Show HN slips past the week of 7 December, move the whole plan to the week of 12 January.
+
+| Date | Channel | Time |
+|---|---|---|
+| 4–6 Dec | Prep: the [CONFIRM] lines; fresh download and install from the site on a clean machine | – |
+| Mon 7 Dec | X / Bluesky + LinkedIn | evening |
+| Tue 8 Dec | **Show HN** (keep the evening free for comments) | 17:00 (09:00 New York) |
+| Wed 9 Dec | r/ClaudeAI | 17:00 |
+| Thu 10 Dec | r/ChatGPTCoding | 17:00 |
+| Fri 11 Dec | dev.to article | any |
+| 12–14 Dec | Fix what the first week found; 0.11.4 if needed | – |
+| Tue 15 Dec | **Product Hunt** | 11:01 (00:01 San Francisco) |
+| Wed 16 Dec | r/codex (if active) | 17:00 |
+
+winget: no need to wait for the merge; a short separate post once it lands. Star-gated "awesome" lists after
+Show HN.
 
 Standard lines reused below:
 
