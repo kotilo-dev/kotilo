@@ -215,7 +215,7 @@ try {
         Remove-Item $unpacked -Recurse -Force -ErrorAction SilentlyContinue
         Invoke-Checked "unpack $($installer.Name)" { & $sevenZip x -y -bso0 -bsp0 "-o$unpacked" $installer.FullName }
         $packed = @(Get-ChildItem $unpacked -Recurse -File -Include *.exe, *.dll)
-        foreach ($name in @("$prefix.exe", 'uninstall.exe') + @('hook', 'docs', 'statusline', 'hub' | ForEach-Object { "$prefix-$_.exe" })) {
+        foreach ($name in @("$prefix.exe", 'uninstall.exe') + @('hook', 'docs', 'statusline', 'cli', 'hub' | ForEach-Object { "$prefix-$_.exe" })) {
             if (-not ($packed | Where-Object Name -eq $name)) { throw "verify: $name is missing from $($installer.Name)" }
         }
         foreach ($f in $packed) {

@@ -1,6 +1,8 @@
 ## Görev dosyaları
 
-- 2026-12-04 · Kotilo Desktop'ın tanıtımı (pazarlama başlangıcı) · KISMEN TAMAMLANDI (kit, video YouTube ve sitede, winget PR #497226 açık; paylaşım yok) · [dosya](2026-12-04-pazarlama.md)
+- 2026-12-06 · Sürüm 0.12.0: testler ve yayın hazırlığı · DEVAM EDİYOR · [dosya](2026-12-06-surum-0-12-0.md)
+- 2026-12-06 · Programların durum bildirmesi (OSC 7501) ve yardımcı ajanlar (kotilo-cli) · TAMAMLANDI (manuel testler bekliyor) · [dosya](2026-12-06-durum-bildirimi-ve-yardimci-ajanlar.md)
+- 2026-12-04 · Kotilo Desktop'ın tanıtımı (pazarlama başlangıcı) · KISMEN TAMAMLANDI (kit, video YouTube ve sitede, winget PR #497226 açık; takvim onaylı, ilk paylaşım 7 Ara) · [dosya](2026-12-04-pazarlama.md)
 - 2026-12-04 · Bekleyen maddeler: tray testi, sihirbaz ajan renkleri, kararsız testler, push · TAMAMLANDI (cd72631, CI yeşil) · [dosya](2026-12-04-bekleyen-maddeler.md)
 - 2026-12-04 · Terminalde geçen dosyaları listeleyen panel · TAMAMLANDI (79e5554) · [dosya](2026-12-04-terminal-dosya-listesi.md)
 - 2026-12-02 · Windows sürümlerini Certum sertifikasıyla imzalamak · TAMAMLANDI (0.11.3 imzalı yayımlandı) · [dosya](2026-12-02-kod-imzasi-certum.md)
