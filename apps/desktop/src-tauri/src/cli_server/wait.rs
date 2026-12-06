@@ -19,6 +19,9 @@ pub struct AgentView {
     pub since_ms: u64,
     /// The record comes from a hook or the program's status report, not a heuristic.
     pub trusted: bool,
+    /// An agent's record (hook or heuristic), not a program status report: those outlive
+    /// the script that wrote them, so they say nothing about what runs in the tab now.
+    pub agent: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,7 +72,7 @@ mod tests {
     use crate::cli_server::registry::test_helper;
 
     fn view(state: AgentState, since_ms: u64, trusted: bool) -> AgentView {
-        AgentView { pane_id: "h1".into(), state, since_ms, trusted }
+        AgentView { pane_id: "h1".into(), state, since_ms, trusted, agent: true }
     }
 
     fn helper(started: u64, last_send: u64, worked: bool) -> Helper {

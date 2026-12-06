@@ -158,7 +158,13 @@ impl Host for TauriHost {
             .map(|t| {
                 t.snapshot()
                     .into_iter()
-                    .map(|a| AgentView { pane_id: a.pane_id, state: a.state, since_ms: a.since_ms, trusted: is_trusted(a.source) })
+                    .map(|a| AgentView {
+                        pane_id: a.pane_id,
+                        state: a.state,
+                        since_ms: a.since_ms,
+                        trusted: is_trusted(a.source),
+                        agent: a.source != Source::Program,
+                    })
                     .collect()
             })
             .unwrap_or_default()

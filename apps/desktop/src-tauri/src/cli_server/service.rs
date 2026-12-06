@@ -57,6 +57,8 @@ pub struct CliService<H: Host> {
     host: H,
     registry: Mutex<HelperRegistry>,
     poll: Duration,
+    /// [`TASK_READY_WAIT`]; shorter in tests.
+    task_ready_wait: Duration,
 }
 
 fn fail(code: i32, message: impl Into<String>) -> CliResponse {
@@ -74,7 +76,7 @@ fn state_name(state: AgentState) -> &'static str {
 
 impl<H: Host> CliService<H> {
     pub fn new(host: H) -> Self {
-        Self { host, registry: Mutex::new(HelperRegistry::default()), poll: POLL }
+        Self { host, registry: Mutex::new(HelperRegistry::default()), poll: POLL, task_ready_wait: TASK_READY_WAIT }
     }
 
     fn reg(&self) -> std::sync::MutexGuard<'_, HelperRegistry> {
@@ -100,6 +102,14 @@ impl<H: Host> CliService<H> {
 
     fn record(&self, pane_id: &str) -> Option<AgentView> {
         self.host.agents().into_iter().find(|a| a.pane_id == pane_id)
+    }
+
+    /// Text goes only to a pane where the tracker sees an agent (a hook or a heuristic
+    /// record; a program status report does not count, it outlives its script). A tab whose
+    /// agent has exited holds a bare shell, which would run the text as a command on Enter
+    /// (seen in manual test HC-1: Codex updated itself and quit).
+    fn agent_running(&self, pane_id: &str) -> bool {
+        self.record(pane_id).is_some_and(|r| r.agent)
     }
 
     /// One observer tick (every 500 ms): notice dead panes and helpers that worked.
@@ -177,11 +187,14 @@ impl<H: Host> CliService<H> {
     /// ready for input) or [`TASK_READY_WAIT`], whichever comes first.
     async fn deliver_task(&self, pane_id: &str, task: &str) -> Result<(), String> {
         let started = Instant::now();
-        while started.elapsed() < TASK_READY_WAIT && self.pane_alive(pane_id) {
+        while started.elapsed() < self.task_ready_wait && self.pane_alive(pane_id) {
             if self.record(pane_id).is_some_and(|r| r.trusted) {
                 break;
             }
             tokio::time::sleep(self.poll).await;
+        }
+        if !self.agent_running(pane_id) {
+            return Err("no agent is running in its tab (it exited or has not started); nothing was typed".into());
         }
         let previous = self.reg().begin_send(pane_id, self.host.now_ms());
         let result = self.host.send(pane_id, task).await;
@@ -210,6 +223,9 @@ impl<H: Host> CliService<H> {
         };
         if !self.pane_alive(&pane_id) {
             return fail(code::EXITED, format!("{label} has exited"));
+        }
+        if !self.agent_running(&pane_id) {
+            return fail(code::EXITED, format!("no agent is running in the tab of {label} any more; nothing was typed"));
         }
         if !force && self.record(&pane_id).is_some_and(|r| r.state == AgentState::Blocked) {
             return fail(
@@ -390,7 +406,7 @@ pub(crate) mod fake {
         pub fn set_agent(&self, pane_id: &str, state: AgentState, since_ms: u64, trusted: bool) {
             let mut agents = self.agents.lock().unwrap();
             agents.retain(|a| a.pane_id != pane_id);
-            agents.push(AgentView { pane_id: pane_id.into(), state, since_ms, trusted });
+            agents.push(AgentView { pane_id: pane_id.into(), state, since_ms, trusted, agent: true });
         }
     }
 
@@ -534,6 +550,18 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn run_with_a_task_types_nothing_when_no_agent_runs_in_the_tab() {
+        let (mut svc, host) = service();
+        svc.task_ready_wait = Duration::from_millis(50);
+        let resp = svc
+            .handle(req(CliCommand::Run { agent: "codex".into(), name: None, task: Some("review my diff".into()) }), Some(CALLER_PID))
+            .await;
+        assert!(!resp.ok);
+        assert!(resp.message.as_deref().unwrap_or_default().contains("nothing was typed"), "{resp:?}");
+        assert!(host.sent.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
     async fn send_reaches_own_helpers_and_the_parent_and_nobody_else() {
         let (svc, host) = service();
         run_helper(&svc, "codex").await;
@@ -541,6 +569,25 @@ mod tests {
         host.pane("rival", 2000);
         host.chains.lock().unwrap().push((7777, vec![7777, 2000]));
         svc.handle(req(CliCommand::Run { agent: "codex".into(), name: Some("theirs".into()), task: None }), Some(7777)).await;
+
+        // No agent seen in the tab yet (or any more): a bare shell would run the text.
+        let bare = svc.handle(req(CliCommand::Send { target: "codex".into(), text: "hello".into(), force: true }), Some(CALLER_PID)).await;
+        assert_eq!(bare.code, code::EXITED);
+        // A leftover program status (a script reported done, then ended) is no agent either.
+        host.agents.lock().unwrap().push(AgentView {
+            pane_id: "pane-codex".into(),
+            state: AgentState::Done,
+            since_ms: 1,
+            trusted: true,
+            agent: false,
+        });
+        let leftover = svc.handle(req(CliCommand::Send { target: "codex".into(), text: "hello".into(), force: true }), Some(CALLER_PID)).await;
+        assert_eq!(leftover.code, code::EXITED);
+        assert!(host.sent.lock().unwrap().is_empty(), "nothing typed into a bare shell");
+        host.agents.lock().unwrap().clear();
+        // A heuristic record (agent without hooks) is enough.
+        host.set_agent("pane-codex", AgentState::Idle, 1, false);
+        host.set_agent("boss", AgentState::Working, 1, true);
 
         let sent = svc.handle(req(CliCommand::Send { target: "codex".into(), text: "hello".into(), force: false }), Some(CALLER_PID)).await;
         assert!(sent.ok);

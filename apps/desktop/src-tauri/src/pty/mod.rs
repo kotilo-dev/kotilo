@@ -1718,6 +1718,22 @@ pub fn decide_busy(job_procs: &[(u32, Option<String>)], shell_pid: u32, shell_im
     }
 }
 
+/// D-086: is anything but the interactive shell still running in the pane, for a program
+/// status record? Narrower than [`decide_busy`], which skips every process with the shell's
+/// image name: a script is often run by the same program as the shell (`pwsh -c …` in a
+/// pwsh tab, `bash script.sh` in a bash tab), and that one must count. Only Git Bash's
+/// re-exec (`bin\bash.exe` starting `usr\bin\bash.exe` as its direct child) is part of the
+/// shell, so a same-name process is skipped only when the shell is `bash.exe` and it is a
+/// direct child of the shell pid.
+pub fn program_still_running(descendants: &[ProcSnapshotEntry], shell_pid: u32, shell_image_name: &str) -> bool {
+    let reexecs = shell_image_name.eq_ignore_ascii_case("bash.exe");
+    descendants.iter().any(|e| {
+        let lower = e.name.to_ascii_lowercase();
+        let shell_reexec = reexecs && e.ppid == shell_pid && lower == "bash.exe";
+        e.pid != shell_pid && !shell_reexec && !CONSOLE_HOST_IMAGES.contains(&lower.as_str())
+    })
+}
+
 /// The "shell set" [`decide_busy`] leaves out: the shell itself, a process with the
 /// shell's image name, and the console host. `shell_image_lower` is lowercase already.
 /// U-3: a login shell's name may carry a leading `-` (`-zsh` in macOS `ps`).
@@ -3156,6 +3172,30 @@ mod tests {
         let decision = decide_busy(&procs, 200, "bash.exe");
         assert!(decision.busy);
         assert_eq!(decision.processes, vec!["claude".to_string()]);
+    }
+
+    fn proc_entry(pid: u32, ppid: u32, name: &str) -> ProcSnapshotEntry {
+        ProcSnapshotEntry { pid, ppid, name: name.to_string(), creation_time: 0 }
+    }
+
+    /// D-086 manual test PS-1: `pwsh -c "…; Start-Sleep 30"` in a pwsh tab was taken for the
+    /// shell (same image name) and the program record went idle after two ticks.
+    #[test]
+    fn program_still_running_counts_a_child_with_the_shells_image_name() {
+        let procs = vec![proc_entry(301, 300, "pwsh.exe"), proc_entry(302, 300, "conhost.exe")];
+        assert!(program_still_running(&procs, 300, "pwsh.exe"));
+        let unix = vec![proc_entry(401, 400, "bash")];
+        assert!(program_still_running(&unix, 400, "bash"), "`bash script.sh` in a bash tab");
+    }
+
+    #[test]
+    fn program_still_running_skips_only_the_shell_and_git_bash_reexec() {
+        let idle_git_bash = vec![proc_entry(201, 200, "bash.exe"), proc_entry(202, 200, "conhost.exe")];
+        assert!(!program_still_running(&idle_git_bash, 200, "bash.exe"));
+        let script_in_git_bash = vec![proc_entry(201, 200, "bash.exe"), proc_entry(203, 201, "bash.exe")];
+        assert!(program_still_running(&script_in_git_bash, 200, "bash.exe"));
+        assert!(!program_still_running(&[proc_entry(300, 1, "pwsh.exe")], 300, "pwsh.exe"));
+        assert!(!program_still_running(&[], 300, "pwsh.exe"));
     }
 
     #[test]

@@ -1341,7 +1341,8 @@ impl AgentTracker {
             // real hook. A working/blocked one whose pane has had no child process for two
             // ticks (the script crashed or was killed) goes Idle instead; Done/Idle marks stay.
             Some(record) if record.agent.source == Source::Program => {
-                let busy = pane_has_children(pty, pane, &union);
+                let shell_image_name = pty.shell_info(&pane.pane_id).map(|(_, name)| name).unwrap_or_default();
+                let busy = crate::pty::program_still_running(&union, pane.shell_pid, &shell_image_name);
                 let (go_idle, new_miss) = heuristic::program_presence_tick(record.agent.state, busy, record.presence_miss_count);
                 let Some(record) = state.records.get_mut(&pane.pane_id) else { return false };
                 record.presence_miss_count = new_miss;
