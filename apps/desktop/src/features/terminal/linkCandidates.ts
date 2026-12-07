@@ -30,7 +30,9 @@ const URL_RE = /\bhttps?:\/\/[^\s"'<>]*/gi;
 // olarak kesiliyor, göreli sanılıp çözülemiyordu.
 // Ana gövde: en az bir "segment + ayraç" grubu, sonunda bir segment daha (tek başına "foo.ts"
 // bir aday değildir — gürültüyü azaltmak için en az bir ayraç şart).
-const PATH_RE = /(?:[A-Za-z]:[\\/]|\/|\.[\\/])?(?:[A-Za-z0-9_.-]+[\\/])+[A-Za-z0-9_.-]+/g;
+// Segmentte "#" de var: abapGit dosya adları namespace'in "/" işaretini "#" yazar
+// ("src/#itetr#icp_api.fugr.#itetr#icp_x.abap"); "#" olmadan yol "src"de kesiliyordu.
+const PATH_RE = /(?:[A-Za-z]:[\\/]|\/|\.[\\/])?(?:[A-Za-z0-9_.#-]+[\\/])+[A-Za-z0-9_.#-]+/g;
 
 const COLON_SUFFIX_RE = /^:(\d+)(?::(\d+))?/;
 const PAREN_SUFFIX_RE = /^\((\d+),(\d+)\)/;

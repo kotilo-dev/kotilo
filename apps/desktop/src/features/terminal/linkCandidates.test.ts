@@ -69,4 +69,15 @@ describe("extractLinkCandidates", () => {
     const found = extractLinkCandidates("diff src/a.ts:1 vs src/b.ts:2");
     expect(found.map((c) => c.pathPart)).toEqual(["src/a.ts", "src/b.ts"]);
   });
+
+  it("keeps '#' inside a segment (abapGit file names) instead of cutting the path there", () => {
+    const found = extractLinkCandidates(
+      "içeriği SOURCE_CODES/ICP/INCS4_CORE/src/#itetr#icp_api.fugr.#itetr#icp_invoice_process.abap dosyasında.",
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      pathPart: "SOURCE_CODES/ICP/INCS4_CORE/src/#itetr#icp_api.fugr.#itetr#icp_invoice_process.abap",
+      line: null,
+    });
+  });
 });

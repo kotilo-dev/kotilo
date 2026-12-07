@@ -216,8 +216,13 @@ export function TerminalView({ workspaceId, tab, visible }: TerminalViewProps) {
         const getCell = (x: number) => line.getCell(x);
         const colForIndex = buildCellColumnMap(term.cols, getCell);
 
-        callback(
-          candidates.map((c) => {
+        // §4.9 fix: read cwdRel from the store, not the closure – the link provider is registered
+        // once on open, so its closure holds a stale `tab.cwdRel` (the spawn cwd may have fallen back).
+        const currentCwdRel = () =>
+          useTerminalStore.getState().byWorkspace[workspaceId]?.tabs.find((t) => t.id === tab.id)?.cwdRel ?? tab.cwdRel;
+
+        const linksFor = (list: typeof candidates) =>
+          list.map((c) => {
             const { startCol, endCol } = cellRangeFromStringRange(colForIndex, getCell, c.start, c.end);
             return {
               range: {
@@ -228,15 +233,7 @@ export function TerminalView({ workspaceId, tab, visible }: TerminalViewProps) {
               hover: (event: MouseEvent) => showTooltip(event, strings.terminal.ctrlClickToOpenFile),
               leave: () => hideTooltip(),
               activate: (event: MouseEvent) => {
-                // §4.9 fix: read cwdRel from the store at activation time – the link provider is
-                // registered once on open, so its closure holds a stale `tab.cwdRel` (the spawn
-                // cwd may have fallen back).
-                const open = () => {
-                  const latestCwdRel =
-                    useTerminalStore.getState().byWorkspace[workspaceId]?.tabs.find((t) => t.id === tab.id)?.cwdRel ??
-                    tab.cwdRel;
-                  void resolveAndOpenLink(workspaceId, latestCwdRel, c.text);
-                };
+                const open = () => void resolveAndOpenLink(workspaceId, currentCwdRel(), c.text);
                 if (!isModPressed(event)) {
                   offerLinkActions(event, [
                     { label: strings.terminal.fileOpen, onClick: open },
@@ -250,8 +247,17 @@ export function TerminalView({ workspaceId, tab, visible }: TerminalViewProps) {
                 open();
               },
             };
-          }),
-        );
+          });
+
+        // Only text that names an existing workspace file becomes a link: by shape alone an SAP
+        // object name like "/ITETR/ICP_X" looked like an absolute path and offered "Ctrl+click to
+        // open" for nothing. Resolution goes through the shared LRU cache.
+        const baseRel = currentCwdRel();
+        void Promise.all(candidates.map((c) => resolveLinkCached(workspaceId, baseRel, c.text))).then((resolved) => {
+          const existing = candidates.filter((_, i) => resolved[i] !== null);
+          if (existing.length === 0) return callback(undefined);
+          callback(linksFor(existing));
+        });
       },
     });
     entry.disposables.push(() => linkProviderDisposable.dispose());
