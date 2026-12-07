@@ -613,6 +613,12 @@ pub fn apply_cancel_fallback(prev: &Agent, signal: CancelSignal, now_ms: u64) ->
     })
 }
 
+/// Pure: whether a `waitingPermission` screen rule is in force for the pane, which keeps
+/// the cancel fallback off.
+fn permission_dialog_on_screen(track: &ScreenTrack) -> bool {
+    track.hit.as_ref().is_some_and(|h| h.state == ScreenState::WaitingPermission)
+}
+
 // ---------------------------------------------------------------------------------
 // Hookless heuristic fallback (spec §1.4: every agent, when no hook has ever
 // been seen for the pane) — never produces `Blocked`/`Done`.
@@ -1504,6 +1510,12 @@ impl AgentTracker {
         if record.agent.source == Source::Hook
             && matches!(record.agent.state, AgentState::Blocked | AgentState::Working)
         {
+            // A permission dialog still on screen beats a guess from silence: a stray write
+            // (focus or mouse report) followed by quiet must not end the wait. Esc removes
+            // the dialog, and the screen pass then releases the block.
+            if permission_dialog_on_screen(&record.screen) {
+                return false;
+            }
             let Some(activity) = pty.activity_snapshot(&pane.pane_id) else {
                 return false;
             };
@@ -2001,6 +2013,23 @@ mod tests {
         let mut prev = hook_agent(AgentState::Working, 10);
         prev.background_tasks = vec!["x".into()];
         assert!(apply_cancel_fallback(&prev, CancelSignal::Idle, 100).is_none());
+    }
+
+    #[test]
+    fn permission_dialog_on_screen_only_for_a_permission_hit() {
+        let hit = |state| crate::adapters::screen::ScreenHit {
+            rule_id: "r".into(),
+            state,
+            clear_on: None,
+            text: "Do you want to proceed?".into(),
+            at_ms: 10,
+        };
+        let mut track = ScreenTrack::default();
+        assert!(!permission_dialog_on_screen(&track));
+        track.hit = Some(hit(ScreenState::Working));
+        assert!(!permission_dialog_on_screen(&track));
+        track.hit = Some(hit(ScreenState::WaitingPermission));
+        assert!(permission_dialog_on_screen(&track));
     }
 
     // -- 0.3.2: leftover processes ---------------------------------------------------------
