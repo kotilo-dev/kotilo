@@ -33,6 +33,24 @@ public class CopilotSessionUsageTests
     }
 
     [Fact]
+    public void Usage_records_count_each_call_live_and_the_shutdown_is_not_counted_again()
+    {
+        var state = new CopilotSessionUsage.State();
+        var entries = ParseAll(Fixtures.Read("copilot/events-usage-records.jsonl").Split('\n', StringSplitOptions.RemoveEmptyEntries), state);
+
+        entries.Should().HaveCount(2, "one entry per call; the shutdown repeats their totals");
+        entries[0].Input.Should().Be(11_000, "input tokens include the 8000 cache reads");
+        entries[0].CacheRead.Should().Be(8_000);
+        entries[1].CacheCreate5m.Should().Be(100);
+        entries[1].Output.Should().Be(40);
+        entries.Should().OnlyContain(e => e.Model == "test-flash" && e.ProjectRoot == @"C:\src\delta"
+            && e.SessionId == "6f1c2d3e-0000-4000-8000-00000000c002" && e.CostUsd == null && e.CostReported);
+        entries.Select(e => e.DedupKey).Should().OnlyHaveUniqueItems();
+        state.Model.Should().Be("test-flash");
+        state.ContextWindow.Should().Be(900_000);
+    }
+
+    [Fact]
     public void A_shutdown_after_resume_counts_only_what_grew()
     {
         var entries = ParseAll(Lines());

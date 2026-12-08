@@ -13,6 +13,9 @@ public sealed class CodexRolloutState
 
     public string? Model { get; set; }
 
+    /// <summary>The model's context window from the last token_count (<c>info.model_context_window</c>).</summary>
+    public long? ContextWindow { get; set; }
+
     /// <summary>Adapter id stamped on entries and limits; the usage source sets it.</summary>
     public string Agent { get; set; } = AgentIds.Codex;
 }
@@ -94,6 +97,7 @@ public static class CodexRolloutParser
             return null;
         }
 
+        state.ContextWindow = JsonFields.GetLong(info, "model_context_window") is > 0 and var window ? window : state.ContextWindow;
         var total = JsonFields.GetObject(info, "total_token_usage") is { } t ? JsonFields.GetLong(t, "total_tokens") : null;
         var input = JsonFields.GetLong(last, "input_tokens") ?? 0;
         var cached = JsonFields.GetLong(last, "cached_input_tokens") ?? 0;

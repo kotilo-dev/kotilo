@@ -36,15 +36,20 @@ export interface AgentHeaderStripProps {
   actions?: ReactNode;
   /** 0.6: the worktree the agent runs in; its badge replaces the branch in the meta line. */
   worktree?: WorktreeMatch | null;
+  /** The agent writes no usage anywhere Kotilo can read (`usage: none`, e.g. Cursor): the empty metrics say why. */
+  noUsageSource?: boolean;
 }
 
 export function AgentHeaderStrip(p: AgentHeaderStripProps) {
   const s = useStrings();
   const meta = [p.agentName, p.worktree ? null : p.branch, p.model].filter(Boolean).join(" · ");
   const context = p.contextPercent === null ? null : Math.max(0, Math.min(100, p.contextPercent));
-  const usage =
-    p.costUsd !== null ? formatCurrencyUsd(p.costUsd) : p.tokens !== null && p.tokens > 0 ? s.workspace.tokens(formatTokens(p.tokens)) : s.workspace.noData;
+  const tokens = p.tokens !== null && p.tokens > 0 ? s.workspace.tokens(formatTokens(p.tokens)) : null;
+  // A free model reports a zero cost: its token count says more than "$0.00".
+  const usage = p.costUsd !== null && (p.costUsd > 0 || tokens === null) ? formatCurrencyUsd(p.costUsd) : (tokens ?? s.workspace.noData);
   const urgent = p.state === "permission" || p.state === "input" || p.state === "error";
+  const contextTitle = context === null && p.noUsageSource ? s.workspace.noUsageSource : s.workspace.context;
+  const sessionTitle = usage === s.workspace.noData && p.noUsageSource ? s.workspace.noUsageSource : s.workspace.session;
 
   // Stable two-row grid (no height jump between states). Below ~420 px the metrics fold into
   // one compact line: their captions and bars drop out, the values stay.
@@ -75,7 +80,7 @@ export function AgentHeaderStrip(p: AgentHeaderStripProps) {
       </div>
       <div className="flex min-h-[30px] min-w-0 items-center gap-3 text-small text-text-3">
         <div className="flex min-w-0 flex-1 items-center gap-x-[18px] gap-y-1 overflow-hidden whitespace-nowrap">
-          <div className="flex flex-col gap-1 @max-[420px]:flex-row @max-[420px]:items-center @max-[420px]:gap-1.5" title={s.workspace.context}>
+          <div className="flex flex-col gap-1 @max-[420px]:flex-row @max-[420px]:items-center @max-[420px]:gap-1.5" title={contextTitle}>
             <span className={caption}>{s.workspace.context}</span>
             <div className="flex items-center gap-2">
               <div
@@ -91,7 +96,7 @@ export function AgentHeaderStrip(p: AgentHeaderStripProps) {
               <span className="font-mono text-text">{context === null ? s.workspace.noData : `${Math.round(context)}%`}</span>
             </div>
           </div>
-          <div className="flex flex-col gap-1 @max-[420px]:flex-row @max-[420px]:items-center" title={s.workspace.session}>
+          <div className="flex flex-col gap-1 @max-[420px]:flex-row @max-[420px]:items-center" title={sessionTitle}>
             <span className={caption}>{s.workspace.session}</span>
             <span className="font-mono text-text">{usage}</span>
           </div>

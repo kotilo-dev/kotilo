@@ -48,6 +48,7 @@ public sealed class CodexRolloutScannerTests : IDisposable
         stored.Sum(e => e.Output).Should().Be(500);
         result.Limits!.Agent.Should().Be(AgentIds.Codex);
         result.Limits.FiveHour!.UsedPercent.Should().Be(13.0);
+        result.ContextWindows.Should().Equal(new Dictionary<string, long> { ["gpt-test-codex"] = 272_000 });
     }
 
     [Fact]

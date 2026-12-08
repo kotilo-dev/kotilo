@@ -37,3 +37,12 @@
   up in my own runs. Before claiming a script "runs under the default policy", test in a child with that variable
   removed. Windows PowerShell 5.1 has its own policy (Undefined = Restricted here), separate from pwsh 7's
   RemoteSigned: Tauri's signCommand now calls `pwsh`, not `powershell`.
+- 2026-12-08 · When my own session runs inside the `tauri dev` Kotilo, an edit under `apps/desktop/src` that Vite
+  cannot hot-swap (i18n files, stores, module-level state) does a full page reload, and the app answers a reload with
+  "reload: killing all panes": every agent in it dies, mine included. Before editing desktop UI code, check where my
+  session runs (`kotilo.log` pane of my hook, or ask). If it is the dev app, ask the user to move the session to the
+  installed Kotilo or a plain terminal first, or batch UI edits and warn before each.
+- 2026-12-08 · Text with backslashes or `$` goes through the Edit tool, never a script. A node
+  `String.replace` (2026-12-08) read `$` patterns and broke `promptOptions.ts`. Python heredocs then hit
+  `\U`/`\d` escapes three times in one session: Rust raw strings, Windows paths in a TS test, and a Turkish
+  report. Shell scripts are fine for plain text without `\` or `$`; anything else uses Edit.

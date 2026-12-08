@@ -1,6 +1,10 @@
 import { agentIdentity } from "../../app/agentIdentity";
 import { agentDisplayName, agentRecordName } from "../../app/ui/agents";
+import type { Agent } from "../../lib/ipc";
+import type { SessionDto } from "../../lib/hubTypes";
 import { useAgentStore } from "../../stores/agentStore";
+import { useHubStore } from "../../stores/hubStore";
+import { matchSession } from "../workspace/paneSession";
 import { useDefinitionsStore } from "../../stores/definitionsStore";
 import { useTerminalStore, type TerminalTab } from "../../stores/terminalStore";
 
@@ -39,17 +43,28 @@ export function dedupeTabLabels(labels: readonly TabLabel[]): TabLabel[] {
   });
 }
 
+/**
+ * The agent a tab shows: the hub session bound to its pane names it, as in the pane header, so a
+ * pane whose record is the agent's own OSC 7501 status shows that agent, not "?" (D-089).
+ */
+export function tabAgentId(agent: Agent | undefined, session: SessionDto | null): string | null {
+  if (session && session.agent !== "program") return session.agent;
+  return agent ? (agent.adapterId ?? agent.kind) : null;
+}
+
 /** One label per tab of a strip, de-duplicated across the strip. */
 export function useTabLabels(tabs: readonly TerminalTab[]): TabLabel[] {
   const agents = useAgentStore((s) => s.agents);
+  const sessions = useHubStore((s) => s.sessions);
   const definitions = useDefinitionsStore((s) => s.definitions);
   const profiles = useTerminalStore((s) => s.profiles);
   const defaults = profiles.map((p) => p.name);
   return dedupeTabLabels(
     tabs.map((tab) => {
-      const a = tab.status === "running" && tab.paneId ? agents.find((x) => x.paneId === tab.paneId) : undefined;
-      const id = a ? (a.adapterId ?? a.kind) : null;
-      return tabLabelFor(tab, id, a?.adapterId === "program" ? agentRecordName(a, definitions) : id ? agentDisplayName(id, definitions) : "", defaults);
+      const paneId = tab.status === "running" ? tab.paneId : null;
+      const a = paneId ? agents.find((x) => x.paneId === paneId) : undefined;
+      const id = tabAgentId(a, a && paneId ? matchSession(sessions, paneId, a) : null);
+      return tabLabelFor(tab, id, a && id === "program" ? agentRecordName(a, definitions) : id ? agentDisplayName(id, definitions) : "", defaults);
     }),
   );
 }

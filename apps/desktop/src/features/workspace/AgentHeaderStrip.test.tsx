@@ -68,9 +68,24 @@ describe("AgentHeaderStrip", () => {
     expect(screen.queryByText("Weekly limit")).toBeNull();
   });
 
+  it("says why the dashes are there for an agent that writes no usage", () => {
+    const { container } = render(<AgentHeaderStrip {...props({ contextPercent: null, tokens: 0, costUsd: null, limit: null, noUsageSource: true })} />);
+    const hint = "This agent saves no token usage on disk, so Kotilo cannot show it";
+    expect(container.querySelectorAll(`[title="${hint}"]`)).toHaveLength(2);
+  });
+
   it("prefers cost over tokens when the hub has a price", () => {
     render(<AgentHeaderStrip {...props({ costUsd: 1.24 })} />);
     expect(screen.getByText("$1.24")).toBeInTheDocument();
+  });
+
+  it("shows tokens instead of a zero cost (free model), and $0.00 only without tokens", () => {
+    const { unmount } = render(<AgentHeaderStrip {...props({ costUsd: 0 })} />);
+    expect(screen.queryByText("$0.00")).toBeNull();
+    expect(screen.getByText(/88k/)).toBeInTheDocument();
+    unmount();
+    render(<AgentHeaderStrip {...props({ costUsd: 0, tokens: null })} />);
+    expect(screen.getByText("$0.00")).toBeInTheDocument();
   });
 
   it("uses no emoji", () => {

@@ -22,7 +22,7 @@ import { formatElapsed } from "../agents/agentLogic";
 import { pendingPermissionOf } from "../agents/pendingPermission";
 import { hasScreenPermissionRule, permissionKeysOf } from "../agents/permissionKeys";
 import { answerPermission, usePermissionAnswerStore, type PermissionAnswer } from "../../stores/permissionAnswerStore";
-import { parsePromptOptions, screenPermissionKeys, type PromptOption } from "../agents/promptOptions";
+import { parseDialogOptions, screenPermissionKeys, type PromptOption } from "../agents/promptOptions";
 import { focusTerminal, readBufferTail } from "../terminal/terminalRegistry";
 import { TerminalView } from "../terminal/TerminalView";
 import { Composer } from "../composer/Composer";
@@ -48,6 +48,12 @@ const BRANCH_POLL_MS = 15000;
 const DIALOG_RETRY_MS = 250;
 const DIALOG_WAIT_MS = 1500;
 const DIALOG_ROWS = 60;
+/**
+ * Agents whose "always" option exists only on some prompts: without it on screen the card has no
+ * "always" button (Claude Code: per request; Cursor: an allowlist entry only for shell commands
+ * not yet allowed).
+ */
+const STRICT_SCREEN_KEYS = new Set(["claude-code", "cursor"]);
 
 /**
  * The numbered options of the dialog at the bottom of the tab's screen while `requestKey` is
@@ -60,7 +66,7 @@ function useScreenOptions(tabId: string, requestKey: string | null): PromptOptio
     const started = Date.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const read = () => {
-      const options = parsePromptOptions(readBufferTail(tabId, DIALOG_ROWS));
+      const options = parseDialogOptions(readBufferTail(tabId, DIALOG_ROWS));
       if (options.length > 0) {
         setFound({ key: requestKey, options });
         return;
@@ -196,7 +202,8 @@ export function AgentPane({ workspaceId, tab, visible, split }: { workspaceId: s
   }, [lastAnswer]);
 
   const agentKey = adapterId ?? agent?.kind ?? "other";
-  const agentName = agent?.adapterId === "program" ? agentRecordName(agent, definitions) : adapterId ? agentDisplayName(adapterId, definitions) : agent ? s.agents.kindLabel[agent.kind] : "";
+  // A bound hook session names the agent even when the pane record is its own OSC 7501 status (D-089).
+  const agentName = agent && adapterId === "program" ? agentRecordName(agent, definitions) : adapterId ? agentDisplayName(adapterId, definitions) : agent ? s.agents.kindLabel[agent.kind] : "";
   const projectName = session?.projectName || workspaceName;
 
   const sinceMs = session ? Date.parse(session.stateSince) : (agent?.sinceMs ?? now);
@@ -256,6 +263,7 @@ export function AgentPane({ workspaceId, tab, visible, split }: { workspaceId: s
             </>
           }
           worktree={worktree}
+          noUsageSource={definition?.usage === "none"}
         />
       )}
       {paneId && <LeftoverStrip paneId={paneId} />}
@@ -268,7 +276,7 @@ export function AgentPane({ workspaceId, tab, visible, split }: { workspaceId: s
             projectName={projectName}
             waiting={formatElapsed(now, Date.parse(permission.since))}
             permission={permission}
-            keys={screenPermissionKeys(permissionKeysOf(definition), screenOptions, adapterId === "claude-code")}
+            keys={screenPermissionKeys(permissionKeysOf(definition), screenOptions, STRICT_SCREEN_KEYS.has(adapterId ?? ""))}
             autoFocus={visible && document.hasFocus()}
             onDecide={decide}
             onAnswerInTerminal={() => {

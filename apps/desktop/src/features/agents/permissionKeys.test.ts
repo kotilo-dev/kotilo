@@ -10,7 +10,7 @@ describe("permissionKeys (from adapter definitions)", () => {
   it("reads every built-in adapter's keys from its adapter.json", () => {
     expect(permissionKeysFor("claude-code")).toEqual({ allowOnce: "1", alwaysAllow: "2", deny: "Esc" });
     expect(permissionKeysFor("codex")).toEqual({ allowOnce: "y", alwaysAllow: "p", deny: "Esc" });
-    expect(permissionKeysFor("cursor")).toEqual({ allowOnce: "y", deny: "n" });
+    expect(permissionKeysFor("cursor")).toEqual({ allowOnce: "y", alwaysAllow: "Tab", deny: "Esc" });
     expect(permissionKeysFor("opencode")).toEqual({ allowOnce: "Enter", deny: "Esc" });
     for (const id of ["copilot", "gemini", "qwen"]) expect(permissionKeysFor(id)?.allowOnce).toBe("1");
   });

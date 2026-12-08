@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePromptOptions, screenPermissionKeys, shortAlwaysLabel } from "./promptOptions";
+import { parseDialogOptions, parseHintOptions, parsePromptOptions, screenPermissionKeys, shortAlwaysLabel } from "./promptOptions";
 
 // Invented screens in the shape Claude Code draws its permission dialog.
 const THREE_OPTIONS = [
@@ -108,6 +108,42 @@ describe("screenPermissionKeys", () => {
 
   it("passes null through", () => {
     expect(screenPermissionKeys(null, [], true)).toBeNull();
+  });
+});
+
+// Invented screen in the shape Cursor CLI 2026.12.04 draws a shell approval (labels from its prompt code).
+const CURSOR_SHELL = [
+  "  $ npm test",
+  "",
+  "  → Run (once) (y)",
+  "    Add Shell(npm) to allowlist? (tab)",
+  "    Run Everything (shift+tab)",
+  "    Skip & tell the agent what to do instead (esc or n)",
+];
+
+describe("parseHintOptions (Cursor)", () => {
+  it("reads labels and keys of an unnumbered dialog", () => {
+    expect(parseHintOptions(CURSOR_SHELL)).toEqual([
+      { number: "1", label: "Run (once)", key: "y" },
+      { number: "2", label: "Add Shell(npm) to allowlist?", key: "Tab" },
+      { number: "3", label: "Run Everything", key: "Shift+Tab" },
+      { number: "4", label: "Skip & tell the agent what to do instead", key: "Esc" },
+    ]);
+  });
+
+  it("ignores a single parenthesised line and prefers a numbered dialog", () => {
+    expect(parseHintOptions(["Done (y)", "other text"])).toEqual([]);
+    expect(parseDialogOptions(THREE_OPTIONS).every((o) => o.key === undefined)).toBe(true);
+    expect(parseDialogOptions(CURSOR_SHELL)).toHaveLength(4);
+  });
+
+  it("offers the allowlist option as the card's always button only when it is on screen", () => {
+    const cursor = { allowOnce: "y", alwaysAllow: "Tab", deny: "Esc" };
+    const keys = screenPermissionKeys(cursor, parseHintOptions(CURSOR_SHELL), true);
+    expect(keys).toEqual({ allowOnce: "y", deny: "Esc", alwaysAllow: "Tab", alwaysLabel: "Add Shell(npm) to allowlist?" });
+    const noAllowlist = CURSOR_SHELL.filter((r) => !r.includes("allowlist"));
+    expect(screenPermissionKeys(cursor, parseHintOptions(noAllowlist), true)?.alwaysAllow).toBeUndefined();
+    expect(screenPermissionKeys(cursor, [], true)?.alwaysAllow).toBeUndefined();
   });
 });
 

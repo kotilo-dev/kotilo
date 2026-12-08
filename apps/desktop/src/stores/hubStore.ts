@@ -33,6 +33,25 @@ export function observeHubNotifications(observer: (n: NotificationDto) => void):
   return () => notificationObservers.delete(observer);
 }
 
+/** Sessions as the hub sent them; `sessions` in the store is this after `sessionBinder`. */
+let rawSessions: SessionDto[] = [];
+let sessionBinder: ((sessions: SessionDto[]) => readonly SessionDto[]) | null = null;
+
+/**
+ * Fills in pane ids the hub could not know (Codex hooks run outside the pane, see
+ * `bindPanelessSessions`); set by the agent store, which owns the pane records.
+ */
+export function setHubSessionBinder(binder: ((sessions: SessionDto[]) => readonly SessionDto[]) | null): void {
+  sessionBinder = binder;
+  rebindHubSessions();
+}
+
+/** Re-applies the binder after the pane records changed. */
+export function rebindHubSessions(): void {
+  const bound = sessionBinder ? [...sessionBinder(rawSessions)] : rawSessions;
+  if (!sameJson(useHubStore.getState().sessions, bound)) useHubStore.setState({ sessions: bound });
+}
+
 /** Skips frames equal to what the store already holds (0.3.2: no re-render for a repeat). */
 function setIfChanged<K extends "sessions" | "usage" | "limits" | "health" | "taskCounts">(
   get: () => HubState,
@@ -54,7 +73,8 @@ export const useHubStore = create<HubState>((set, get) => ({
   apply: (message) => {
     switch (message.type) {
       case "sessions":
-        setIfChanged(get, set, "sessions", message.data);
+        rawSessions = message.data;
+        setIfChanged(get, set, "sessions", sessionBinder ? [...sessionBinder(rawSessions)] : rawSessions);
         break;
       case "usage":
         setIfChanged(get, set, "usage", message.data);

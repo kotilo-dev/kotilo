@@ -41,6 +41,8 @@ use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{AppHandle, Emitter, Manager, State};
 use uuid::Uuid;
 
+pub mod osc;
+
 #[cfg(windows)]
 use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE};
 #[cfg(windows)]
@@ -346,6 +348,14 @@ fn pwsh_set_location(cwd: &Path) -> String {
     format!("Set-Location -LiteralPath '{quoted}'")
 }
 
+/// D-090: after the profile, PowerShell's prompt is wrapped so that every prompt first writes
+/// the current directory as `OSC 9;9;"<dir>"` (the sequence Windows Terminal reads; Microsoft
+/// documents this prompt addition). The PTY reader turns it into the pane's cwd, which binds a
+/// paneless agent session to the tab it was started from after a `cd`. The user's own prompt
+/// (theme or profile) keeps rendering unchanged after the invisible sequence. No double quotes:
+/// the whole text travels inside one `-Command` argument.
+pub(crate) const PWSH_CWD_PROMPT: &str = r"$global:__kotiloPrompt = $function:prompt; function global:prompt { $p = if ($global:__kotiloPrompt) { & $global:__kotiloPrompt } else { 'PS> ' }; $l = $executionContext.SessionState.Path.CurrentLocation; if ($l.Provider.Name -eq 'FileSystem') { -join ([char]27, ']9;9;', [char]34, $l.ProviderPath, [char]34, [char]27, '\', $p) } else { $p } }";
+
 /// `'…'` for bash, zsh and fish: an inner `'` becomes `'\''`.
 fn single_quoted(text: &str) -> String {
     format!("'{}'", text.replace('\'', r"'\''"))
@@ -358,13 +368,13 @@ fn single_quoted(text: &str) -> String {
 pub fn wrap_agent_command(profile: &ShellProfile, cwd: &Path, agent_command: Option<&str>) -> Vec<String> {
     match (profile.id, agent_command) {
         (ShellKind::Pwsh | ShellKind::Powershell, _) => {
-            let set_location = pwsh_set_location(cwd);
+            let prelude = format!("{}; {PWSH_CWD_PROMPT}", pwsh_set_location(cwd));
             let mut args = profile.args.clone();
             args.push("-NoExit".to_string());
             args.push("-Command".to_string());
             args.push(match agent_command {
-                Some(agent) => format!("{set_location}; {agent}"),
-                None => set_location,
+                Some(agent) => format!("{prelude}; {agent}"),
+                None => prelude,
             });
             args
         }
@@ -1213,7 +1223,8 @@ pub fn pty_spawn(
         );
     }
 
-    spawn_reader_and_batcher(reader, on_data, activity, screen, app.clone(), pane_id.clone(), workspace_id.clone());
+    let pane = ReaderPane { pane_id: pane_id.clone(), workspace_id: workspace_id.clone(), cwd: cwd.to_string_lossy().into_owned() };
+    spawn_reader_and_batcher(reader, on_data, activity, screen, app.clone(), pane);
     spawn_wait_thread(app, pane_id.clone(), child);
 
     Ok(SpawnResult { pane_id, pid })
@@ -1251,21 +1262,43 @@ fn spawn_job_for(child: &(dyn Child + Send + Sync)) -> Option<JobHandle> {
 /// Reader thread does blocking reads off the cloned PTY reader and forwards raw chunks
 /// to the batcher thread, which coalesces them for `FLUSH_INTERVAL` (or until
 /// `FLUSH_THRESHOLD_BYTES`) before sending a single `InvokeResponseBody::Raw` message.
+/// The pane a reader thread serves; `cwd` is the directory the shell started in.
+struct ReaderPane {
+    pane_id: String,
+    workspace_id: String,
+    cwd: String,
+}
+
+/// `pane:cwd`: the pane shell's current directory (D-090), sent once at spawn with the start
+/// directory and again whenever the shell reports another one (OSC 9;9 or OSC 7).
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CwdPayload<'a> {
+    pane_id: &'a str,
+    cwd: &'a str,
+}
+
+fn emit_cwd(app: &AppHandle, pane_id: &str, cwd: &str) {
+    let _ = app.emit("pane:cwd", CwdPayload { pane_id, cwd });
+}
+
 fn spawn_reader_and_batcher(
     mut reader: Box<dyn Read + Send>,
     channel: Channel<InvokeResponseBody>,
     activity: Arc<PaneActivity>,
     screen: Arc<Mutex<PaneScreen>>,
     app: AppHandle,
-    pane_id: String,
-    workspace_id: String,
+    pane: ReaderPane,
 ) {
     let (tx, rx) = std::sync::mpsc::channel::<Vec<u8>>();
 
     std::thread::spawn(move || {
+        let ReaderPane { pane_id, workspace_id, cwd: mut last_cwd } = pane;
+        emit_cwd(&app, &pane_id, &last_cwd);
         let mut buf = [0u8; 8192];
-        // D-086: OSC 7501 program status; scanned only while `terminal.programStatus` is on.
-        let mut status_scanner = crate::agents::program_status::ProgramStatusScanner::new();
+        // D-086 program status (applied only while `terminal.programStatus` is on) and the
+        // D-090 shell directory.
+        let mut osc_scanner = osc::OscScanner::new();
         loop {
             match reader.read(&mut buf) {
                 Ok(0) => break,
@@ -1275,9 +1308,11 @@ fn spawn_reader_and_batcher(
                     record_output(&activity);
                     // M3: the screen-rule parser (a no-op unless enabled for this pane).
                     lock_screen(&screen).process(&buf[..n]);
-                    if program_status_enabled(&app) {
-                        for status in status_scanner.feed(&buf[..n]) {
-                            crate::agents::program_hub::submit(
+                    let events = osc_scanner.feed(&buf[..n]);
+                    let statuses_on = !events.is_empty() && program_status_enabled(&app);
+                    for event in events {
+                        match event {
+                            osc::OscEvent::Program(status) if statuses_on => crate::agents::program_hub::submit(
                                 &app,
                                 crate::agents::program_hub::Report {
                                     pane_id: pane_id.clone(),
@@ -1285,10 +1320,15 @@ fn spawn_reader_and_batcher(
                                     status,
                                     ts_ms: crate::agents::now_ms(),
                                 },
-                            );
+                            ),
+                            osc::OscEvent::Program(_) => {}
+                            osc::OscEvent::Cwd(cwd) => {
+                                if cwd != last_cwd {
+                                    emit_cwd(&app, &pane_id, &cwd);
+                                    last_cwd = cwd;
+                                }
+                            }
                         }
-                    } else {
-                        status_scanner.reset();
                     }
                     if tx.send(buf[..n].to_vec()).is_err() {
                         break;
@@ -2876,7 +2916,7 @@ mod tests {
                 "-NoLogo".to_string(),
                 "-NoExit".to_string(),
                 "-Command".to_string(),
-                r"Set-Location -LiteralPath 'C:\src\app'".to_string(),
+                format!(r"Set-Location -LiteralPath 'C:\src\app'; {PWSH_CWD_PROMPT}"),
             ]
         );
     }
@@ -2891,7 +2931,7 @@ mod tests {
                     "-NoLogo".to_string(),
                     "-NoExit".to_string(),
                     "-Command".to_string(),
-                    r"Set-Location -LiteralPath 'C:\src\app'; claude".to_string(),
+                    format!(r"Set-Location -LiteralPath 'C:\src\app'; {PWSH_CWD_PROMPT}; claude"),
                 ]
             );
         }
@@ -2946,7 +2986,10 @@ mod tests {
     fn wrap_agent_command_preserves_spaces_and_quotes_as_a_single_arg() {
         let p = profile(ShellKind::Pwsh, &["-NoLogo"]);
         let args = wrap_agent_command(&p, Path::new(CWD), Some(r#"claude --flag "some value""#));
-        assert_eq!(args.last().unwrap(), r#"Set-Location -LiteralPath 'C:\src\app'; claude --flag "some value""#);
+        assert_eq!(
+            args.last().unwrap(),
+            &format!(r#"Set-Location -LiteralPath 'C:\src\app'; {PWSH_CWD_PROMPT}; claude --flag "some value""#)
+        );
 
         let p = profile(ShellKind::GitBash, &["--login", "-i"]);
         let args = wrap_agent_command(&p, Path::new(CWD), Some("claude --flag 'some value'"));
@@ -3049,7 +3092,7 @@ mod tests {
                 "-NoLogo".to_string(),
                 "-NoExit".to_string(),
                 "-Command".to_string(),
-                format!("{}; claude", pwsh_set_location(dir.path())),
+                format!("{}; {PWSH_CWD_PROMPT}; claude", pwsh_set_location(dir.path())),
             ]
         );
 

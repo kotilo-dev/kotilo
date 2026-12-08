@@ -48,7 +48,7 @@ const builtIn: HubDefinition[] = [
     avatar: { letter: "U", bg: "#21252b", ink: "#d3dae3" },
     detect: { executables: ["cursor-agent.exe", "cursor-agent"] },
     launch: { command: "cursor-agent", args: [] },
-    permissionKeys: { allowOnce: "y", deny: "n" },
+    permissionKeys: { allowOnce: "y", alwaysAllow: "Tab", deny: "Esc" },
     hooks: { shell: "any", events: ["sessionStart", "stop"] },
     usage: "none",
     screenRules: [{ id: "permission", state: "waitingPermission", pattern: "\\(y\\)[\\s\\S]*\\((?:esc or )?n\\)|\\(y/n\\)", lines: 10 }],

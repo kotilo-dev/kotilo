@@ -10,6 +10,8 @@ import type { PermissionKeys } from "./permissionKeys";
 export interface PromptOption {
   number: string;
   label: string;
+  /** Hint-style dialogs (Cursor): the key the agent names after the label, in key notation (`Tab`, `y`). */
+  key?: string;
 }
 
 /** Box-drawing borders and the cursor marks Ink/TUI dialogs draw around and before options. */
@@ -75,6 +77,45 @@ export function parsePromptOptions(rows: readonly string[]): PromptOption[] {
   return best;
 }
 
+/**
+ * Cursor's dialog has no numbers: each option ends with the keys that pick it, e.g.
+ * "Run (once) (y)", "Add Shell(npm) to allowlist? (tab)", "Skip … (esc or n)" (CLI 2026.12.04).
+ */
+const HINT_OPTION = /^(?:[❯>›▶→▸*]\s*)?(\S.*?)\s+\(((?:esc|tab|shift\+tab|enter|[a-z])(?:\s+or\s+(?:esc|tab|shift\+tab|enter|[a-z]))*)\)$/i;
+const KEY_NAMES: Record<string, string> = { esc: "Esc", tab: "Tab", "shift+tab": "Shift+Tab", enter: "Enter" };
+
+/** "esc or n" → "Esc": the first key named, in the adapter key notation. */
+function hintKey(hint: string): string {
+  const first = (hint.split(/\s+or\s+/i)[0] ?? hint).toLowerCase();
+  return KEY_NAMES[first] ?? first;
+}
+
+/** The last run of at least two consecutive hint-style option rows in `rows`; empty when none. */
+export function parseHintOptions(rows: readonly string[]): PromptOption[] {
+  let best: PromptOption[] = [];
+  let current: PromptOption[] = [];
+  const close = () => {
+    if (current.length >= 2) best = current;
+    current = [];
+  };
+  for (const raw of rows) {
+    const m = HINT_OPTION.exec(cleanRow(raw).text);
+    if (!m) {
+      close();
+      continue;
+    }
+    current.push({ number: String(current.length + 1), label: m[1]!.trim(), key: hintKey(m[2]!) });
+  }
+  close();
+  return best;
+}
+
+/** The dialog on screen: numbered options (most agents), else hint-style options (Cursor). */
+export function parseDialogOptions(rows: readonly string[]): PromptOption[] {
+  const numbered = parsePromptOptions(rows);
+  return numbered.length > 0 ? numbered : parseHintOptions(rows);
+}
+
 const MAX_BUTTON_LABEL = 44;
 
 /** "Yes, and don't ask again for npm commands in C:\x (shift+tab)" → "Don't ask again for npm commands…". */
@@ -98,8 +139,10 @@ export function screenPermissionKeys(keys: PermissionKeys | null, options: reado
   const base: PermissionKeys = { allowOnce: keys.allowOnce, deny: keys.deny };
   if (!keys.alwaysAllow) return base;
   if (options.length === 0) return strict ? base : keys;
-  const always = options.find((o) => o.number !== "1" && YES.test(o.label));
+  // A hint-style dialog names each option's key: the "always" option is the one on that key.
+  const keyed = options.some((o) => o.key !== undefined);
+  const always = keyed ? options.find((o) => o.key === keys.alwaysAllow) : options.find((o) => o.number !== "1" && YES.test(o.label));
   if (!always) return base;
-  const alwaysAllow = isDigitKey(keys.alwaysAllow) ? always.number : keys.alwaysAllow;
+  const alwaysAllow = !keyed && isDigitKey(keys.alwaysAllow) ? always.number : keys.alwaysAllow;
   return { ...base, alwaysAllow, alwaysLabel: always.label };
 }

@@ -626,6 +626,7 @@ export const tr: Strings = {
     session: "Oturum",
     tokens: (count: string) => `${count} token`,
     noData: "—",
+    noUsageSource: "Bu ajan token kullanımını diske yazmıyor, Kotilo bu yüzden gösteremiyor",
     limit: {
       fiveHour: "5 saatlik limit",
       weekly: "Haftalık limit",

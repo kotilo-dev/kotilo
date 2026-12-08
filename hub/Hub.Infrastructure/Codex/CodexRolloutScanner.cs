@@ -128,7 +128,8 @@ public sealed class CodexRolloutScanner(
         var priced = entries.Select(e => e with { CostUsd = table.Cost(e), ProjectRoot = projectRoots?.Resolve(e.ProjectRoot) ?? e.ProjectRoot }).ToList();
         var written = usage.Upsert(priced);
         offsets.Set(path, new TranscriptOffset(start + consumed, info.LastWriteTimeUtc));
-        return new ScanResult(1, entries.Count, written, 0, 0) { Lines = lines, Limits = limits };
+        var windows = state is { Model: { } model, ContextWindow: { } window } ? new Dictionary<string, long> { [model] = window } : [];
+        return new ScanResult(1, entries.Count, written, 0, 0) { Lines = lines, Limits = limits, ContextWindows = windows };
     }
 
     /// <summary><c>rollout-2026-10-04T09-12-03-&lt;uuid&gt;.jsonl</c> → the uuid (a reverted thread adds <c>_&lt;rolloutId&gt;</c>).</summary>

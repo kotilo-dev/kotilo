@@ -25,13 +25,14 @@ public sealed class ModelContextTable
     public static ModelContextTable Parse(string json) => new(ParseEntries(json));
 
     /// <summary>
-    /// The shipped defaults with the user's entries on top: a user file copied from an older default must not hide
-    /// prefixes added later, while a prefix the user set keeps the user's value.
+    /// The shipped defaults, then windows the agents reported for their models (<paramref name="reported"/>), then the
+    /// user's entries on top: a user file copied from an older default must not hide prefixes added later, while a prefix
+    /// the user set keeps the user's value.
     /// </summary>
-    public static ModelContextTable Merge(string defaultsJson, string userJson)
+    public static ModelContextTable Merge(string defaultsJson, string userJson, IEnumerable<KeyValuePair<string, long>>? reported = null)
     {
         var merged = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (prefix, size) in ParseEntries(defaultsJson).Concat(ParseEntries(userJson)))
+        foreach (var (prefix, size) in ParseEntries(defaultsJson).Concat(reported ?? []).Concat(ParseEntries(userJson)))
         {
             merged[prefix] = size;
         }

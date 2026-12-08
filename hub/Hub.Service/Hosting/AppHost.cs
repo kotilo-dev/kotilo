@@ -61,6 +61,8 @@ public sealed class AppHost : IAsyncDisposable
         Health = new HealthMonitor(this);
         Ingest.Health = () => Health.Current;
         Models = new ModelContextProvider(paths.ModelsPath);
+        // Codex and Copilot name their model's context window in their session files; the context fill needs it.
+        Usage.Scanned += result => Models.Learn(result.ContextWindows);
         Pipeline.HookObserved += Insights.OnHook;
         Usage.IsIgnoredTranscript = Buddy.Filter.IsBuddyTranscript;
         Usage.Scanned += result => Pipeline.EnqueueTranscriptErrors(result.Errors);

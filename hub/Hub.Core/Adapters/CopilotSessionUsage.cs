@@ -7,9 +7,11 @@ namespace Hub.Core.Adapters;
 /// <summary>
 /// Token usage of one Copilot CLI session from <c>~/.copilot/session-state/&lt;id&gt;/events.jsonl</c> (1.0.91,
 /// <c>copilot-sdk/generated/session-events.d.ts</c>). Per-call usage (<c>assistant.usage</c>) is ephemeral and never written,
-/// so the only durable figures are the per-model totals of <c>session.shutdown</c> (a clean <c>/exit</c>). Read lines:
-/// <c>session.start</c> / <c>session.resume</c> / <c>session.context_changed</c> (session id, cwd) and <c>session.shutdown</c>;
-/// message content is never parsed.
+/// so the only durable figures are the per-model totals of <c>session.shutdown</c> (a clean <c>/exit</c>). Since 1.0.12x each
+/// call is also written as <c>session.usage_record</c> (tokens, model, <c>maxPromptTokens</c>): a file with such records is
+/// counted from them, live, and its shutdown totals are skipped so nothing counts twice. Read lines:
+/// <c>session.start</c> / <c>session.resume</c> / <c>session.context_changed</c> (session id, cwd), <c>session.usage_record</c>
+/// and <c>session.shutdown</c>; message content is never parsed.
 /// </summary>
 /// <remarks>
 /// Assumptions (UNVERIFIED until a real session is checked): <c>inputTokens</c> includes cache reads (OpenAI convention,
@@ -22,6 +24,9 @@ public static class CopilotSessionUsage
 {
     /// <summary>Lines worth parsing contain one of these.</summary>
     public static ReadOnlySpan<byte> ShutdownMarker => "\"session.shutdown\""u8;
+
+    /// <summary>Per-call usage (1.0.12x); its presence makes the scanner read the file.</summary>
+    public static ReadOnlySpan<byte> UsageRecordMarker => "\"session.usage_record\""u8;
 
     private static ReadOnlySpan<byte> StartMarker => "\"session.start\""u8;
 
@@ -38,6 +43,14 @@ public static class CopilotSessionUsage
 
         /// <summary>Totals of the previous shutdown, per model.</summary>
         public Dictionary<string, Totals> Previous { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>The file has per-call records: shutdown totals would count them again.</summary>
+        public bool HasUsageRecords { get; set; }
+
+        /// <summary>Model of the last usage record and its prompt limit (<c>maxPromptTokens</c>), the context fill's window.</summary>
+        public string? Model { get; set; }
+
+        public long? ContextWindow { get; set; }
     }
 
     public readonly record struct Totals(long Input, long Output, long CacheRead, long CacheWrite)
@@ -55,7 +68,7 @@ public static class CopilotSessionUsage
     public static IReadOnlyList<UsageEntry> ParseLine(ReadOnlySpan<byte> line, State state)
     {
         var shutdown = line.IndexOf(ShutdownMarker) >= 0;
-        if (!shutdown && line.IndexOf(StartMarker) < 0 && line.IndexOf(ResumeMarker) < 0 && line.IndexOf(ContextMarker) < 0)
+        if (!shutdown && line.IndexOf(UsageRecordMarker) < 0 && line.IndexOf(StartMarker) < 0 && line.IndexOf(ResumeMarker) < 0 && line.IndexOf(ContextMarker) < 0)
         {
             return [];
         }
@@ -83,8 +96,11 @@ public static class CopilotSessionUsage
                         ?? state.Cwd;
                     return [];
 
+                case "session.usage_record":
+                    return UsageRecord(root, data, state);
+
                 case "session.shutdown":
-                    return Shutdown(root, data, state);
+                    return state.HasUsageRecords ? [] : Shutdown(root, data, state);
 
                 default:
                     return [];
@@ -94,6 +110,57 @@ public static class CopilotSessionUsage
         {
             return [];
         }
+    }
+
+    /// <summary>One API call; <c>inputTokens</c> includes the cache reads (the shutdown's token details confirm it).</summary>
+    private static List<UsageEntry> UsageRecord(JsonElement root, JsonElement data, State state)
+    {
+        if (state.SessionId is not { } sessionId || JsonFields.GetObject(data, "usage") is not { } usage
+            || JsonFields.GetDate(root, "timestamp") is not { } at)
+        {
+            return [];
+        }
+
+        state.HasUsageRecords = true;
+        var model = JsonFields.GetString(usage, "model");
+        if (model is not null && JsonFields.GetLong(usage, "maxPromptTokens") is > 0 and var window)
+        {
+            state.Model = model;
+            state.ContextWindow = window;
+        }
+
+        var input = Math.Max(0, JsonFields.GetLong(usage, "inputTokens") ?? 0);
+        var output = Math.Max(0, JsonFields.GetLong(usage, "outputTokens") ?? 0);
+        var cacheRead = Math.Max(0, JsonFields.GetLong(usage, "cacheReadTokens") ?? 0);
+        var cacheWrite = Math.Max(0, JsonFields.GetLong(usage, "cacheWriteTokens") ?? 0);
+        if (input + output + cacheWrite == 0)
+        {
+            return [];
+        }
+
+        var accounting = JsonFields.GetObject(usage, "accounting");
+        var callId = (accounting is { } a ? JsonFields.GetString(a, "usageId") : null)
+            ?? JsonFields.GetString(root, "id")
+            ?? at.ToUnixTimeMilliseconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return
+        [
+            new UsageEntry(
+                $"{AgentIds.Copilot}:{sessionId}:call:{callId}",
+                at,
+                Input: Math.Max(0, input - cacheRead),
+                Output: output,
+                CacheCreate5m: cacheWrite,
+                CacheCreate1h: 0,
+                CacheRead: cacheRead)
+            {
+                Agent = AgentIds.Copilot,
+                SessionId = sessionId,
+                ProjectRoot = state.Cwd,
+                Model = model,
+                CostUsd = null,
+                CostReported = true,
+            },
+        ];
     }
 
     private static List<UsageEntry> Shutdown(JsonElement root, JsonElement data, State state)

@@ -640,6 +640,7 @@ export const en = {
     session: "Session",
     tokens: (count: string) => `${count} tokens`,
     noData: "—",
+    noUsageSource: "This agent saves no token usage on disk, so Kotilo cannot show it",
     limit: {
       fiveHour: "5-hour limit",
       weekly: "Weekly limit",

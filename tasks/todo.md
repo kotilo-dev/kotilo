@@ -1,5 +1,8 @@
 ## Görev dosyaları
 
+- 2026-12-08 · Sekmenin o anki klasörünü izleyip ajan oturumunu doğru sekmeye bağlamak · TAMAMLANDI (canlı doğrulandı) · [dosya](2026-12-08-sekme-klasoru.md)
+- 2026-12-08 · Diğer ajanların üst şeridi, limitleri ve Cursor izin kartı · TAMAMLANDI (Codex, Copilot, Cursor ve OpenCode canlı doğrulandı) · [dosya](2026-12-08-ajan-serit-ve-izin.md)
+- 2026-12-08 · Codex ve Copilot panellerinde bağlam ve oturum bilgisinin boş gelmesi · DEVAM EDİYOR (düzeltmeler commit edilmedi; tauri dev ile canlı test bekleniyor) · [dosya](2026-12-08-codex-baglam-oturum.md)
 - 2026-12-06 · Sürüm 0.12.0 → 0.12.1: testler ve yayın hazırlığı · TAMAMLANDI (0.12.1 yayımlandı) · [dosya](2026-12-06-surum-0-12-0.md)
 - 2026-12-06 · Programların durum bildirmesi (OSC 7501) ve yardımcı ajanlar (kotilo-cli) · TAMAMLANDI (manuel testler 0.12.1 ile geçti, Mac HC-8 kaldı) · [dosya](2026-12-06-durum-bildirimi-ve-yardimci-ajanlar.md)
 - 2026-12-04 · Kotilo Desktop'ın tanıtımı (pazarlama başlangıcı) · KISMEN TAMAMLANDI (kit, video YouTube ve sitede, winget PR #497226 açık; takvim onaylı, ilk paylaşım 7 Ara) · [dosya](2026-12-04-pazarlama.md)

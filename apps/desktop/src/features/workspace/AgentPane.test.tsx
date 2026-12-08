@@ -206,7 +206,7 @@ describe("AgentPane", () => {
     expect(screen.getByRole("button", { name: "Answer in terminal" })).toBeInTheDocument();
   });
 
-  it("shows the card with Cursor's y/n for a prompt found on its screen (hub still Working)", () => {
+  it("shows the card with Cursor's y/Esc for a prompt found on its screen (hub still Working)", () => {
     agentStore.store.setState({
       agents: [{ id: "p1", paneId: "p1", workspaceId: "ws1", kind: "cursor", adapterId: "cursor", state: "blocked", sinceMs: Date.now() - 5000, source: "hook", sessionId: null }],
     });
@@ -217,7 +217,7 @@ describe("AgentPane", () => {
     expect(screen.getByText("Read the prompt in the terminal before you answer.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Always allow in this project" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Deny/ }));
-    expect(ipc.paneSendKeys).toHaveBeenCalledWith("p1", "n");
+    expect(ipc.paneSendKeys).toHaveBeenCalledWith("p1", "Esc");
   });
 
   it.each(["AskUserQuestion", "ExitPlanMode"])("shows no card for Claude's %s question (older hub)", (tool) => {

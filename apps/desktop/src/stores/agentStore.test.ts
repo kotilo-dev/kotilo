@@ -11,6 +11,8 @@ const ipc = vi.hoisted(() => ({
   hooksUninstall: vi.fn(),
   onAgentsChanged: vi.fn(),
   onHubStatus: vi.fn(),
+  onPaneCwd: vi.fn(),
+  onPtyExit: vi.fn(),
   toAppError: (e: unknown) => {
     if (typeof e === "object" && e !== null && "code" in e && "message" in e) return e;
     return { code: "io", message: String(e) };
@@ -72,6 +74,8 @@ function agent(partial: Partial<Agent> & Pick<Agent, "id" | "paneId" | "state">)
 
 let agentsChangedHandler: ((agents: Agent[]) => void) | undefined;
 let hubStatusHandler: ((status: { connected: boolean }) => void) | undefined;
+let paneCwdHandler: ((payload: { paneId: string; cwd: string }) => void) | undefined;
+let ptyExitHandler: ((payload: { paneId: string; exitCode: number }) => void) | undefined;
 
 async function freshStore() {
   vi.resetModules();
@@ -83,6 +87,14 @@ async function freshStore() {
   });
   ipc.onHubStatus.mockImplementation((h: typeof hubStatusHandler) => {
     hubStatusHandler = h;
+    return Promise.resolve(() => {});
+  });
+  ipc.onPaneCwd.mockImplementation((h: typeof paneCwdHandler) => {
+    paneCwdHandler = h;
+    return Promise.resolve(() => {});
+  });
+  ipc.onPtyExit.mockImplementation((h: typeof ptyExitHandler) => {
+    ptyExitHandler = h;
     return Promise.resolve(() => {});
   });
   const mod = await import("./agentStore");
@@ -225,6 +237,23 @@ describe("init", () => {
     expect(useAgentStore.getState().ready).toBe(true);
     // The seed itself must never notify, even though it contains a blocked agent.
     expect(notifications.notifyAgent).not.toHaveBeenCalled();
+  });
+});
+
+describe("pane directories (D-090)", () => {
+  it("keeps each pane's latest shell directory and forgets it when the pane exits", async () => {
+    ipc.agentsList.mockResolvedValue([]);
+    ipc.hooksStatus.mockResolvedValue(null);
+    const { useAgentStore } = await freshStore();
+    await useAgentStore.getState().init();
+
+    paneCwdHandler?.({ paneId: "p1", cwd: "C:/dev/app" });
+    paneCwdHandler?.({ paneId: "p2", cwd: "C:/dev" });
+    paneCwdHandler?.({ paneId: "p1", cwd: "C:/dev/todo" });
+    expect(useAgentStore.getState().paneCwds).toEqual({ p1: "C:/dev/todo", p2: "C:/dev" });
+
+    ptyExitHandler?.({ paneId: "p1", exitCode: 0 });
+    expect(useAgentStore.getState().paneCwds).toEqual({ p2: "C:/dev" });
   });
 });
 

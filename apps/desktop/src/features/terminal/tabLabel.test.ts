@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { dedupeTabLabels, tabLabelFor } from "./tabLabel";
+import type { Agent } from "../../lib/ipc";
+import { makeSession } from "../workspace/sessionFixture";
+import { dedupeTabLabels, tabAgentId, tabLabelFor } from "./tabLabel";
+
+describe("tabAgentId", () => {
+  const record = (partial: Partial<Agent>): Agent => ({ id: "p1", paneId: "p1", workspaceId: "w", kind: "other", state: "idle", sinceMs: 0, source: "program", sessionId: null, ...partial });
+
+  it("names the agent of the bound session over the pane's own OSC 7501 status", () => {
+    const status = record({ adapterId: "program", label: "opencode" });
+    expect(tabAgentId(status, makeSession({ agent: "opencode", paneId: "p1" }))).toBe("opencode");
+    expect(tabAgentId(status, makeSession({ agent: "program", paneId: "p1" }))).toBe("program");
+    expect(tabAgentId(status, null)).toBe("program");
+  });
+
+  it("falls back to the pane record, and is null without one", () => {
+    expect(tabAgentId(record({ kind: "codex", adapterId: null, source: "heuristic" }), null)).toBe("codex");
+    expect(tabAgentId(undefined, null)).toBeNull();
+  });
+});
 
 const shells = ["PowerShell", "Command Prompt"];
 const tab = (title: string, titleEdited = false, agentCommand: string | null = null) => ({ title, titleEdited, agentCommand });

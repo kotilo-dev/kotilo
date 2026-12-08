@@ -746,6 +746,17 @@ export function onAgentsChanged(handler: (agents: Agent[]) => void): Promise<Unl
   return listen<Agent[]>("agents:changed", (e) => handler(e.payload));
 }
 
+export interface PaneCwdPayload {
+  paneId: string;
+  /** Absolute path as the shell wrote it (`C:\dir`, `C:/dir` or `/home/u/dir`). */
+  cwd: string;
+}
+
+/** D-090: a pane shell's current directory, sent at spawn and whenever the shell reports another one. */
+export function onPaneCwd(handler: (payload: PaneCwdPayload) => void): Promise<UnlistenFn> {
+  return listen<PaneCwdPayload>("pane:cwd", (e) => handler(e.payload));
+}
+
 // ---------------------------------------------------------------------------
 // M3 — adapter definitions (adapter.json v1, built-in + user)
 // ---------------------------------------------------------------------------

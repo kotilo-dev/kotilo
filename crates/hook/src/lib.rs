@@ -400,6 +400,28 @@ pub fn parse_payload(bytes: &[u8]) -> serde_json::Value {
     }
 }
 
+/// The desktop app's process id at the end of its endpoint (`…-<pid>` pipe, `…-<pid>.sock`).
+pub fn endpoint_pid(endpoint: &str) -> Option<u32> {
+    let stem = endpoint.strip_suffix(".sock").unwrap_or(endpoint);
+    stem.rsplit_once('-').and_then(|(_, pid)| pid.parse().ok())
+}
+
+/// D-089: the pane environment was inherited by a long-lived agent server, not by a process of
+/// that pane. Codex's app-server and OpenCode's service start once from the first pane that runs
+/// the agent and then serve every pane, so their hooks carry the first pane's id. Stale when the
+/// chain walk ended by itself (an orphaned server: its starter exited) without passing the
+/// desktop process the endpoint names. A walk cut at the depth limit, an empty chain and WSL
+/// (Linux pids, a Windows endpoint pid) keep the environment.
+pub fn pane_env_is_stale(env: &dyn Fn(&str) -> Option<String>, chain: &[ProcessRef]) -> bool {
+    if non_empty(env, "WSL_DISTRO_NAME").is_some() || chain.is_empty() || chain.len() >= MAX_CHAIN_DEPTH {
+        return false;
+    }
+    let Some(desktop) = non_empty(env, agenthub_proto::ENV_ENDPOINT).as_deref().and_then(endpoint_pid) else {
+        return false;
+    };
+    !chain.iter().any(|p| p.pid == desktop)
+}
+
 /// The desktop app's endpoint, found from the nearest Kotilo ancestor in the process chain.
 pub fn pipe_from_chain(chain: &[ProcessRef]) -> Option<String> {
     chain
@@ -746,10 +768,12 @@ pub fn run_with<R: Read>(
         return;
     }
 
-    let pane_id = non_empty(env, agenthub_proto::ENV_PANE_ID);
-    let workspace_id = non_empty(env, agenthub_proto::ENV_WORKSPACE_ID);
     let hook_pid = std::process::id();
     let process_chain = chain(hook_pid, MAX_CHAIN_DEPTH);
+    // An agent server's inherited pane env names the wrong pane: drop it, the UI binds the session.
+    let stale = pane_env_is_stale(env, &process_chain);
+    let pane_id = non_empty(env, agenthub_proto::ENV_PANE_ID).filter(|_| !stale);
+    let workspace_id = non_empty(env, agenthub_proto::ENV_WORKSPACE_ID).filter(|_| !stale);
     // Our pane env normally names the pipe; agents that drop the environment (Codex)
     // still run inside the pane's process tree, so the app is found from the chain and
     // resolves the pane itself from the chain pids.
@@ -873,7 +897,57 @@ mod tests {
         vec![
             ProcessRef { pid: 200, name: "bash.exe".into() },
             ProcessRef { pid: 100, name: "codex.exe".into() },
+            // The desktop process the test endpoints (`…-1`) name.
+            ProcessRef { pid: 1, name: "agenthub.exe".into() },
         ]
+    }
+
+    fn orphan_chain(_pid: u32, _depth: usize) -> Vec<ProcessRef> {
+        vec![ProcessRef { pid: 300, name: "codex.exe".into() }]
+    }
+
+    #[test]
+    fn endpoint_pid_reads_pipe_and_socket_names() {
+        assert_eq!(endpoint_pid(r"\\.\pipe\kotilo-1234"), Some(1234));
+        assert_eq!(endpoint_pid("/tmp/kotilo-77.sock"), Some(77));
+        assert_eq!(endpoint_pid("nothing"), None);
+        assert_eq!(endpoint_pid(r"\\.\pipe\kotilo-x"), None);
+    }
+
+    #[test]
+    fn pane_env_is_stale_only_for_a_finished_walk_without_the_desktop() {
+        let env = env_map(&[("AGENTHUB_ENDPOINT", r"\\.\pipe\kotilo-1"), ("AGENTHUB_PANE_ID", "pane-1")]);
+        assert!(!pane_env_is_stale(&env, &fake_chain(0, 8)));
+        assert!(pane_env_is_stale(&env, &orphan_chain(0, 8)));
+        // Unknown chain, a walk cut at the depth limit, WSL and no endpoint keep the env.
+        assert!(!pane_env_is_stale(&env, &[]));
+        let deep: Vec<ProcessRef> = (10..10 + MAX_CHAIN_DEPTH as u32).map(|pid| ProcessRef { pid, name: "x".into() }).collect();
+        assert!(!pane_env_is_stale(&env, &deep));
+        let wsl = env_map(&[("AGENTHUB_ENDPOINT", r"\\.\pipe\kotilo-1"), ("WSL_DISTRO_NAME", "Ubuntu")]);
+        assert!(!pane_env_is_stale(&wsl, &orphan_chain(0, 8)));
+        assert!(!pane_env_is_stale(&env_map(&[]), &orphan_chain(0, 8)));
+    }
+
+    #[test]
+    fn run_from_an_orphaned_agent_server_drops_the_inherited_pane() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().to_string_lossy().to_string();
+        let env = env_map(&[
+            (ENV_DATA_DIR, &data),
+            ("AGENTHUB_ENDPOINT", r"\\.\pipe\agenthub-1"),
+            ("AGENTHUB_PANE_ID", "pane-1"),
+            ("AGENTHUB_WORKSPACE_ID", "ws-1"),
+        ]);
+        let connected = RefCell::new(false);
+        let connect = |_: &str, _: &[u8], _: &dyn Fn(&str)| {
+            *connected.borrow_mut() = true;
+        };
+        let mut stdin = Cursor::new(br#"{"session_id":"s"}"#.to_vec());
+        run_with(&agent_args("codex", "Stop"), &env, &mut stdin, &connect, &orphan_chain, &no_emit);
+        assert!(!*connected.borrow(), "the first pane must not get another pane's session");
+        let text = std::fs::read_to_string(&spooled(dir.path())[0]).unwrap();
+        assert!(!text.contains("pane-1"));
+        assert!(!text.contains("ws-1"));
     }
 
     fn no_pipe(_: &str, _: &[u8], _: &dyn Fn(&str)) {}
@@ -1757,7 +1831,7 @@ mod tests {
         run_with(&json, &env_map(&[]), &mut PanicOnRead, &connect, &chain, &no_emit);
         assert!(!*connected.borrow());
 
-        let pane = env_map(&[("AGENTHUB_ENDPOINT", r"\\.\pipe\agenthub-1"), ("AGENTHUB_PANE_ID", "pane-1")]);
+        let pane = env_map(&[("AGENTHUB_ENDPOINT", r"\\.\pipe\agenthub-7"), ("AGENTHUB_PANE_ID", "pane-1")]);
         run_with(&json, &pane, &mut PanicOnRead, &connect, &chain, &no_emit);
         assert!(*connected.borrow(), "an explicit pane environment still reaches the desktop app");
     }

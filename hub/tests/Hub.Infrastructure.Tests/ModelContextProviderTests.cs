@@ -53,6 +53,25 @@ public sealed class ModelContextProviderTests : IDisposable
     }
 
     [Fact]
+    public void Reported_windows_fill_unknown_models_but_user_entries_win()
+    {
+        var path = _dir.File("models.json");
+        File.WriteAllText(path, """{ "models": { "gpt-pinned": 64000 } }""");
+        var provider = new ModelContextProvider(path);
+        provider.Load().Should().BeTrue();
+        provider.Current.WindowFor("gpt-test-codex").Should().BeNull();
+
+        provider.Learn(new Dictionary<string, long> { ["gpt-test-codex"] = 272_000, ["gpt-pinned"] = 400_000 }).Should().BeTrue();
+        provider.Learn(new Dictionary<string, long> { ["gpt-test-codex"] = 272_000 }).Should().BeFalse("nothing new");
+
+        provider.Current.WindowFor("gpt-test-codex").Should().Be(272_000);
+        provider.Current.WindowFor("gpt-pinned").Should().Be(64_000, "the user's value wins");
+        provider.Current.WindowFor("claude-opus-4-7").Should().Be(1_000_000, "defaults stay");
+        provider.Load().Should().BeTrue();
+        provider.Current.WindowFor("gpt-test-codex").Should().Be(272_000, "a reload keeps reported windows");
+    }
+
+    [Fact]
     public void First_run_writes_the_default_file()
     {
         var path = _dir.File("models.json");

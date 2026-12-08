@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Agent } from "../../lib/ipc";
-import { matchSession, paneVisualState, statusFamily } from "./paneSession";
+import { bindPanelessSessions, matchSession, paneVisualState, statusFamily } from "./paneSession";
 import { makeSession } from "./sessionFixture";
 
 function agent(partial: Partial<Agent>): Agent {
@@ -24,6 +24,103 @@ describe("matchSession", () => {
   it("ignores ended sessions and returns null without a link", () => {
     expect(matchSession([makeSession({ paneId: "p1", state: "Ended" })], "p1", undefined)).toBeNull();
     expect(matchSession([makeSession({ sessionId: "x" })], "p1", agent({ sessionId: null }))).toBeNull();
+  });
+});
+
+describe("bindPanelessSessions", () => {
+  const workspaces = [
+    { id: "w", path: "C:\\src\\app" },
+    { id: "w2", path: "/Users/u/other" },
+  ];
+  const codexPane = (paneId: string, workspaceId = "w") => agent({ id: paneId, paneId, workspaceId, kind: "codex", adapterId: "codex", source: "heuristic" });
+
+  it("gives the newest paneless live session to the only waiting pane of that agent in the workspace", () => {
+    const stale = makeSession({ sessionId: "old", agent: "codex", projectRoot: "C:/src/app", lastEventAt: "2026-10-04T09:00:00Z" });
+    const live = makeSession({ sessionId: "new", agent: "codex", projectRoot: "c:/src/app/sub", lastEventAt: "2026-10-04T10:00:00Z" });
+    const bound = bindPanelessSessions([stale, live], [codexPane("p1")], workspaces);
+    expect(bound.find((s) => s.sessionId === "new")?.paneId).toBe("p1");
+    expect(bound.find((s) => s.sessionId === "old")?.paneId).toBeNull();
+    expect(matchSession(bound, "p1", codexPane("p1"))?.sessionId).toBe("new");
+  });
+
+  it("binds nothing when two waiting panes of the agent share the workspace", () => {
+    const sessions = [makeSession({ sessionId: "a", agent: "codex" }), makeSession({ sessionId: "b", agent: "codex" })];
+    expect(bindPanelessSessions(sessions, [codexPane("p1"), codexPane("p2")], workspaces)).toBe(sessions);
+  });
+
+  it("binds a session outside the workspace only when it and the pane are the only candidates", () => {
+    const parent = makeSession({ sessionId: "up", agent: "codex", projectRoot: "C:/src" });
+    expect(bindPanelessSessions([parent], [codexPane("p1")], workspaces)[0]?.paneId).toBe("p1");
+    const other = makeSession({ sessionId: "up2", agent: "codex", projectRoot: "D:/elsewhere" });
+    expect(bindPanelessSessions([parent, other], [codexPane("p1")], workspaces)).toEqual([parent, other]);
+    expect(bindPanelessSessions([parent], [codexPane("p1"), codexPane("p2", "w2")], workspaces)).toEqual([parent]);
+  });
+
+  it("leaves sessions alone that are elsewhere, ended, of another agent or already claimed", () => {
+    const sessions = [
+      makeSession({ sessionId: "out", agent: "codex", projectRoot: "C:/src/application" }),
+      makeSession({ sessionId: "out2", agent: "codex", projectRoot: "D:/other" }),
+      makeSession({ sessionId: "end", agent: "codex", state: "Ended" }),
+      makeSession({ sessionId: "cl", agent: "claude-code" }),
+      makeSession({ sessionId: "mine", agent: "codex" }),
+    ];
+    const owner = agent({ id: "p3", paneId: "p3", workspaceId: "w2", kind: "codex", adapterId: "codex", sessionId: "mine" });
+    expect(bindPanelessSessions(sessions, [codexPane("p1"), owner], workspaces)).toBe(sessions);
+  });
+
+  it("binds a second run in the same tab although the pane record keeps the ended session's id", () => {
+    const sessions = [
+      makeSession({ sessionId: "first", agent: "codex", state: "Ended" }),
+      makeSession({ sessionId: "second", agent: "codex" }),
+    ];
+    const pane = agent({ id: "p1", paneId: "p1", workspaceId: "w", kind: "codex", adapterId: "codex", source: "hook", sessionId: "first" });
+    expect(bindPanelessSessions(sessions, [pane], workspaces).find((s) => s.sessionId === "second")?.paneId).toBe("p1");
+  });
+
+  it("binds the agent's session to a pane holding that agent's own OSC 7501 status, and prefers it there", () => {
+    const status = makeSession({ sessionId: "pane:p1", agent: "program", paneId: "p1", projectName: "?", lastEventAt: "2026-10-04T11:00:00Z" });
+    const real = makeSession({ sessionId: "cx", agent: "codex", lastEventAt: "2026-10-04T10:00:00Z" });
+    const pane = agent({ id: "p1", paneId: "p1", workspaceId: "w", kind: "other", adapterId: "program", label: "codex", source: "program", sessionId: "pane:p1" });
+    const bound = bindPanelessSessions([status, real], [pane], workspaces);
+    expect(bound.find((s) => s.sessionId === "cx")?.paneId).toBe("p1");
+    expect(matchSession(bound, "p1", pane)?.sessionId).toBe("cx");
+  });
+
+  it("never binds a session of another agent to a program status by its label", () => {
+    const sessions = [makeSession({ sessionId: "cl", agent: "claude-code" })];
+    const pane = agent({ id: "p1", paneId: "p1", workspaceId: "w", kind: "other", adapterId: "program", label: "my-script", source: "program", sessionId: "pane:p1" });
+    expect(bindPanelessSessions(sessions, [pane], workspaces)).toBe(sessions);
+  });
+
+  it("binds each session to the tab whose shell sits in its project after a cd (D-090)", () => {
+    const todo = makeSession({ sessionId: "t", agent: "opencode", projectRoot: "C:\\dev\\todo", lastEventAt: "2026-10-04T10:00:00Z" });
+    const dock = makeSession({ sessionId: "d", agent: "opencode", projectRoot: "C:\\dev\\dock", lastEventAt: "2026-10-04T10:01:00Z" });
+    const pane = (paneId: string) => agent({ id: paneId, paneId, workspaceId: "w", kind: "opencode", adapterId: "opencode", source: "heuristic" });
+    const panes = [pane("p1"), pane("p2")];
+    // Without the tabs' directories both sessions are outside the workspace and two tabs compete.
+    expect(bindPanelessSessions([todo, dock], panes, workspaces)).toEqual([todo, dock]);
+    const bound = bindPanelessSessions([todo, dock], panes, workspaces, { p1: "C:/dev/todo", p2: "c:\\DEV\\dock\\" });
+    expect(bound.map((s) => s.paneId)).toEqual(["p1", "p2"]);
+  });
+
+  it("matches a tab directory inside the project or holding it, and the closest directory wins", () => {
+    const s = makeSession({ sessionId: "x", agent: "codex", projectRoot: "C:/dev/app" });
+    expect(bindPanelessSessions([s], [codexPane("p1")], workspaces, { p1: "C:/dev/app/src" })[0]?.paneId).toBe("p1");
+    const panes = [codexPane("p1"), codexPane("p2")];
+    expect(bindPanelessSessions([s], panes, workspaces, { p1: "C:/dev", p2: "C:/dev/app" })[0]?.paneId).toBe("p2");
+    expect(bindPanelessSessions([s], panes, workspaces, { p1: "C:/dev/app", p2: "C:/dev/app" })).toEqual([s]);
+  });
+
+  it("does not bind by workspace when the tab's shell is known to be elsewhere", () => {
+    const inside = makeSession({ sessionId: "in", agent: "codex", projectRoot: "C:/src/app" });
+    const other = makeSession({ sessionId: "o", agent: "codex", projectRoot: "D:/other" });
+    const panes = [codexPane("p1"), codexPane("p2", "w2")];
+    expect(bindPanelessSessions([inside, other], panes, workspaces, { p1: "D:/x", p2: "D:/y" })).toEqual([inside, other]);
+  });
+
+  it("skips a pane that already has a session by pane id", () => {
+    const sessions = [makeSession({ sessionId: "x", agent: "codex", paneId: "p1" }), makeSession({ sessionId: "y", agent: "codex" })];
+    expect(bindPanelessSessions(sessions, [codexPane("p1")], workspaces)).toBe(sessions);
   });
 });
 

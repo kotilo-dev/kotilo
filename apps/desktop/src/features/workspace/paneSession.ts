@@ -13,13 +13,102 @@ import type { SessionDto } from "../../lib/hubTypes";
  */
 export function matchSession(sessions: readonly SessionDto[], paneId: string, agent: Agent | undefined): SessionDto | null {
   const live = sessions.filter((s) => s.state !== "Ended");
+  // A real agent session beats the OSC 7501 status the same agent writes on the pane (D-089).
   const byPane = live
     .filter((s) => s.paneId === paneId)
-    .sort((a, b) => Date.parse(b.lastEventAt) - Date.parse(a.lastEventAt))[0];
+    .sort((a, b) => Number(a.agent === PROGRAM) - Number(b.agent === PROGRAM) || Date.parse(b.lastEventAt) - Date.parse(a.lastEventAt))[0];
   if (byPane) return byPane;
   if (!agent?.sessionId) return null;
   const adapter = agent.adapterId ?? null;
   return live.find((s) => s.sessionId === agent.sessionId && (adapter === null || s.agent === adapter)) ?? null;
+}
+
+/** The hidden built-in agent of OSC 7501 program statuses (D-086). */
+const PROGRAM = "program";
+
+/**
+ * The agent a pane record runs, for binding a paneless hub session. Codex and OpenCode write
+ * OSC 7501 themselves, so their pane may hold a program record labelled with the agent's id
+ * (D-089). The label alone never makes the pane that agent: only a real hook session of that
+ * agent, bound here, does, so a program still cannot pose as an agent.
+ */
+function paneAgentOf(a: Agent): string | null {
+  if (a.adapterId !== PROGRAM) return a.adapterId ?? null;
+  return a.label ? a.label.trim().toLowerCase() : null;
+}
+
+/** Lower-case, forward slashes, no trailing slash: paths compared across platforms. */
+function normPath(path: string): string {
+  return path.split("\\").join("/").replace(/\/+$/, "").toLowerCase();
+}
+
+function isInside(path: string, root: string): boolean {
+  const p = normPath(path);
+  const r = normPath(root);
+  return r !== "" && (p === r || p.startsWith(`${r}/`));
+}
+
+/**
+ * Codex 0.174+ runs hooks in its background app-server, outside the pane's process tree, so
+ * neither the pane env nor the process chain (D-013) names the pane: the hub session arrives
+ * without a pane id. Such a live session is given to the pane that runs that agent without a
+ * session of its own, when that pane is the only such one whose directory holds the session's
+ * project; newest session first, so an older one (a run that never ended) does not take the
+ * pane. A pane's directory is its shell's current one when known (`paneCwds`, D-090: the
+ * project may be the directory or one above it), else its workspace folder. With two such
+ * panes nothing is bound: "no data" beats another pane's numbers. A session outside every
+ * candidate's directory is bound only when it and its pane are the only candidates of that
+ * agent anywhere. Pure; returns `sessions` itself when nothing changes.
+ */
+export function bindPanelessSessions(
+  sessions: readonly SessionDto[],
+  agents: readonly Agent[],
+  workspaces: readonly { id: string; path: string }[],
+  paneCwds: Readonly<Record<string, string>> = {},
+): readonly SessionDto[] {
+  const live = sessions.filter((s) => s.state !== "Ended" && s.agent !== PROGRAM);
+  const liveIds = new Set(live.map((s) => s.sessionId));
+  // A pane record keeps the id of its last session after that session ended (a second run in
+  // the same tab): only a live session claims a pane.
+  const ownLive = (a: Agent) => a.adapterId !== PROGRAM && a.sessionId !== null && liveIds.has(a.sessionId);
+  const claimed = new Set(agents.flatMap((a) => (ownLive(a) && a.sessionId ? [a.sessionId] : [])));
+  const panesWithSession = new Set(live.flatMap((s) => (s.paneId ? [s.paneId] : [])));
+  const unbound = live.filter((s) => !s.paneId && !claimed.has(s.sessionId));
+  if (unbound.length === 0) return sessions;
+
+  const bound = new Map<SessionDto, string>();
+  const taken = new Set<string>();
+  const waiting = agents.filter((a) => paneAgentOf(a) && !ownLive(a) && !panesWithSession.has(a.paneId));
+  // How closely pane `a`'s directory holds session `s`'s project: the directory's length, or -1.
+  const closeness = (a: Agent, s: SessionDto): number => {
+    const cwd = paneCwds[a.paneId];
+    if (cwd) return isInside(s.projectRoot, cwd) || isInside(cwd, s.projectRoot) ? normPath(cwd).length : -1;
+    const path = workspaces.find((w) => w.id === a.workspaceId)?.path;
+    return path !== undefined && isInside(s.projectRoot, path) ? normPath(path).length : -1;
+  };
+  const newestFirst = [...unbound].sort((x, y) => Date.parse(y.lastEventAt) - Date.parse(x.lastEventAt));
+  for (const s of newestFirst) {
+    // The closest directory wins (a tab in `dev\app` over one in `dev`); a tie binds nothing.
+    const ranked = waiting
+      .filter((a) => paneAgentOf(a) === s.agent && !taken.has(a.paneId))
+      .map((a) => ({ a, score: closeness(a, s) }))
+      .filter((c) => c.score >= 0)
+      .sort((x, y) => y.score - x.score);
+    const [best, next] = ranked;
+    if (!best || (next && next.score === best.score)) continue;
+    bound.set(s, best.a.paneId);
+    taken.add(best.a.paneId);
+  }
+  // The agent may run outside its tab's directory (`cd x; agent` on one line: no prompt reported
+  // the new directory). Without a project match, one waiting pane and one paneless session of
+  // that agent across all workspaces still belong together; any second candidate on either side
+  // binds nothing.
+  for (const agentId of new Set(waiting.map(paneAgentOf))) {
+    const panes = waiting.filter((a) => paneAgentOf(a) === agentId && !taken.has(a.paneId));
+    const free = unbound.filter((s) => s.agent === agentId && !bound.has(s));
+    if (panes.length === 1 && free.length === 1 && free[0] && panes[0]) bound.set(free[0], panes[0].paneId);
+  }
+  return bound.size === 0 ? sessions : sessions.map((s) => (bound.has(s) ? { ...s, paneId: bound.get(s) ?? null } : s));
 }
 
 /** What the pane frame, header pill and status dots show (DESIGN_SYSTEM §7.3/§7.4, §10). */

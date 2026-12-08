@@ -7,7 +7,7 @@
   "detect": { "executables": ["cursor-agent.exe", "cursor-agent"], "nodeScripts": ["/cursor-agent/"] },
   "launch": { "command": "cursor-agent", "args": [], "resumeArgs": ["--resume", "{sessionId}"] },
   "gracefulClose": [{ "keys": "Ctrl+D", "repeat": 2, "gapMs": 200, "waitMs": 3000 }],
-  "permissionKeys": { "allowOnce": "y", "deny": "n" },
+  "permissionKeys": { "allowOnce": "y", "alwaysAllow": "Tab", "deny": "Esc" },
   "hooks": {
     "shell": "any",
     "events": ["sessionStart", "sessionEnd", "postToolUse", "afterShellExecution", "afterFileEdit", "stop"]

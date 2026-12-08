@@ -81,22 +81,24 @@ public sealed class CopilotSessionScanner(string sessionStateDir, UsageSourceCon
         }
 
         var entries = new List<Core.Usage.UsageEntry>();
+        var windows = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
         var lines = 0;
         long consumed;
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024);
             stream.Seek(start, SeekOrigin.Begin);
-            var shutdown = false;
+            var usage = false;
             consumed = TranscriptScanner.ReadLines(stream, line =>
             {
                 lines++;
-                shutdown |= line.IndexOf(CopilotSessionUsage.ShutdownMarker) >= 0;
+                usage |= line.IndexOf(CopilotSessionUsage.ShutdownMarker) >= 0 || line.IndexOf(CopilotSessionUsage.UsageRecordMarker) >= 0;
             });
 
-            if (shutdown)
+            if (usage)
             {
-                // Replay the file up to the same point: the dedup keys make re-reading earlier shutdowns harmless.
+                // Replay the file up to the same point: session id and cwd come first, and the dedup keys make
+                // re-reading earlier records harmless.
                 stream.Seek(0, SeekOrigin.Begin);
                 var state = new CopilotSessionUsage.State { SessionId = Path.GetFileName(Path.GetDirectoryName(path)) };
                 var end = start + consumed;
@@ -114,6 +116,10 @@ public sealed class CopilotSessionScanner(string sessionStateDir, UsageSourceCon
                 {
                     entries.Clear();
                 }
+                else if (state is { Model: { } model, ContextWindow: { } window })
+                {
+                    windows[model] = window;
+                }
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -123,6 +129,6 @@ public sealed class CopilotSessionScanner(string sessionStateDir, UsageSourceCon
 
         var written = context.Store(entries, Agent);
         context.Offsets.Set(path, new TranscriptOffset(start + consumed, info.LastWriteTimeUtc));
-        return new ScanResult(1, entries.Count, written, 0, 0) { Lines = lines };
+        return new ScanResult(1, entries.Count, written, 0, 0) { Lines = lines, ContextWindows = windows };
     }
 }

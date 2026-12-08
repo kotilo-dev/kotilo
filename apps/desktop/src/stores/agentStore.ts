@@ -23,6 +23,8 @@ import {
   hooksUninstall,
   onAgentsChanged,
   onHubStatus,
+  onPaneCwd,
+  onPtyExit,
   toAppError,
   type Agent,
   type HooksStatus,
@@ -40,7 +42,8 @@ import {
   shouldShowHubNotification,
 } from "../features/agents/agentLogic";
 import { notifyAgent, notifyFromHub } from "../features/agents/notifications";
-import { setHubNotificationHandler, useHubStore } from "./hubStore";
+import { rebindHubSessions, setHubNotificationHandler, setHubSessionBinder, useHubStore } from "./hubStore";
+import { bindPanelessSessions } from "../features/workspace/paneSession";
 
 const FOCUS_DEBOUNCE_MS = 100;
 
@@ -48,6 +51,8 @@ interface AgentStore {
   ready: boolean;
   agents: Agent[];
   hooks: HooksStatus | null;
+  /** D-090: each pane shell's current directory, by pane id (binds paneless hub sessions). */
+  paneCwds: Readonly<Record<string, string>>;
 
   init: () => Promise<void>;
   ack: (paneId: string) => void;
@@ -230,6 +235,7 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
   ready: false,
   agents: [],
   hooks: null,
+  paneCwds: {},
 
   init: () => {
     if (get().ready) return Promise.resolve();
@@ -240,6 +246,25 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
       // aksi halde fetch sürerken gelen bir `agents:changed` tamamen kaybolurdu.
       installAgentsChangedListener(get, set);
       installHubNotificationOwner(() => get().agents);
+      // Codex sessions arrive without a pane id; the pane records here name the pane.
+      setHubSessionBinder((sessions) =>
+        bindPanelessSessions(sessions, get().agents, useWorkspaceStore.getState().workspaces, get().paneCwds),
+      );
+      // A tab's directory after a `cd` decides which tab a paneless session belongs to (D-090).
+      void onPaneCwd(({ paneId, cwd }) => set((s) => ({ paneCwds: { ...s.paneCwds, [paneId]: cwd } })));
+      void onPtyExit(({ paneId }) =>
+        set((s) => {
+          if (!(paneId in s.paneCwds)) return s;
+          const { [paneId]: _gone, ...rest } = s.paneCwds;
+          return { paneCwds: rest };
+        }),
+      );
+      useAgentStore.subscribe((s, prev) => {
+        if (s.agents !== prev.agents || s.paneCwds !== prev.paneCwds) rebindHubSessions();
+      });
+      useWorkspaceStore.subscribe((s, prev) => {
+        if (s.workspaces !== prev.workspaces) rebindHubSessions();
+      });
       // The hub may start after this first check (slow start, restart): without a re-check the
       // "background service is not running" banner stayed on although the hub was up.
       void onHubStatus(() => {

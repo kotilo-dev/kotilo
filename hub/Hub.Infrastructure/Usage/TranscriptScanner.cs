@@ -25,6 +25,9 @@ public sealed record ScanResult(int FilesRead, int Entries, int RowsWritten, int
     /// <summary>Newest plan limits read in this pass (Codex rollouts), if any.</summary>
     public PlanLimits? Limits { get; init; }
 
+    /// <summary>Context windows the agent itself reported, by model id (Codex rollouts, Copilot usage records); newest wins.</summary>
+    public IReadOnlyDictionary<string, long> ContextWindows { get; init; } = new Dictionary<string, long>();
+
     public ScanResult Add(ScanResult other) => new(
         FilesRead + other.FilesRead,
         Entries + other.Entries,
@@ -37,6 +40,9 @@ public sealed record ScanResult(int FilesRead, int Entries, int RowsWritten, int
         Errors = [.. Errors, .. other.Errors],
         ClaudeVersion = other.ClaudeVersion ?? ClaudeVersion,
         Limits = other.Limits is not null && (Limits is null || other.Limits.ReceivedAt >= Limits.ReceivedAt) ? other.Limits : Limits,
+        ContextWindows = other.ContextWindows.Count == 0 ? ContextWindows
+            : ContextWindows.Concat(other.ContextWindows).GroupBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.Last().Value, StringComparer.OrdinalIgnoreCase),
     };
 }
 
