@@ -946,6 +946,7 @@ export const en = {
       qwen: "Qwen",
       droid: "Droid",
       cursor: "Cursor",
+      antigravity: "Antigravity",
       custom: "Custom",
       other: "Other",
     } as Record<AgentKind, string>,

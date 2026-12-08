@@ -42,6 +42,18 @@ function normPath(path: string): string {
   return path.split("\\").join("/").replace(/\/+$/, "").toLowerCase();
 }
 
+/**
+ * The project a pane names before its agent's first hook (or with no hook session at all): the
+ * workspace while the shell's current directory (D-090) is inside the workspace folder or unknown,
+ * else that directory's last segment. agy, for one, creates its session only with the first prompt,
+ * so `cd ../other; agy` used to show the workspace's name until then.
+ */
+export function paneProjectName(cwd: string | undefined, workspace: { name: string; path: string } | undefined): string {
+  const fallback = workspace?.name ?? "";
+  if (!cwd || (workspace && isInside(cwd, workspace.path))) return fallback;
+  return cwd.split("\\").join("/").split("/").filter(Boolean).pop() ?? fallback;
+}
+
 function isInside(path: string, root: string): boolean {
   const p = normPath(path);
   const r = normPath(root);

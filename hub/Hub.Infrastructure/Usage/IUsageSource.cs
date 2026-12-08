@@ -35,6 +35,12 @@ public interface IUsageSource
 
     /// <summary>Reads everything new written since <paramref name="since"/> (backfill and the periodic sweep / poll).</summary>
     ScanResult ScanAll(DateTime since);
+
+    /// <summary>
+    /// True when the source reports each session's context itself (<see cref="ScanResult.SessionContexts"/>) because its
+    /// rows are not single calls: the context fill then never reads the newest row of its sessions (D-091).
+    /// </summary>
+    bool ReportsContext => false;
 }
 
 /// <summary>Append-only files (JSONL transcripts, rollouts): watched, and re-read from the stored offset when they change.</summary>
@@ -53,6 +59,12 @@ public interface IFileUsageSource : IUsageSource
     bool Owns(string path);
 
     ScanResult ScanFile(string path);
+}
+
+/// <summary>One <see cref="DbPollingUsageSource"/> read.</summary>
+public sealed record DbRead(IReadOnlyList<UsageEntry> Entries, long Cursor)
+{
+    public IReadOnlyDictionary<string, SessionContextReading> Contexts { get; init; } = new Dictionary<string, SessionContextReading>();
 }
 
 /// <summary>A store that can't be watched file by file (OpenCode's SQLite DB): polled every <see cref="PollInterval"/>.</summary>
@@ -99,14 +111,14 @@ public abstract class DbPollingUsageSource(string agent, string databasePath, Us
         }
 
         var floor = new DateTimeOffset(DateTime.SpecifyKind(since, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
-        var (entries, cursor) = ReadSince(Math.Max(stored?.Offset ?? 0, floor));
-        var written = context.Store(entries, agent);
-        context.Offsets.Set(key, new TranscriptOffset(cursor, lastWrite));
-        return new ScanResult(1, entries.Count, written, 0, 0);
+        var read = ReadSince(Math.Max(stored?.Offset ?? 0, floor));
+        var written = context.Store(read.Entries, agent);
+        context.Offsets.Set(key, new TranscriptOffset(read.Cursor, lastWrite));
+        return new ScanResult(1, read.Entries.Count, written, 0, 0) { SessionContexts = read.Contexts };
     }
 
-    /// <summary>Entries changed after <paramref name="cursor"/>, and the cursor to continue from next time.</summary>
-    protected abstract (IReadOnlyList<UsageEntry> Entries, long Cursor) ReadSince(long cursor);
+    /// <summary>Entries changed after <paramref name="cursor"/>, the cursor to continue from next time, and any context readings.</summary>
+    protected abstract DbRead ReadSince(long cursor);
 
     private static DateTime LastWrite(string path)
     {

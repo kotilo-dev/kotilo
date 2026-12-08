@@ -55,7 +55,7 @@ public sealed class AdapterApiTests(HubFixture hub) : IClassFixture<HubFixture>
         claude.GetProperty("definition").GetProperty("permissionKeys").GetProperty("allowOnce").GetString().Should().Be("1");
         claude.GetProperty("hooks").GetProperty("state").GetString().Should().Be("missing");
         claude.GetProperty("error").ValueKind.Should().Be(JsonValueKind.Null);
-        items.Select(i => i.GetProperty("id").GetString()).Should().StartWith(["claude-code", "codex"]);
+        items.Select(i => i.GetProperty("id").GetString()).Should().StartWith(["antigravity", "claude-code", "codex"], "built-in definitions load in folder order");
     }
 
     [Fact]

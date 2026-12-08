@@ -27,7 +27,7 @@ import { focusTerminal, readBufferTail } from "../terminal/terminalRegistry";
 import { TerminalView } from "../terminal/TerminalView";
 import { Composer } from "../composer/Composer";
 import { AgentHeaderStrip, type HeaderLimit } from "./AgentHeaderStrip";
-import { matchSession, paneVisualState, statusFamily, type PaneVisualState } from "./paneSession";
+import { matchSession, paneProjectName, paneVisualState, statusFamily, type PaneVisualState } from "./paneSession";
 import { LeftoverStrip } from "./LeftoverStrip";
 import { openAgentContext } from "../context/contextActions";
 import { useWorktreeMatch } from "../worktrees/WorktreeBadge";
@@ -171,7 +171,8 @@ export function AgentPane({ workspaceId, tab, visible, split }: { workspaceId: s
   const agent = useAgentStore((st) => (paneId ? st.agents.find((a) => a.paneId === paneId) : undefined));
   const sessions = useHubStore((st) => st.sessions);
   const limits = useHubStore((st) => st.limits);
-  const workspaceName = useWorkspaceStore((st) => st.workspaces.find((w) => w.id === workspaceId)?.name ?? "");
+  const workspace = useWorkspaceStore((st) => st.workspaces.find((w) => w.id === workspaceId));
+  const paneCwd = useAgentStore((st) => (paneId ? st.paneCwds?.[paneId] : undefined));
 
   const definitions = useDefinitionsStore((st) => st.definitions);
 
@@ -204,7 +205,7 @@ export function AgentPane({ workspaceId, tab, visible, split }: { workspaceId: s
   const agentKey = adapterId ?? agent?.kind ?? "other";
   // A bound hook session names the agent even when the pane record is its own OSC 7501 status (D-089).
   const agentName = agent && adapterId === "program" ? agentRecordName(agent, definitions) : adapterId ? agentDisplayName(adapterId, definitions) : agent ? s.agents.kindLabel[agent.kind] : "";
-  const projectName = session?.projectName || workspaceName;
+  const projectName = session?.projectName || paneProjectName(paneCwd, workspace);
 
   const sinceMs = session ? Date.parse(session.stateSince) : (agent?.sinceMs ?? now);
   const elapsed = state && state !== "idle" ? formatElapsed(now, sinceMs) : null;

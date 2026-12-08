@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Hub.Core.Adapters;
+using Hub.Core.Hooks;
 using Hub.Core.Insights;
 using Hub.Core.Notifications;
 using Hub.Core.Sessions;
@@ -63,7 +64,21 @@ public sealed class AppHost : IAsyncDisposable
         Models = new ModelContextProvider(paths.ModelsPath);
         // Codex and Copilot name their model's context window in their session files; the context fill needs it.
         Usage.Scanned += result => Models.Learn(result.ContextWindows);
+        Usage.Scanned += result =>
+        {
+            foreach (var (id, reading) in result.SessionContexts)
+            {
+                _sessionContexts.AddOrUpdate(id, reading, (_, known) => reading.At >= known.At ? reading : known);
+            }
+        };
         Pipeline.HookObserved += Insights.OnHook;
+        Pipeline.HookObserved += e =>
+        {
+            if (e.Kind is HookEventKind.Stop or HookEventKind.Done)
+            {
+                Usage.RequestPoll(e.Agent);
+            }
+        };
         Usage.IsIgnoredTranscript = Buddy.Filter.IsBuddyTranscript;
         Usage.Scanned += result => Pipeline.EnqueueTranscriptErrors(result.Errors);
         PlanLimits = new PlanLimitStores(paths.PlanLimitsPathFor, [AgentIds.ClaudeCode, AgentIds.Codex]);
@@ -130,6 +145,9 @@ public sealed class AppHost : IAsyncDisposable
 
     private static readonly TimeSpan TaskCountsInterval = TimeSpan.FromMinutes(1);
     private readonly Timer _taskCountsTimer;
+
+    /// <summary>Newest context reading per session from sources that report it (D-091); pruned to the tracked sessions.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SessionContextReading> _sessionContexts = new(StringComparer.Ordinal);
     private Api.TaskCountsDto? _lastTaskCounts;
 
     private void RefreshTaskCounts()
@@ -387,12 +405,25 @@ public sealed class AppHost : IAsyncDisposable
             Pipeline.Post((tracker, _) => tracker.ApplyUsage(totals));
         }
 
-        // Transcript-based context fill for sessions without a statusLine reading (spec §18.4).
+        // Transcript-based context fill for sessions without a statusLine reading (spec §18.4). A source whose rows are not
+        // single calls (OpenCode) reports its sessions' context itself; its newest row would say nothing (D-091).
         var table = Models.Current;
-        var samples = Usage.Repository.LastContext(ids)
-            .Select(kv => (kv.Key, Percent: ContextUsageResolver.FromTokens(kv.Value.Tokens, kv.Value.Model, table), kv.Value.At))
+        var reporting = Usage.Sources.Where(s => s.ReportsContext).Select(s => s.Agent).ToHashSet(StringComparer.Ordinal);
+        var tracked = ids.ToHashSet(StringComparer.Ordinal);
+        foreach (var stale in _sessionContexts.Keys.Where(id => !tracked.Contains(id)))
+        {
+            _sessionContexts.TryRemove(stale, out _);
+        }
+
+        var fromRows = Tracker.Snapshot.Where(s => !reporting.Contains(s.Agent)).Select(s => s.SessionId).ToList();
+        var readings = Usage.Repository.LastContext(fromRows)
+            .Select(kv => (Id: kv.Key, kv.Value.Tokens, kv.Value.Model, kv.Value.At))
+            .Concat(_sessionContexts.Select(kv => (Id: kv.Key, kv.Value.Tokens, kv.Value.Model, kv.Value.At)));
+        var samples = readings
+            .Select(r => (r.Id, Percent: ContextUsageResolver.FromTokens(r.Tokens, r.Model, table), r.At))
             .Where(x => x.Percent is not null)
-            .ToDictionary(x => x.Key, x => new ContextSample(x.Percent!.Value, x.At), StringComparer.Ordinal);
+            .GroupBy(x => x.Id, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => new ContextSample(g.Last().Percent!.Value, g.Last().At), StringComparer.Ordinal);
         if (samples.Count > 0)
         {
             Pipeline.Post((tracker, _) => tracker.ApplyTranscriptContext(samples));

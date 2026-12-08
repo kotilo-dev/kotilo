@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Hub.Core.Adapters;
 using Hub.Core.Ai;
 using Hub.Core.Usage;
@@ -245,6 +246,41 @@ public sealed class OpenCodeIntegrationTests : IDisposable
         Touch(db, 1);
 
         Source().ScanAll(T0.AddDays(-35).UtcDateTime).Entries.Should().Be(0);
+    }
+
+    [Fact]
+    public void Each_root_session_reports_its_last_assistant_message_as_context()
+    {
+        var db = CreateOpenCodeDb();
+        Exec(db, "CREATE TABLE session_message (id text PRIMARY KEY, session_id text NOT NULL, type text NOT NULL, seq integer NOT NULL, time_created integer NOT NULL, time_updated integer NOT NULL, data text NOT NULL)");
+        var t = T0.ToUnixTimeMilliseconds();
+        AddSession(db, "ses_a", "prj_1", "C:/src/delta", t);
+        AddSession(db, "ses_child", "prj_1", "C:/src/delta", t, parent: "ses_a");
+        AddUsage(db, "ses_a", 0, 10, 1, 0, 0, 0);
+        AddUsage(db, "ses_child", 0, 10, 1, 0, 0, 0);
+        void Message(string id, string session, string type, int seq, string data) =>
+            Exec(db, "INSERT INTO session_message VALUES (@id, @s, @type, @seq, @t, @t, @data)",
+                ("@id", id), ("@s", session), ("@type", type), ("@seq", seq), ("@t", t + seq), ("@data", data));
+        static string Reply(long input, long output, long reasoning, long cacheRead) => JsonSerializer.Serialize(new
+        {
+            model = new { id = "big-pickle", providerID = "opencode" },
+            content = "secret answer",
+            tokens = new { input, output, reasoning, cache = new { read = cacheRead, write = 0 } },
+        });
+        Message("m1", "ses_a", "assistant", 1, Reply(100, 10, 0, 0));
+        Message("m2", "ses_a", "user", 2, """{"content":"secret prompt"}""");
+        Message("m3", "ses_a", "assistant", 3, Reply(2486, 1121, 86, 19584));
+        Message("m4", "ses_a", "assistant", 4, Reply(0, 0, 0, 0));
+        Message("m5", "ses_child", "assistant", 5, Reply(9, 9, 0, 0));
+        Touch(db, 1);
+
+        var contexts = Source().ScanAll(DateTime.MinValue).SessionContexts;
+
+        contexts.Keys.Should().Equal("ses_a");
+        contexts["ses_a"].Tokens.Should().Be(23_277, "OpenCode counts every token type of its last message (its sidebar showed 23,277)");
+        contexts["ses_a"].Model.Should().Be("big-pickle");
+        contexts["ses_a"].At.Should().Be(DateTimeOffset.FromUnixTimeMilliseconds(t + 3), "a message still streaming (no tokens yet) is skipped");
+        ((IUsageSource)Source()).ReportsContext.Should().BeTrue();
     }
 
     [Fact]

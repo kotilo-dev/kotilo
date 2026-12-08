@@ -81,10 +81,11 @@ Kotilo does not replace or wrap the agents. It does not include them, does not t
 | Factory Droid | Hooks (`~/.factory/hooks.json`) | Yes, from its session files | No permission card keys yet; answer in the terminal |
 | OpenCode | Plugin (`~/.config/opencode/plugins/`) | Yes, from its database | Restart OpenCode after installing the plugin |
 | Cursor CLI | Hooks (`~/.cursor/hooks.json`) plus screen rules for permission prompts | No data | |
+| Antigravity CLI | Hooks (`~/.gemini/config/hooks.json`, a `kotilo` entry) | No data | No permission card yet; answer in the terminal |
 | Plain shells | Terminal activity | No | PowerShell, cmd, Git Bash, WSL, … |
 | Your own agent | Agent Integration Protocol and/or screen rules | Optional (protocol `usage` events) | See [docs/agent-protocol.md](docs/agent-protocol.md) |
 
-Gemini CLI, Qwen Code, Factory Droid and Cursor CLI support was built from their documentation and has not yet been checked against a live install. Agents change their hooks and file formats; if something stops working, please open an issue.
+Gemini CLI, Qwen Code, Factory Droid and Antigravity CLI support was built from their documentation and has not yet been checked against a live install. Agents change their hooks and file formats; if something stops working, please open an issue.
 
 Kotilo installs an agent's hooks or plugin only when you click **Install** for that agent. Every install makes a backup of the agent's config file first, keeps everything else in it, and **Uninstall** removes only Kotilo's own entries.
 
@@ -207,4 +208,4 @@ Copyright 2026 The Kotilo Authors. Licensed under the [Apache License, Version 2
 
 ## Trademarks
 
-Kotilo works with Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Qwen Code, Factory Droid, OpenCode and Cursor CLI. It is an independent open-source project, not affiliated with, sponsored by or endorsed by Anthropic, OpenAI, GitHub/Microsoft, Google, Alibaba, Factory, SST/OpenCode or Anysphere. Their product names are trademarks of their respective owners and are used only to describe compatibility. See [docs/legal/trademarks.md](docs/legal/trademarks.md).
+Kotilo works with Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Qwen Code, Factory Droid, OpenCode, Cursor CLI and Antigravity CLI. It is an independent open-source project, not affiliated with, sponsored by or endorsed by Anthropic, OpenAI, GitHub/Microsoft, Google, Alibaba, Factory, SST/OpenCode or Anysphere. Their product names are trademarks of their respective owners and are used only to describe compatibility. See [docs/legal/trademarks.md](docs/legal/trademarks.md).

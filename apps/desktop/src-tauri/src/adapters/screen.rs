@@ -388,4 +388,35 @@ mod tests {
         }
         assert!(!matched(&scrolled));
     }
+
+    /// Antigravity CLI has no hook for its question prompt (D-092); its footer, as captured
+    /// live from agy 1.5.26 on 2026-12-08, is what the rule keys on.
+    #[test]
+    fn antigravity_definition_detects_its_question_prompt() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../adapters");
+        let defs = crate::adapters::Definitions::load(Some(&dir), None);
+        let rules = &defs.get("antigravity").expect("antigravity definition").rules;
+        assert_eq!(rules.len(), 1);
+        assert_eq!(rules[0].state, ScreenState::WaitingPermission);
+
+        let screen_of = |text: &str| {
+            let mut screen = crate::pty::PaneScreen::new(24, 100);
+            screen.set_enabled(true);
+            screen.process(text.as_bytes());
+            screen.rows().unwrap()
+        };
+        let matched = |text: &str| first_match(rules, &screen_of(text), |_| true).is_some();
+
+        assert!(matched(
+            "Question 1/1: Run the unit tests?\r\n\r\n> 1. (Recommended) Yes\r\n  2. No\r\n  3. Write-in...\r\n\r\n  \
+             \u{2191}/\u{2193} Navigate \u{b7} \x1b[1menter\x1b[0m Select \u{b7} \x1b[1mesc\x1b[0m Skip\r\nesc to cancel\r\n"
+        ));
+        // Working output (its own "esc to cancel" line included) and a footer scrolled away don't count.
+        assert!(!matched("> fix the failing test\r\n\u{25cf} Ran 2 commands\r\nesc to cancel\r\n"));
+        let mut scrolled = String::from("\u{2191}/\u{2193} Navigate \u{b7} enter Select \u{b7} esc Skip\r\n");
+        for i in 0..6 {
+            scrolled.push_str(&format!("line {i}\r\n"));
+        }
+        assert!(!matched(&scrolled));
+    }
 }

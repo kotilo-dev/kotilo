@@ -1,4 +1,5 @@
 using Hub.Core.Adapters;
+using Hub.Infrastructure.Antigravity;
 using Hub.Infrastructure.Claude;
 using Hub.Infrastructure.Codex;
 using Hub.Infrastructure.Copilot;
@@ -44,6 +45,9 @@ public static class BuiltInAdapters
             UsageSources = [new DroidSessionScanner(paths.Agents.DroidSessionsDir, usage)],
         },
         new(new CursorAdapter(), new CursorHooksMerger(paths.Agents.CursorHooksPath, hookExePath)),
+
+        // No usage source: agy keeps conversations as undocumented protobuf in SQLite (D-092).
+        new(new AntigravityAdapter(), new AntigravityHooksInstaller(paths.Agents.AntigravityHooksPath, hookExePath)),
         new(new CopilotAdapter(), CopilotHooks.Installer(paths.Agents, hookExePath))
         {
             // The hub's own AI runs work in the buddy scratch folder (D-026).

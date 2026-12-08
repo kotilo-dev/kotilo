@@ -172,11 +172,11 @@ public sealed class UsageSourceTests : IDisposable
 
         public List<long> Cursors { get; } = [];
 
-        protected override (IReadOnlyList<UsageEntry> Entries, long Cursor) ReadSince(long cursor)
+        protected override DbRead ReadSince(long cursor)
         {
             Cursors.Add(cursor);
             var rows = Rows.Where(r => r.Updated > cursor).ToList();
-            return (rows.Select(r => r.Entry).ToList(), rows.Count == 0 ? cursor : rows.Max(r => r.Updated));
+            return new DbRead(rows.Select(r => r.Entry).ToList(), rows.Count == 0 ? cursor : rows.Max(r => r.Updated));
         }
     }
 }

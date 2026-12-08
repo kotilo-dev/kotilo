@@ -20,6 +20,7 @@ export type AgentIdentityKey =
   | "cursor"
   | "qwen"
   | "droid"
+  | "antigravity"
   | "other";
 
 export interface AgentIdentity {
@@ -41,6 +42,7 @@ const LETTERS: Record<AgentIdentityKey, string> = {
   cursor: "U",
   qwen: "Q",
   droid: "D",
+  antigravity: "A",
   other: "?",
 };
 
@@ -52,6 +54,7 @@ const ALIASES: Record<string, AgentIdentityKey> = {
   "cursor-cli": "cursor",
   "qwen-code": "qwen",
   "factory-droid": "droid",
+  "antigravity-cli": "antigravity",
 };
 
 /** Pane kinds whose adapter id differs from the kind. */

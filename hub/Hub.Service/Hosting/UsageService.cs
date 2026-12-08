@@ -51,6 +51,7 @@ public sealed class UsageService : IAsyncDisposable
     private readonly ConcurrentQueue<UsageEntry> _reported = new();
     private readonly ConcurrentDictionary<string, byte> _dirty = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _wake = new(0);
+    private readonly ConcurrentDictionary<string, byte> _pollNow = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _stop = new();
     private readonly List<FileSystemWatcher> _watchers = [];
     private FileSystemWatcher? _pricingWatcher;
@@ -155,6 +156,16 @@ public sealed class UsageService : IAsyncDisposable
 
     public void RequestRefresh() => _wake.Release();
 
+    /// <summary>
+    /// Polls <paramref name="agent"/>'s polling sources on the next pass instead of at their interval: its turn just ended,
+    /// so the usage it wrote is complete. OpenCode's 30 s poll otherwise left the strip on a mid-turn context (D-091).
+    /// </summary>
+    public void RequestPoll(string agent)
+    {
+        _pollNow[agent] = 0;
+        _wake.Release();
+    }
+
     public async ValueTask DisposeAsync()
     {
         _watchers.ForEach(w => w.Dispose());
@@ -239,9 +250,15 @@ public sealed class UsageService : IAsyncDisposable
                     }
                 }
 
+                var requested = _pollNow.Keys.ToHashSet(StringComparer.Ordinal);
+                foreach (var agent in requested)
+                {
+                    _pollNow.TryRemove(agent, out _);
+                }
+
                 foreach (var source in _sources.OfType<IPollingUsageSource>())
                 {
-                    if (now - _lastPoll.GetValueOrDefault(source) >= source.PollInterval)
+                    if (requested.Contains(source.Agent) || now - _lastPoll.GetValueOrDefault(source) >= source.PollInterval)
                     {
                         _lastPoll[source] = now;
                         changed |= Run(() => source.ScanAll(DateTime.UtcNow - Backfill)).RowsWritten > 0;

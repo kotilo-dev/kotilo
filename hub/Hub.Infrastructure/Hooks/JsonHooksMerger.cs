@@ -19,6 +19,12 @@ public enum HookEntryShape
 
     /// <summary>Copilot CLI: <c>&lt;event&gt;: [{type: "command", powershell, bash, timeoutSec}]</c> in a file with <c>version: 1</c>.</summary>
     CopilotCommands,
+
+    /// <summary>
+    /// Antigravity <c>hooks.json</c>: the events sit in one named hook (<see cref="JsonHooksOptions.HooksKey"/>); an event with a
+    /// matcher gets Claude-style groups, the others a flat list of <c>{type: "command", command, timeout}</c> handlers.
+    /// </summary>
+    NamedHook,
 }
 
 /// <summary>One event Kotilo registers.</summary>
@@ -206,6 +212,9 @@ public sealed class JsonHooksMerger : IHookInstaller
 
     private bool Grouped => _options.Shape is HookEntryShape.MatcherGroups or HookEntryShape.CodexGroups;
 
+    /// <summary>The entry is a matcher group (with a <c>hooks</c> list) rather than a handler; mixed per event in <see cref="HookEntryShape.NamedHook"/>.</summary>
+    private bool IsGroup(JsonObject entry) => Grouped || (_options.Shape == HookEntryShape.NamedHook && entry["hooks"] is JsonArray);
+
     private JsonObject Entry(HookEventSpec spec)
     {
         var command = CommandFor(spec.Event);
@@ -227,6 +236,9 @@ public sealed class JsonHooksMerger : IHookInstaller
 
             case HookEntryShape.FlatCommands:
                 return new JsonObject { ["command"] = command, ["timeout"] = timeout };
+
+            case HookEntryShape.NamedHook when spec.Matcher is null:
+                return new JsonObject { ["type"] = "command", ["command"] = command, ["timeout"] = timeout };
 
             case HookEntryShape.CopilotCommands:
                 return new JsonObject
@@ -309,7 +321,7 @@ public sealed class JsonHooksMerger : IHookInstaller
                 continue;
             }
 
-            if (!Grouped)
+            if (!IsGroup(entry))
             {
                 if (IsOwn(entry))
                 {
@@ -351,7 +363,7 @@ public sealed class JsonHooksMerger : IHookInstaller
 
             foreach (var entry in entries.OfType<JsonObject>().ToList())
             {
-                if (!Grouped)
+                if (!IsGroup(entry))
                 {
                     if (IsOwn(entry))
                     {

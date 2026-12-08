@@ -84,6 +84,7 @@ pub enum AgentKind {
     Qwen,
     Droid,
     Cursor,
+    Antigravity,
     Custom,
     Other,
 }
@@ -267,6 +268,7 @@ pub fn kind_for_agent(agent: &str) -> AgentKind {
         "qwen" => AgentKind::Qwen,
         "droid" => AgentKind::Droid,
         "cursor" => AgentKind::Cursor,
+        "antigravity" => AgentKind::Antigravity,
         _ => AgentKind::Other,
     }
 }
@@ -2477,6 +2479,7 @@ mod tests {
     #[test]
     fn kind_for_maps_new_agents_and_user_definitions() {
         assert_eq!(kind_for_agent("cursor"), AgentKind::Cursor);
+        assert_eq!(kind_for_agent("antigravity"), AgentKind::Antigravity);
         assert_eq!(kind_for_agent("droid"), AgentKind::Droid);
         assert_eq!(kind_for_agent("qwen"), AgentKind::Qwen);
         assert_eq!(kind_for_agent("copilot"), AgentKind::Copilot);

@@ -50,5 +50,6 @@ internal static class TestAdapters
     public static readonly Hub.Core.Adapters.AdapterRegistry BuiltIn = new([new Hub.Core.Adapters.ClaudeCodeAdapter(), new Hub.Core.Adapters.CodexAdapter(),
         new Hub.Core.Adapters.GeminiAdapter(), new Hub.Core.Adapters.QwenAdapter(),
         new Hub.Core.Adapters.DroidAdapter(), new Hub.Core.Adapters.CursorAdapter(),
-        new Hub.Core.Adapters.CopilotAdapter(), new Hub.Core.Adapters.OpenCodeAdapter()]);
+        new Hub.Core.Adapters.CopilotAdapter(), new Hub.Core.Adapters.OpenCodeAdapter(),
+        new Hub.Core.Adapters.AntigravityAdapter()]);
 }

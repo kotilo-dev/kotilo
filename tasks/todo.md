@@ -1,5 +1,6 @@
 ## Görev dosyaları
 
+- 2026-12-08 · OpenCode bağlam yüzdesi ve Antigravity CLI desteği · TAMAMLANDI (canlı doğrulandı) · [dosya](2026-12-08-opencode-baglam-ve-antigravity.md)
 - 2026-12-08 · Sekmenin o anki klasörünü izleyip ajan oturumunu doğru sekmeye bağlamak · TAMAMLANDI (canlı doğrulandı) · [dosya](2026-12-08-sekme-klasoru.md)
 - 2026-12-08 · Diğer ajanların üst şeridi, limitleri ve Cursor izin kartı · TAMAMLANDI (Codex, Copilot, Cursor ve OpenCode canlı doğrulandı) · [dosya](2026-12-08-ajan-serit-ve-izin.md)
 - 2026-12-08 · Codex ve Copilot panellerinde bağlam ve oturum bilgisinin boş gelmesi · DEVAM EDİYOR (düzeltmeler commit edilmedi; tauri dev ile canlı test bekleniyor) · [dosya](2026-12-08-codex-baglam-oturum.md)

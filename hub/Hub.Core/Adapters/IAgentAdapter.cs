@@ -14,6 +14,7 @@ public static class AgentIds
     public const string Cursor = "cursor";
     public const string Copilot = "copilot";
     public const string OpenCode = "opencode";
+    public const string Antigravity = "antigravity";
 }
 
 /// <summary>

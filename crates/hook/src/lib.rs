@@ -9,6 +9,8 @@
 //! Cursor, which treats empty stdout on a permission hook as invalid JSON and blocks the
 //! action: for `--agent cursor`, and for Claude hooks that Cursor runs from
 //! `~/.claude/settings.json`, we print a neutral JSON answer ([`cursor_answer`]).
+//! Antigravity parses every hook's stdout as JSON and logs empty stdout as a hook error, so
+//! `--agent antigravity` prints `{}` ([`ANTIGRAVITY_ANSWER`]).
 //!
 //! One invocation delivers to up to two places:
 //! - the hub: the envelope v1 (`schema/hook-envelope.v1.json`) is POSTed to
@@ -232,6 +234,9 @@ pub fn scrub_payload_for(agent: &str, mut payload: serde_json::Value) -> serde_j
     {
         obj.remove("error");
     }
+    if agent == ANTIGRAVITY_AGENT {
+        scrub_antigravity(obj);
+    }
     let fields = AGENT_CONTENT_FIELDS
         .iter()
         .find(|(id, _)| *id == agent)
@@ -242,6 +247,43 @@ pub fn scrub_payload_for(agent: &str, mut payload: serde_json::Value) -> serde_j
     }
     scrub_tool_fields(obj);
     payload
+}
+
+/// Antigravity (camelCase payloads): `lastUserInput` rides on every event and becomes
+/// `prompt_length`; `error` (a tool's or the loop's error text) becomes `has_error`; the tool
+/// call keeps its `id`, `name` and [`ANTIGRAVITY_ARGS_KEPT`] arguments, clipped.
+fn scrub_antigravity(obj: &mut serde_json::Map<String, serde_json::Value>) {
+    if let Some(len) = obj.get("lastUserInput").and_then(|v| v.as_str()).map(|s| s.chars().count()) {
+        obj.insert("prompt_length".to_string(), serde_json::Value::from(len));
+    }
+    obj.remove("lastUserInput");
+    if obj.remove("error").is_some_and(|e| e.as_str().is_some_and(|s| !s.is_empty())) {
+        obj.insert("has_error".to_string(), serde_json::Value::Bool(true));
+    }
+    let keep_call = match obj.get_mut("toolCall") {
+        None => return,
+        Some(serde_json::Value::Object(call)) => {
+            call.retain(|key, _| matches!(key.as_str(), "id" | "name" | "args"));
+            match call.get_mut("args") {
+                Some(serde_json::Value::Object(args)) => args.retain(|key, value| match value {
+                    serde_json::Value::String(text) if ANTIGRAVITY_ARGS_KEPT.contains(&key.as_str()) => {
+                        clip_chars(text, MAX_TOOL_ARG_CHARS);
+                        true
+                    }
+                    _ => false,
+                }),
+                Some(_) => {
+                    call.remove("args");
+                }
+                None => {}
+            }
+            true
+        }
+        Some(_) => false,
+    };
+    if !keep_call {
+        obj.remove("toolCall");
+    }
 }
 
 /// Every agent: drops tool output and keeps only metadata keys of the tool's arguments
@@ -366,6 +408,16 @@ fn remove_path(obj: &mut serde_json::Map<String, serde_json::Value>, path: &str)
         }
     }
 }
+
+/// Adapter id of Antigravity CLI (gets `{}` on stdout).
+pub const ANTIGRAVITY_AGENT: &str = "antigravity";
+/// Antigravity's neutral answer: an empty result object is valid for every event Kotilo
+/// registers (`SessionStart`, `PreInvocation`, `PostToolUse`, `Stop`) and changes nothing.
+pub const ANTIGRAVITY_ANSWER: &str = "{}";
+/// Antigravity tool arguments (`toolCall.args`, the agent's own PascalCase keys) that leave
+/// the hook: commands, folders, file paths and URLs. File bodies (`CodeContent`), the
+/// model's `explanation` and everything else are dropped.
+const ANTIGRAVITY_ARGS_KEPT: [&str; 5] = ["CommandLine", "Cwd", "TargetFile", "Path", "Url"];
 
 /// `^[a-z0-9][a-z0-9-]{0,63}$` — adapter ids as used in `--agent`.
 pub fn is_valid_agent_id(id: &str) -> bool {
@@ -755,6 +807,8 @@ pub fn run_with<R: Read>(
     // Cursor's answer goes out first, before any I/O that could hit the watchdog.
     if agent == CURSOR_AGENT {
         emit(cursor_answer(flag_event.as_deref()));
+    } else if agent == ANTIGRAVITY_AGENT {
+        emit(ANTIGRAVITY_ANSWER);
     }
     let is_claude = agent == agenthub_proto::DEFAULT_AGENT;
     // Cursor runs the Claude hooks from ~/.claude/settings.json too: those events are not
@@ -1613,6 +1667,38 @@ mod tests {
         assert_eq!(body["payload"]["conversation_id"], "c1");
         assert_eq!(body["payload"]["status"], "completed");
         assert!(body["payload"].get("user_email").is_none());
+    }
+
+    #[test]
+    fn antigravity_agent_prints_an_empty_object_and_still_delivers() {
+        let stdin = br#"{"conversationId":"c9","hookEventName":"Stop","cwd":"C:/work","terminationReason":"NO_TOOL_CALL","error":"","lastUserInput":"SECRET"}"#;
+        let (dir, out) = run_spooling(&agent_args("antigravity", "Stop"), &[], &mut Cursor::new(stdin.to_vec()));
+        assert_eq!(out, vec!["{}".to_string()]);
+        let body = spooled_body(dir.path());
+        assert_eq!(body["agent"], "antigravity");
+        assert_eq!(body["payload"]["conversationId"], "c9");
+        assert_eq!(body["payload"]["prompt_length"], 6);
+        assert!(body["payload"].get("has_error").is_none(), "an empty error is no error");
+        assert_no_secret(&body);
+    }
+
+    #[test]
+    fn antigravity_payloads_are_scrubbed() {
+        let run = scrub("antigravity", r#"{"conversationId":"c9","hookEventName":"PostToolUse","lastUserInput":"SECRET prompt","toolCall":{"id":"toolu_01","name":"run_command","args":{"CommandLine":"npm test","Cwd":"C:/work","Blocking":true,"explanation":"SECRET why"},"extra":"SECRET"},"stepIdx":5,"error":"SECRET exit status 1"}"#);
+        assert_no_secret(&run);
+        assert_eq!(run["prompt_length"], 13);
+        assert_eq!(run["has_error"], true);
+        assert_eq!(run["stepIdx"], 5);
+        assert_eq!(run["toolCall"], serde_json::json!({"id": "toolu_01", "name": "run_command", "args": {"CommandLine": "npm test", "Cwd": "C:/work"}}));
+
+        let write = scrub("antigravity", r#"{"conversationId":"c9","toolCall":{"id":"t2","name":"write_to_file","args":{"TargetFile":"C:/work/a.ts","CodeContent":"SECRET code"}}}"#);
+        assert_no_secret(&write);
+        assert_eq!(write["toolCall"]["args"], serde_json::json!({"TargetFile": "C:/work/a.ts"}));
+
+        let odd = scrub("antigravity", r#"{"conversationId":"c9","toolCall":"SECRET"}"#);
+        assert!(odd.get("toolCall").is_none());
+        let odd_args = scrub("antigravity", r#"{"conversationId":"c9","toolCall":{"name":"x","args":"SECRET"}}"#);
+        assert_eq!(odd_args["toolCall"], serde_json::json!({"name": "x"}));
     }
 
     #[test]

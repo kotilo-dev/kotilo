@@ -16,6 +16,7 @@ const NAMES: Record<string, string> = {
   cursor: "Cursor CLI",
   qwen: "Qwen Code",
   droid: "Factory Droid",
+  antigravity: "Antigravity CLI",
   program: "Program",
 };
 

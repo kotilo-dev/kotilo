@@ -23,7 +23,8 @@ import { formatElapsed, groupAgents, nestHelpers, type AgentGroup, type NestedAg
 import { navigateToAgent } from "./navigate";
 import { ContextMenu, type ContextMenuItem } from "../workspaces/ContextMenu";
 import { PaneStatusDot } from "../workspace/PaneStatus";
-import { visualStateForAgent } from "../workspace/paneSession";
+import { matchSession, paneProjectName, visualStateForAgent } from "../workspace/paneSession";
+import { useHubStore } from "../../stores/hubStore";
 
 function AgentsMenuButton() {
   const strings = useStrings();
@@ -89,13 +90,18 @@ function InstallBanner() {
 
 function AgentRow({ agent, now, depth = 0 }: { agent: Agent; now: number; depth?: number }) {
   const strings = useStrings();
-  const workspaceName = useWorkspaceStore((s) => s.workspaces.find((w) => w.id === agent.workspaceId)?.name ?? "");
+  const workspace = useWorkspaceStore((s) => s.workspaces.find((w) => w.id === agent.workspaceId));
+  const paneCwd = useAgentStore((s) => s.paneCwds?.[agent.paneId]);
   const byWorkspace = useTerminalStore((s) => s.byWorkspace);
   // Only a title the user chose adds information; the default one would repeat the row.
   const definitions = useDefinitionsStore((s) => s.definitions);
   const tab = findTabByPaneIdInMap(byWorkspace, agent.paneId)?.tab;
+  // As in the pane header: a bound hook session names the agent and its project, also when the
+  // pane record is the OSC 7501 status the agent writes itself (Codex, OpenCode; D-089).
+  const session = useHubStore((s) => matchSession(s.sessions, agent.paneId, agent));
+  const adapterId = session?.agent ?? agent.adapterId;
   // A program that reports with OSC 7501 has no avatar of its own: its label names the row.
-  const programName = agent.adapterId === "program" ? agentRecordName(agent, definitions) : null;
+  const programName = adapterId === "program" ? agentRecordName(agent, definitions) : null;
   // A helper started with `kotilo-cli` shows its helper name unless the user renamed the tab.
   const helperName = depth > 0 ? tab?.helperName : undefined;
   const tabTitle = tab ? (tab.titleEdited ? tab.title : null) : strings.agents.noTab;
@@ -132,9 +138,9 @@ function AgentRow({ agent, now, depth = 0 }: { agent: Agent; now: number; depth?
             &#x2514;
           </span>
         )}
-        <AgentAvatar agent={agent.adapterId ?? agent.kind} size={16} />
+        <AgentAvatar agent={adapterId ?? agent.kind} size={16} />
         {(programName || helperName) && <span className="min-w-0 max-w-[7rem] truncate text-text">{helperName ?? programName}</span>}
-        <span className="min-w-0 flex-1 truncate text-muted">{workspaceName}</span>
+        <span className="min-w-0 flex-1 truncate text-muted">{session?.projectName || paneProjectName(paneCwd, workspace)}</span>
         {tabTitle && <span className="min-w-0 max-w-[8rem] truncate text-muted">{tabTitle}</span>}
         <span className="shrink-0 tabular-nums text-muted">
           {formatElapsed(now, agent.sinceMs)}

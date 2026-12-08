@@ -18,7 +18,7 @@ describe("agent identity from adapter definitions", () => {
 
   it("keeps every built-in avatar token equal to its adapter.json (DESIGN_SYSTEM §2.4)", () => {
     const defs = builtinDefinitions();
-    expect(defs).toHaveLength(8);
+    expect(defs).toHaveLength(9);
     for (const def of defs) {
       const id = agentIdentity(def.id, defs);
       expect(id.key, def.id).not.toBe("other");

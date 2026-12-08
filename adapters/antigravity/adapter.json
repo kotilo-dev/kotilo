@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schema/adapter.v1.json",
+  "v": 1,
+  "id": "antigravity",
+  "displayName": "Antigravity CLI",
+  "avatar": { "letter": "A", "bg": "#1b2230", "ink": "#a8c7fa" },
+  "detect": { "executables": ["agy.exe", "agy"] },
+  "launch": { "command": "agy", "args": [], "resumeArgs": ["--conversation", "{sessionId}"] },
+  "hooks": {
+    "shell": "cmdUnquoted",
+    "events": ["SessionStart", "PreInvocation", "PostToolUse", "Stop"]
+  },
+  "usage": "none",
+  "screenRules": [
+    {
+      "id": "question",
+      "state": "waitingPermission",
+      "pattern": "Navigate[^\\n]{1,6}enter Select[^\\n]{1,6}esc Skip",
+      "lines": 4
+    }
+  ]
+}

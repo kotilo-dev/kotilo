@@ -919,6 +919,7 @@ export const tr: Strings = {
       qwen: "Qwen",
       droid: "Droid",
       cursor: "Cursor",
+      antigravity: "Antigravity",
       custom: "Özel",
       other: "Diğer",
     } as Record<AgentKind, string>,

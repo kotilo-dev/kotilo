@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Agent } from "../../lib/ipc";
-import { bindPanelessSessions, matchSession, paneVisualState, statusFamily } from "./paneSession";
+import { bindPanelessSessions, matchSession, paneProjectName, paneVisualState, statusFamily } from "./paneSession";
 import { makeSession } from "./sessionFixture";
 
 function agent(partial: Partial<Agent>): Agent {
@@ -121,6 +121,22 @@ describe("bindPanelessSessions", () => {
   it("skips a pane that already has a session by pane id", () => {
     const sessions = [makeSession({ sessionId: "x", agent: "codex", paneId: "p1" }), makeSession({ sessionId: "y", agent: "codex" })];
     expect(bindPanelessSessions(sessions, [codexPane("p1")], workspaces)).toBe(sessions);
+  });
+});
+
+describe("paneProjectName", () => {
+  const workspace = { name: "kotilo", path: "C:\\Users\\u\\dev\\kotilo" };
+
+  it("names the workspace while the shell is inside it or its directory is unknown", () => {
+    expect(paneProjectName(undefined, workspace)).toBe("kotilo");
+    expect(paneProjectName("C:\\Users\\u\\dev\\kotilo", workspace)).toBe("kotilo");
+    expect(paneProjectName("c:/users/u/dev/kotilo/apps/desktop", workspace)).toBe("kotilo");
+  });
+
+  it("names the shell's directory after a cd out of the workspace (agy before its first prompt)", () => {
+    expect(paneProjectName("C:\\Users\\u\\dev\\todo-dock-cmdpal\\", workspace)).toBe("todo-dock-cmdpal");
+    expect(paneProjectName("/home/u/src/app", undefined)).toBe("app");
+    expect(paneProjectName("C:\\Users\\u\\dev\\kotilo-site", workspace)).toBe("kotilo-site");
   });
 });
 

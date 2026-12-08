@@ -703,6 +703,7 @@ export type AgentKind =
   | "qwen"
   | "droid"
   | "cursor"
+  | "antigravity"
   | "custom"
   | "other";
 export type AgentState = "blocked" | "working" | "done" | "idle";

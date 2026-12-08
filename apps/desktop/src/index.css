@@ -89,6 +89,8 @@
   --agent-qwen-ink: #b39cf5;
   --agent-droid-bg: #2b2620;
   --agent-droid-ink: #f2b56b;
+  --agent-antigravity-bg: #1b2230;
+  --agent-antigravity-ink: #a8c7fa;
   --agent-other-bg: #1b1e24;
   --agent-other-ink: #c9ccd4;
 
@@ -167,6 +169,8 @@
   --agent-qwen-ink: #683beb;
   --agent-droid-bg: #fbe9d3;
   --agent-droid-ink: #93570d;
+  --agent-antigravity-bg: #e3ecfd;
+  --agent-antigravity-ink: #2a5bb8;
   --agent-other-bg: #eff0f2;
   --agent-other-ink: #61687a;
   --border: rgba(10, 12, 20, 0.08);

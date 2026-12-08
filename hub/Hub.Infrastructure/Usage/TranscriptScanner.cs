@@ -6,6 +6,12 @@ using Hub.Infrastructure.Projects;
 
 namespace Hub.Infrastructure.Usage;
 
+/// <summary>
+/// The context a session's last call filled, as the agent counts it (OpenCode: every token type of its last assistant
+/// message). For agents whose usage rows are not single calls, so the newest row cannot tell (D-091).
+/// </summary>
+public sealed record SessionContextReading(long Tokens, string? Model, DateTimeOffset At);
+
 /// <summary>Outcome of one scan pass. Line counts feed the parser health check (spec §18.6).</summary>
 /// <param name="MalformedUsageLines">Assistant lines (other than API errors) without a usable usage object.</param>
 public sealed record ScanResult(int FilesRead, int Entries, int RowsWritten, int InvalidLines, int MalformedUsageLines)
@@ -28,6 +34,9 @@ public sealed record ScanResult(int FilesRead, int Entries, int RowsWritten, int
     /// <summary>Context windows the agent itself reported, by model id (Codex rollouts, Copilot usage records); newest wins.</summary>
     public IReadOnlyDictionary<string, long> ContextWindows { get; init; } = new Dictionary<string, long>();
 
+    /// <summary>Context readings by session id, from sources that report them (<see cref="IUsageSource.ReportsContext"/>).</summary>
+    public IReadOnlyDictionary<string, SessionContextReading> SessionContexts { get; init; } = new Dictionary<string, SessionContextReading>();
+
     public ScanResult Add(ScanResult other) => new(
         FilesRead + other.FilesRead,
         Entries + other.Entries,
@@ -43,6 +52,9 @@ public sealed record ScanResult(int FilesRead, int Entries, int RowsWritten, int
         ContextWindows = other.ContextWindows.Count == 0 ? ContextWindows
             : ContextWindows.Concat(other.ContextWindows).GroupBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.Last().Value, StringComparer.OrdinalIgnoreCase),
+        SessionContexts = other.SessionContexts.Count == 0 ? SessionContexts
+            : SessionContexts.Concat(other.SessionContexts).GroupBy(kv => kv.Key, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.MaxBy(kv => kv.Value.At).Value, StringComparer.Ordinal),
     };
 }
 

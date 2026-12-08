@@ -44,6 +44,12 @@ public sealed class AgentHomes(string userHome, Func<string, string?> env)
 
     public string CursorHooksPath => Path.Combine(CursorHome, "hooks.json");
 
+    /// <summary>
+    /// Antigravity's user <c>hooks.json</c>: <c>~/.gemini/config/hooks.json</c>, shared by agy and the IDE (agy 1.5.26 changelog:
+    /// <c>/hooks</c> writes there; no override documented).
+    /// </summary>
+    public string AntigravityHooksPath => Path.Combine(userHome, ".gemini", "config", "hooks.json");
+
     /// <summary>OpenCode v2 config (plugins): <c>$XDG_CONFIG_HOME/opencode</c>, default <c>~/.config/opencode</c> on every OS.</summary>
     public string OpenCodeConfigDir => Path.Combine(Env("XDG_CONFIG_HOME") ?? Path.Combine(userHome, ".config"), "opencode");
 

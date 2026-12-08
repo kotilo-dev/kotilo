@@ -22,7 +22,7 @@ namespace Hub.Infrastructure.OpenCode;
 /// Assumed (UNVERIFIED with a real session): <c>tokens_input</c> excludes cache reads and <c>tokens_reasoning</c> is billed
 /// as output. Sessions titled <see cref="CliAgentSpecs.RunTitle"/> are the hub's own AI runs and are skipped.
 /// </remarks>
-public sealed class OpenCodeUsageSource : DbPollingUsageSource
+public sealed class OpenCodeUsageSource : DbPollingUsageSource, IUsageSource
 {
     private const string Query =
         """
@@ -49,7 +49,9 @@ public sealed class OpenCodeUsageSource : DbPollingUsageSource
     /// <paramref name="cursor"/> is the backfill floor (epoch ms): this source always returns 0 as its cursor, because
     /// usage growth doesn't advance any timestamp it could continue from.
     /// </summary>
-    protected override (IReadOnlyList<UsageEntry> Entries, long Cursor) ReadSince(long cursor)
+    bool IUsageSource.ReportsContext => true;
+
+    protected override DbRead ReadSince(long cursor)
     {
         List<Row> rows;
         try
@@ -59,7 +61,18 @@ public sealed class OpenCodeUsageSource : DbPollingUsageSource
         catch (SqliteException)
         {
             // Locked, schema changed or not an OpenCode v2 DB: try again on the next change.
-            return ([], 0);
+            return new DbRead([], 0);
+        }
+
+        Dictionary<string, SessionContextReading> contexts;
+        try
+        {
+            contexts = ReadContexts(rows.Where(r => r.ParentId is null && r.Title != CliAgentSpecs.RunTitle).Select(r => r.Id).ToList());
+        }
+        catch (SqliteException)
+        {
+            // No message table in this OpenCode version: usage still counts, the context stays unknown.
+            contexts = [];
         }
 
         var parents = rows.Where(r => r.ParentId is not null).ToDictionary(r => r.Id, r => r.ParentId!, StringComparer.Ordinal);
@@ -109,7 +122,57 @@ public sealed class OpenCodeUsageSource : DbPollingUsageSource
             Write(key, after);
         }
 
-        return (entries, 0);
+        return new DbRead(entries, 0) { Contexts = contexts };
+    }
+
+    /// <summary>
+    /// The usage rows above are growth between polls, not calls, so the context fill reads each session's last assistant
+    /// message with tokens instead (D-091): input, output, reasoning and cache tokens together, as OpenCode's own sidebar
+    /// counts them. <c>json_extract</c> keeps the message body inside SQLite: only numbers and the model id are selected
+    /// (AGENTS.md rule 5).
+    /// </summary>
+    private Dictionary<string, SessionContextReading> ReadContexts(List<string> sessionIds)
+    {
+        var result = new Dictionary<string, SessionContextReading>(StringComparer.Ordinal);
+        if (sessionIds.Count == 0)
+        {
+            return result;
+        }
+
+        var builder = new SqliteConnectionStringBuilder { DataSource = DatabasePath, Mode = SqliteOpenMode.ReadOnly, Pooling = false };
+        using var connection = new SqliteConnection(builder.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        var names = sessionIds.Select((_, i) => "@s" + i.ToString(CultureInfo.InvariantCulture)).ToList();
+        command.CommandText =
+            $"""
+            SELECT session_id, model, time_created, total
+            FROM (SELECT session_id, model, time_created, total,
+                         row_number() OVER (PARTITION BY session_id ORDER BY time_created DESC, seq DESC) AS n
+                  FROM (SELECT m.session_id, m.seq, m.time_created, json_extract(m.data, '$.model.id') AS model,
+                               coalesce(json_extract(m.data, '$.tokens.input'), 0) + coalesce(json_extract(m.data, '$.tokens.output'), 0)
+                               + coalesce(json_extract(m.data, '$.tokens.reasoning'), 0) + coalesce(json_extract(m.data, '$.tokens.cache.read'), 0)
+                               + coalesce(json_extract(m.data, '$.tokens.cache.write'), 0) AS total
+                        FROM session_message m
+                        WHERE m.type = 'assistant' AND m.session_id IN ({string.Join(", ", names)}))
+                  WHERE total > 0)
+            WHERE n = 1
+            """;
+        for (var i = 0; i < sessionIds.Count; i++)
+        {
+            command.Parameters.AddWithValue(names[i], sessionIds[i]);
+        }
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            result[reader.GetString(0)] = new SessionContextReading(
+                reader.GetInt64(3),
+                reader.IsDBNull(1) ? null : reader.GetString(1),
+                DateTimeOffset.FromUnixTimeMilliseconds(reader.IsDBNull(2) ? 0 : reader.GetInt64(2)));
+        }
+
+        return result;
     }
 
     private List<Row> ReadRows(long since)
