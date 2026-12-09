@@ -1,5 +1,6 @@
 ## Görev dosyaları
 
+- 2026-12-09 · Sürüm 0.13.0: testler ve yayın hazırlığı · DEVAM EDİYOR · [dosya](2026-12-09-surum-0-13-0.md)
 - 2026-12-08 · Kotilo terminalinde Ctrl+Enter ve Shift+Enter · BLOKE (kenara alındı) · [dosya](2026-12-08-ctrl-enter.md)
 - 2026-12-08 · OpenCode bağlam yüzdesi ve Antigravity CLI desteği · TAMAMLANDI (canlı doğrulandı) · [dosya](2026-12-08-opencode-baglam-ve-antigravity.md)
 - 2026-12-08 · Sekmenin o anki klasörünü izleyip ajan oturumunu doğru sekmeye bağlamak · TAMAMLANDI (canlı doğrulandı) · [dosya](2026-12-08-sekme-klasoru.md)
