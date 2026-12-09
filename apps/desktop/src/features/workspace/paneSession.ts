@@ -61,6 +61,14 @@ function isInside(path: string, root: string): boolean {
 }
 
 /**
+ * Agents whose hooks run outside the pane's process tree (Codex's app-server, OpenCode's service:
+ * D-089), so their sessions arrive without a pane id while running in a Kotilo tab. Any other
+ * agent's hook carries the pane env or finds the app from its process chain: a paneless session of
+ * it runs outside Kotilo (another terminal, an IDE) and is never bound to a tab.
+ */
+const PANELESS_HOOK_AGENTS: ReadonlySet<string> = new Set(["codex", "opencode"]);
+
+/**
  * Codex 0.174+ runs hooks in its background app-server, outside the pane's process tree, so
  * neither the pane env nor the process chain (D-013) names the pane: the hub session arrives
  * without a pane id. Such a live session is given to the pane that runs that agent without a
@@ -85,7 +93,7 @@ export function bindPanelessSessions(
   const ownLive = (a: Agent) => a.adapterId !== PROGRAM && a.sessionId !== null && liveIds.has(a.sessionId);
   const claimed = new Set(agents.flatMap((a) => (ownLive(a) && a.sessionId ? [a.sessionId] : [])));
   const panesWithSession = new Set(live.flatMap((s) => (s.paneId ? [s.paneId] : [])));
-  const unbound = live.filter((s) => !s.paneId && !claimed.has(s.sessionId));
+  const unbound = live.filter((s) => !s.paneId && !claimed.has(s.sessionId) && PANELESS_HOOK_AGENTS.has(s.agent));
   if (unbound.length === 0) return sessions;
 
   const bound = new Map<SessionDto, string>();

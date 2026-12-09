@@ -46,3 +46,10 @@
   `String.replace` (2026-12-08) read `$` patterns and broke `promptOptions.ts`. Python heredocs then hit
   `\U`/`\d` escapes three times in one session: Rust raw strings, Windows paths in a TS test, and a Turkish
   report. Shell scripts are fine for plain text without `\` or `$`; anything else uses Edit.
+- 2026-12-09 · After every push, wait for CI to finish and read its result before ending the session.
+  f9ff4d6 was pushed on 2026-12-08 with a red Windows job (an e2e test caught a real session-binding
+  bug), and nobody saw it until the release run the next day. Also: this session runs inside a Kotilo
+  terminal, so tests that pick an endpoint from the process chain can reach the live app; inject the
+  chain in such tests.
+- 2026-12-09 · Never edit an index file with a `sed` address range over blank lines: `0,/^\n/{/^$/d}`
+  deleted 188 lines of `tasks/todo.md`. Insert lines with Edit or a script that asserts a single match.

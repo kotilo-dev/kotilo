@@ -77,7 +77,14 @@ fn real_pipe_delivers_a_hook_from_agenthub_hook_to_the_tracker() {
         _ => None,
     };
     let mut stdin = Cursor::new(br#"{"session_id":"s-integration"}"#.to_vec());
-    agenthub_hook::run(&args, &env, &mut stdin, &agenthub_hook::real_connect);
+    // A live hook runs below the desktop app, so the endpoint's owner is in its process
+    // chain. This test process plays the app; with the real chain the D-089 stale-env check
+    // would drop the pane and, when the tests themselves run inside a Kotilo terminal, send
+    // the hook to that app's pipe instead, leaving this server waiting forever.
+    let chain = |_: u32, _: usize| {
+        vec![agenthub_hook::ProcessRef { pid: std::process::id(), name: "agenthub-test".to_string() }]
+    };
+    agenthub_hook::run_with(&args, &env, &mut stdin, &agenthub_hook::real_connect, &chain, &|_: &str| {});
 
     server_thread.join().expect("server thread must not panic");
 

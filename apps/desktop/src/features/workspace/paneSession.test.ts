@@ -43,6 +43,14 @@ describe("bindPanelessSessions", () => {
     expect(matchSession(bound, "p1", codexPane("p1"))?.sessionId).toBe("new");
   });
 
+  it("never binds a paneless session of an agent whose hooks name their pane (it runs outside Kotilo)", () => {
+    const claudePane = agent({ id: "p1", paneId: "p1", kind: "claude", adapterId: "claude-code", state: "working" });
+    const outside = makeSession({ sessionId: "ext", agent: "claude-code", projectRoot: "C:/src/app" });
+    const elsewhere = makeSession({ sessionId: "ext2", agent: "claude-code", projectRoot: "D:/docs-site" });
+    expect(bindPanelessSessions([outside], [claudePane], workspaces)).toEqual([outside]);
+    expect(bindPanelessSessions([elsewhere], [claudePane], workspaces)).toEqual([elsewhere]);
+  });
+
   it("binds nothing when two waiting panes of the agent share the workspace", () => {
     const sessions = [makeSession({ sessionId: "a", agent: "codex" }), makeSession({ sessionId: "b", agent: "codex" })];
     expect(bindPanelessSessions(sessions, [codexPane("p1"), codexPane("p2")], workspaces)).toBe(sessions);
