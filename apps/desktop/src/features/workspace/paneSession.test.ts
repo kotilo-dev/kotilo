@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Agent } from "../../lib/ipc";
-import { bindPanelessSessions, matchSession, paneProjectName, paneVisualState, statusFamily } from "./paneSession";
+import { bindPanelessSessions, boundPanes, matchSession, paneProjectName, paneVisualState, statusFamily } from "./paneSession";
 import { makeSession } from "./sessionFixture";
 
 function agent(partial: Partial<Agent>): Agent {
@@ -54,6 +54,33 @@ describe("bindPanelessSessions", () => {
   it("binds nothing when two waiting panes of the agent share the workspace", () => {
     const sessions = [makeSession({ sessionId: "a", agent: "codex" }), makeSession({ sessionId: "b", agent: "codex" })];
     expect(bindPanelessSessions(sessions, [codexPane("p1"), codexPane("p2")], workspaces)).toBe(sessions);
+  });
+
+  it("tells two Codex tabs in one folder apart by each tab's own status (D-093)", () => {
+    // Codex writes OSC 7501 on its own pane: a program record labelled with its id.
+    const tab = (paneId: string, state: Agent["state"]) => agent({ id: paneId, paneId, kind: "other", adapterId: "program", label: "codex", state, source: "program" });
+    const asking = makeSession({ sessionId: "b", agent: "codex", state: "WaitingPermission", lastEventAt: "2026-10-04T10:00:00Z" });
+    const working = makeSession({ sessionId: "a", agent: "codex", state: "Working", lastEventAt: "2026-10-04T09:00:00Z" });
+    const bound = bindPanelessSessions([working, asking], [tab("p1", "working"), tab("p2", "blocked")], workspaces);
+    expect(bound.find((s) => s.sessionId === "b")?.paneId).toBe("p2");
+    expect(bound.find((s) => s.sessionId === "a")?.paneId).toBe("p1");
+
+    // Both quiet again: nothing tells them apart, the earlier binding stays.
+    const idleA = { ...working, state: "Idle" as const };
+    const idleB = { ...asking, state: "Idle" as const };
+    const quiet = [tab("p1", "idle"), tab("p2", "idle")];
+    expect(bindPanelessSessions([idleA, idleB], quiet, workspaces)).toEqual([idleA, idleB]);
+    const kept = bindPanelessSessions([idleA, idleB], quiet, workspaces, {}, boundPanes([working, asking], bound));
+    expect(kept.map((s) => s.paneId)).toEqual(["p1", "p2"]);
+  });
+
+  it("binds nothing on a tie when no single tab's status matches", () => {
+    const tab = (paneId: string, state: Agent["state"]) => agent({ id: paneId, paneId, kind: "other", adapterId: "program", label: "codex", state, source: "program" });
+    const asking = makeSession({ sessionId: "b", agent: "codex", state: "WaitingPermission" });
+    const sessions = [asking];
+    expect(bindPanelessSessions(sessions, [tab("p1", "blocked"), tab("p2", "blocked")], workspaces)).toBe(sessions);
+    // A kept binding whose pane no longer waits for Codex is dropped.
+    expect(bindPanelessSessions(sessions, [tab("p1", "idle")], workspaces, {}, new Map([["b", "p9"]]))[0]?.paneId).toBe("p1");
   });
 
   it("binds a session outside the workspace only when it and the pane are the only candidates", () => {

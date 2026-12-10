@@ -78,13 +78,19 @@ const PANELESS_HOOK_AGENTS: ReadonlySet<string> = new Set(["codex", "opencode"])
  * project may be the directory or one above it), else its workspace folder. With two such
  * panes nothing is bound: "no data" beats another pane's numbers. A session outside every
  * candidate's directory is bound only when it and its pane are the only candidates of that
- * agent anywhere. Pure; returns `sessions` itself when nothing changes.
+ * agent anywhere. Two panes equally close (two Codex tabs in one folder) are told apart by the
+ * agent's own OSC 7501 status on each pane: the session waiting for permission belongs to the
+ * pane that shows a blocked status, a working session to the only working pane (D-093).
+ * `previous` (session id → pane id) keeps a binding made earlier while its pane still waits for
+ * that agent, so a quiet moment with both panes idle does not unbind it. Pure; returns
+ * `sessions` itself when nothing changes.
  */
 export function bindPanelessSessions(
   sessions: readonly SessionDto[],
   agents: readonly Agent[],
   workspaces: readonly { id: string; path: string }[],
   paneCwds: Readonly<Record<string, string>> = {},
+  previous: ReadonlyMap<string, string> = new Map(),
 ): readonly SessionDto[] {
   const live = sessions.filter((s) => s.state !== "Ended" && s.agent !== PROGRAM);
   const liveIds = new Set(live.map((s) => s.sessionId));
@@ -108,16 +114,27 @@ export function bindPanelessSessions(
   };
   const newestFirst = [...unbound].sort((x, y) => Date.parse(y.lastEventAt) - Date.parse(x.lastEventAt));
   for (const s of newestFirst) {
-    // The closest directory wins (a tab in `dev\app` over one in `dev`); a tie binds nothing.
+    const kept = previous.get(s.sessionId);
+    const pane = kept === undefined ? undefined : waiting.find((a) => a.paneId === kept && paneAgentOf(a) === s.agent);
+    if (pane && !taken.has(pane.paneId)) {
+      bound.set(s, pane.paneId);
+      taken.add(pane.paneId);
+    }
+  }
+  for (const s of newestFirst) {
+    if (bound.has(s)) continue;
+    // The closest directory wins (a tab in `dev\app` over one in `dev`); a tie goes to the only
+    // tied pane whose own status matches the session, else binds nothing.
     const ranked = waiting
       .filter((a) => paneAgentOf(a) === s.agent && !taken.has(a.paneId))
       .map((a) => ({ a, score: closeness(a, s) }))
       .filter((c) => c.score >= 0)
       .sort((x, y) => y.score - x.score);
-    const [best, next] = ranked;
-    if (!best || (next && next.score === best.score)) continue;
-    bound.set(s, best.a.paneId);
-    taken.add(best.a.paneId);
+    const top = ranked.filter((c) => c.score === ranked[0]?.score).map((c) => c.a);
+    const pick = top.length === 1 ? top[0] : onlyMatchingState(top, s);
+    if (!pick) continue;
+    bound.set(s, pick.paneId);
+    taken.add(pick.paneId);
   }
   // The agent may run outside its tab's directory (`cd x; agent` on one line: no prompt reported
   // the new directory). Without a project match, one waiting pane and one paneless session of
@@ -129,6 +146,37 @@ export function bindPanelessSessions(
     if (panes.length === 1 && free.length === 1 && free[0] && panes[0]) bound.set(free[0], panes[0].paneId);
   }
   return bound.size === 0 ? sessions : sessions.map((s) => (bound.has(s) ? { ...s, paneId: bound.get(s) ?? null } : s));
+}
+
+/** The pane record state the agent's own OSC 7501 status shows for a session state; null when ambiguous. */
+function recordStateOf(state: SessionDto["state"]): Agent["state"] | null {
+  switch (state) {
+    case "WaitingPermission":
+    case "WaitingInput":
+      return "blocked";
+    case "Working":
+      return "working";
+    default:
+      return null;
+  }
+}
+
+/** The one pane among `panes` whose own status matches session `s` (blocked or working); else none. */
+function onlyMatchingState(panes: readonly Agent[], s: SessionDto): Agent | undefined {
+  const want = recordStateOf(s.state);
+  if (!want) return undefined;
+  const matching = panes.filter((a) => a.state === want);
+  return matching.length === 1 ? matching[0] : undefined;
+}
+
+/** Session id → pane id of the sessions `bindPanelessSessions` bound (input had no pane, output has one). */
+export function boundPanes(raw: readonly SessionDto[], bound: readonly SessionDto[]): Map<string, string> {
+  const out = new Map<string, string>();
+  raw.forEach((s, i) => {
+    const pane = bound[i]?.paneId;
+    if (!s.paneId && pane) out.set(s.sessionId, pane);
+  });
+  return out;
 }
 
 /** What the pane frame, header pill and status dots show (DESIGN_SYSTEM §7.3/§7.4, §10). */

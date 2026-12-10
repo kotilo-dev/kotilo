@@ -110,8 +110,7 @@ describe("AgentPane", () => {
   });
 
   it.each([
-    ["Allow once", "y", /Allowed once\. Sent “y”/],
-    ["Always allow in this project", "p", /Always allowed\. Sent “p”/],
+    ["Allow once", "1", /Allowed once\. Sent “1”/],
     ["Deny", "Esc", /Denied\. Sent “Esc”/],
   ])("%s sends %j to this pane and shows the result", (button, bytes, result) => {
     useHubStore.setState({ sessions: [waiting()] });
@@ -179,7 +178,13 @@ describe("AgentPane", () => {
     useHubStore.setState({ sessions: [waiting()] });
     render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
     fireEvent.keyDown(screen.getByText("dotnet ef database update"), { key: "Enter" });
-    expect(ipc.paneSendKeys).toHaveBeenCalledWith("p1", "y");
+    expect(ipc.paneSendKeys).toHaveBeenCalledWith("p1", "1");
+  });
+
+  it("offers Codex no always button until its dialog shows a second allow option (D-093)", () => {
+    useHubStore.setState({ sessions: [waiting()] });
+    render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
+    expect(screen.queryByRole("button", { name: /^Always allow/ })).toBeNull();
   });
 
   it("'Answer in terminal' hides the card for this request without sending anything", () => {

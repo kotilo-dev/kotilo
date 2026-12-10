@@ -19,6 +19,27 @@ const BORDER = /^[\s│┃║|]+|[\s│┃║|]+$/g;
 const OPTION = /^(?:[❯>›▶→▸*]\s*)?(\d{1,2})[.)]\s+(\S.*)$/;
 const CURSOR = /^[❯>›▶→▸]/;
 const YES = /^(yes|allow|always|approve)\b/i;
+/** Two or more spaces inside a label: the gap before a description column. */
+const COLUMN_GAP = /\S\s{2,}(?=\S)/;
+
+/**
+ * Codex's MCP approval form puts a description column after each label ("1. Allow    Run the
+ * tool and continue"); the column starts at the same offset in every row, but the longest label
+ * leaves only one space before it. The offset is read from a row with a wide gap and every label
+ * is cut there. A dialog without such a gap keeps its labels.
+ */
+function cutDescriptions(options: PromptOption[], raw: readonly string[]): PromptOption[] {
+  let offset = -1;
+  for (const text of raw) {
+    const gap = COLUMN_GAP.exec(text);
+    if (gap) {
+      offset = gap.index + gap[0].length;
+      break;
+    }
+  }
+  if (offset < 0) return options;
+  return options.map((o, i) => ({ ...o, label: (raw[i] ?? o.label).slice(0, offset).trim() || o.label }));
+}
 
 interface Row {
   text: string;
@@ -45,9 +66,12 @@ export function parsePromptOptions(rows: readonly string[]): PromptOption[] {
   let hasCursor = false;
   let labelColumn = -1;
 
+  let rawLabels: string[] = [];
+
   const close = () => {
-    if (current.length >= 2 && hasCursor) best = current;
+    if (current.length >= 2 && hasCursor) best = cutDescriptions(current, rawLabels);
     current = [];
+    rawLabels = [];
     hasCursor = false;
     labelColumn = -1;
   };
@@ -62,6 +86,7 @@ export function parsePromptOptions(rows: readonly string[]): PromptOption[] {
         if (number !== "1") continue;
       }
       current.push({ number, label: m[2]!.trim() });
+      rawLabels.push(m[2]!);
       if (CURSOR.test(row.text)) hasCursor = true;
       labelColumn = row.indent + (row.text.length - m[2]!.length);
       continue;
@@ -69,6 +94,7 @@ export function parsePromptOptions(rows: readonly string[]): PromptOption[] {
     if (current.length > 0 && row.text !== "" && labelColumn >= 0 && row.indent >= labelColumn) {
       const last = current[current.length - 1]!;
       last.label = `${last.label} ${row.text}`;
+      rawLabels[rawLabels.length - 1] = `${rawLabels[rawLabels.length - 1]!} ${row.text}`;
       continue;
     }
     close();

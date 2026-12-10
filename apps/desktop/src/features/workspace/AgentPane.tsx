@@ -51,9 +51,9 @@ const DIALOG_ROWS = 60;
 /**
  * Agents whose "always" option exists only on some prompts: without it on screen the card has no
  * "always" button (Claude Code: per request; Cursor: an allowlist entry only for shell commands
- * not yet allowed).
+ * not yet allowed; Codex: option 2 is a second "yes" on most dialogs but "No" on some).
  */
-const STRICT_SCREEN_KEYS = new Set(["claude-code", "cursor"]);
+const STRICT_SCREEN_KEYS = new Set(["claude-code", "cursor", "codex"]);
 
 /**
  * The numbered options of the dialog at the bottom of the tab's screen while `requestKey` is

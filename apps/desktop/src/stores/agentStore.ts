@@ -43,7 +43,7 @@ import {
 } from "../features/agents/agentLogic";
 import { notifyAgent, notifyFromHub } from "../features/agents/notifications";
 import { rebindHubSessions, setHubNotificationHandler, setHubSessionBinder, useHubStore } from "./hubStore";
-import { bindPanelessSessions } from "../features/workspace/paneSession";
+import { bindPanelessSessions, boundPanes } from "../features/workspace/paneSession";
 
 const FOCUS_DEBOUNCE_MS = 100;
 
@@ -246,10 +246,14 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
       // aksi halde fetch sürerken gelen bir `agents:changed` tamamen kaybolurdu.
       installAgentsChangedListener(get, set);
       installHubNotificationOwner(() => get().agents);
-      // Codex sessions arrive without a pane id; the pane records here name the pane.
-      setHubSessionBinder((sessions) =>
-        bindPanelessSessions(sessions, get().agents, useWorkspaceStore.getState().workspaces, get().paneCwds),
-      );
+      // Codex sessions arrive without a pane id; the pane records here name the pane. A binding
+      // made once is kept while its pane still waits for that agent (D-093).
+      let previous = new Map<string, string>();
+      setHubSessionBinder((sessions) => {
+        const bound = bindPanelessSessions(sessions, get().agents, useWorkspaceStore.getState().workspaces, get().paneCwds, previous);
+        previous = boundPanes(sessions, bound);
+        return bound;
+      });
       // A tab's directory after a `cd` decides which tab a paneless session belongs to (D-090).
       void onPaneCwd(({ paneId, cwd }) => set((s) => ({ paneCwds: { ...s.paneCwds, [paneId]: cwd } })));
       void onPtyExit(({ paneId }) =>

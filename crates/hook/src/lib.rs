@@ -187,10 +187,11 @@ const UTF8_BOM: &[u8] = b"\xEF\xBB\xBF";
 /// hooks with an empty environment on Windows).
 const DESKTOP_EXE_NAMES: [&str; 2] = agenthub_proto::brand::DESKTOP_EXE_NAMES;
 
-/// Agents whose hooks run outside the pane's process tree (OpenCode's plugin lives in a
-/// shared background service): their process chain must not pick a pane, so the desktop
-/// pipe is used only with the explicit pane environment.
-const OUT_OF_TREE_AGENTS: [&str; 1] = ["opencode"];
+/// Agents whose hooks run in one background server shared by every pane (Codex 0.174's
+/// app-server, OpenCode's service; D-093). The server is a child of the first pane's agent and
+/// inherits that pane's environment, so neither the pane env nor the process chain names the
+/// session's pane: their events reach only the hub, without a pane id, and the UI binds them.
+const SHARED_SERVER_AGENTS: [&str; 2] = ["codex", "opencode"];
 
 /// Removes conversation text from a hook payload (fields shared by every agent and the
 /// Agent Integration Protocol); keeps only the prompt's / question's length.
@@ -825,15 +826,16 @@ pub fn run_with<R: Read>(
     let hook_pid = std::process::id();
     let process_chain = chain(hook_pid, MAX_CHAIN_DEPTH);
     // An agent server's inherited pane env names the wrong pane: drop it, the UI binds the session.
-    let stale = pane_env_is_stale(env, &process_chain);
+    let shared_server = SHARED_SERVER_AGENTS.contains(&agent.as_str());
+    let stale = shared_server || pane_env_is_stale(env, &process_chain);
     let pane_id = non_empty(env, agenthub_proto::ENV_PANE_ID).filter(|_| !stale);
     let workspace_id = non_empty(env, agenthub_proto::ENV_WORKSPACE_ID).filter(|_| !stale);
-    // Our pane env normally names the pipe; agents that drop the environment (Codex)
-    // still run inside the pane's process tree, so the app is found from the chain and
-    // resolves the pane itself from the chain pids.
+    // Our pane env normally names the pipe; agents that drop the environment still run inside
+    // the pane's process tree, so the app is found from the chain and resolves the pane itself
+    // from the chain pids. A shared server's chain passes through its first pane, not the session's.
     let pipe = match non_empty(env, agenthub_proto::ENV_ENDPOINT).zip(pane_id.clone()) {
         Some(found) => Some(found),
-        None if OUT_OF_TREE_AGENTS.contains(&agent.as_str()) => None,
+        None if shared_server => None,
         None => pipe_from_chain(&process_chain).map(|endpoint| (endpoint, String::new())),
     };
     let data = data_dir(env);
@@ -1190,7 +1192,7 @@ mod tests {
         let env = env_map(&[(ENV_DATA_DIR, &data), ("AGENTHUB_PANE_ID", "pane-1")]);
         let mut stdin = Cursor::new(br#"{"session_id":"s1","hook_event_name":"Stop"}"#.to_vec());
 
-        run_with(&agent_args("codex", "Stop"), &env, &mut stdin, &no_pipe, &fake_chain, &no_emit);
+        run_with(&agent_args("copilot", "Stop"), &env, &mut stdin, &no_pipe, &fake_chain, &no_emit);
 
         let request = server.join().unwrap();
         assert!(request.starts_with("POST /v1/events HTTP/1.1\r\n"));
@@ -1198,7 +1200,7 @@ mod tests {
         assert!(request.contains("Content-Type: application/json\r\n"));
         let body = body_of(&request);
         assert_eq!(body["v"], 1);
-        assert_eq!(body["agent"], "codex");
+        assert_eq!(body["agent"], "copilot");
         assert_eq!(body["event"], "Stop");
         assert_eq!(body["paneId"], "pane-1");
         assert!(body.get("workspaceId").is_none(), "unknown fields are omitted");
@@ -1440,12 +1442,12 @@ mod tests {
         let connect = |endpoint: &str, bytes: &[u8], _: &dyn Fn(&str)| {
             *captured.borrow_mut() = Some((endpoint.to_string(), bytes.to_vec()));
         };
-        run_with(&agent_args("codex", "Stop"), &env, &mut stdin, &connect, &fake_chain, &no_emit);
+        run_with(&agent_args("copilot", "Stop"), &env, &mut stdin, &connect, &fake_chain, &no_emit);
 
         let (endpoint, bytes) = captured.into_inner().expect("connect must be called");
         assert_eq!(endpoint, r"\\.\pipe\agenthub-1");
         let msg = agenthub_proto::decode(&bytes).unwrap();
-        assert_eq!(msg.agent, "codex");
+        assert_eq!(msg.agent, "copilot");
         assert_eq!(msg.pane_id, "pane-1");
         assert_eq!(msg.workspace_id, "ws-1");
         assert_eq!(msg.event, "Stop");
@@ -1917,9 +1919,42 @@ mod tests {
         run_with(&json, &env_map(&[]), &mut PanicOnRead, &connect, &chain, &no_emit);
         assert!(!*connected.borrow());
 
+        // The service inherited the first pane's environment: it names that pane, not the session's.
         let pane = env_map(&[("AGENTHUB_ENDPOINT", r"\\.\pipe\agenthub-7"), ("AGENTHUB_PANE_ID", "pane-1")]);
         run_with(&json, &pane, &mut PanicOnRead, &connect, &chain, &no_emit);
-        assert!(*connected.borrow(), "an explicit pane environment still reaches the desktop app");
+        assert!(!*connected.borrow(), "a shared server's pane environment never reaches the desktop app");
+    }
+
+    #[test]
+    fn codex_app_server_drops_the_first_panes_environment() {
+        // Codex 0.174: hook -> app-server -> first tab's codex -> shell -> desktop. The desktop is
+        // in the chain and the env names the first tab, but the session may run in another tab.
+        let chain = |_: u32, _: usize| {
+            vec![
+                ProcessRef { pid: 5, name: "codex.exe".into() },
+                ProcessRef { pid: 6, name: "codex.exe".into() },
+                ProcessRef { pid: 7, name: agenthub_proto::brand::DESKTOP_EXE_NAMES[1].into() },
+            ]
+        };
+        let connected = RefCell::new(false);
+        let connect = |_: &str, _: &[u8], _: &dyn Fn(&str)| {
+            *connected.borrow_mut() = true;
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().to_string_lossy().to_string();
+        let env = env_map(&[
+            (ENV_DATA_DIR, &data),
+            ("AGENTHUB_ENDPOINT", r"\\.\pipe\agenthub-7"),
+            ("AGENTHUB_PANE_ID", "first-pane"),
+            ("AGENTHUB_WORKSPACE_ID", "ws-1"),
+        ]);
+        let mut stdin = Cursor::new(br#"{"session_id":"s1"}"#.to_vec());
+        run_with(&agent_args("codex", "Stop"), &env, &mut stdin, &connect, &chain, &no_emit);
+        assert!(!*connected.borrow(), "the first tab must not get another tab's session");
+        let text = std::fs::read_to_string(&spooled(dir.path())[0]).unwrap();
+        assert!(text.contains("s1"), "the event still reaches the hub");
+        assert!(!text.contains("first-pane"));
+        assert!(!text.contains("ws-1"));
     }
 
     #[test]

@@ -66,7 +66,8 @@ describe("parsePromptOptions", () => {
 
 describe("screenPermissionKeys", () => {
   const claude = { allowOnce: "1", alwaysAllow: "2", deny: "Esc" };
-  const codex = { allowOnce: "y", alwaysAllow: "p", deny: "Esc" };
+  const letters = { allowOnce: "y", alwaysAllow: "p", deny: "Esc" };
+  const codex = { allowOnce: "1", alwaysAllow: "2", deny: "Esc" };
 
   it("offers always with the screen's option and text", () => {
     const keys = screenPermissionKeys(claude, parsePromptOptions(THREE_OPTIONS), true);
@@ -84,7 +85,7 @@ describe("screenPermissionKeys", () => {
 
   it("strict agents drop always without a dialog; others keep their keys", () => {
     expect(screenPermissionKeys(claude, [], true)).toEqual({ allowOnce: "1", deny: "Esc" });
-    expect(screenPermissionKeys(codex, [], false)).toEqual(codex);
+    expect(screenPermissionKeys(letters, [], false)).toEqual(letters);
   });
 
   it("keeps a letter key but takes the label when the dialog has a second yes", () => {
@@ -93,8 +94,8 @@ describe("screenPermissionKeys", () => {
       { number: "2", label: "Yes, and don't ask again for this command (p)" },
       { number: "3", label: "No (esc)" },
     ];
-    expect(screenPermissionKeys(codex, options, false)?.alwaysAllow).toBe("p");
-    expect(screenPermissionKeys(codex, options.filter((o) => o.number !== "2"), false)?.alwaysAllow).toBeUndefined();
+    expect(screenPermissionKeys(letters, options, false)?.alwaysAllow).toBe("p");
+    expect(screenPermissionKeys(letters, options.filter((o) => o.number !== "2"), false)?.alwaysAllow).toBeUndefined();
   });
 
   it("uses the option's own number when it is not 2", () => {
@@ -104,6 +105,34 @@ describe("screenPermissionKeys", () => {
       { number: "3", label: "Yes, allow all edits during this session (shift+tab)" },
     ];
     expect(screenPermissionKeys(claude, options, true)?.alwaysAllow).toBe("3");
+  });
+
+  it("answers Codex's MCP approval form by number (it has no letter keys)", () => {
+    // Codex 0.174, Mac, 2026-12-10: digits pick and submit; `y` and `p` do nothing in this form.
+    const rows = [
+      "  Field 1/1",
+      '  Allow GitHub to run tool "github.update_issue"?',
+      "",
+      "  issue_number: 15",
+      "",
+      "› 1. Allow                  Run the tool and continue",
+      "  2. Allow for this session Run the tool and remember this choice for this session",
+      "  3. Always allow           Run the tool and remember this choice for future tool calls",
+      "  4. Cancel                 Cancel this tool call",
+      "  enter to submit | esc to cancel",
+    ];
+    const options = parsePromptOptions(rows);
+    expect(options.map((o) => o.label)).toEqual(["Allow", "Allow for this session", "Always allow", "Cancel"]);
+    expect(screenPermissionKeys(codex, options, true)).toEqual({ allowOnce: "1", alwaysAllow: "2", alwaysLabel: "Allow for this session", deny: "Esc" });
+  });
+
+  it("gives Codex no always button on a dialog whose second option is a no", () => {
+    const options = [
+      { number: "1", label: "Yes, proceed (y)" },
+      { number: "2", label: "No, and tell Codex what to do differently (esc)" },
+    ];
+    expect(screenPermissionKeys(codex, options, true)).toEqual({ allowOnce: "1", deny: "Esc" });
+    expect(screenPermissionKeys(codex, [], true)).toEqual({ allowOnce: "1", deny: "Esc" });
   });
 
   it("passes null through", () => {

@@ -109,5 +109,9 @@ pub fn agents_delete_user_definition(
 #[tauri::command(async)]
 pub fn pane_send_keys(registry: State<'_, PtyRegistry>, pane_id: String, keys: String) -> AppResult<()> {
     let bytes = crate::adapters::keys::parse_keys(&keys).map_err(AppError::invalid_argument)?;
-    crate::pty::write_bytes_to_pane(&registry, &pane_id, &bytes)
+    let result = crate::pty::write_bytes_to_pane(&registry, &pane_id, &bytes);
+    // Which key a permission answer sent and whether it reached the pane: key names only, never text.
+    let shown = if keys.chars().count() <= 16 { keys.as_str() } else { "<long>" };
+    log::info!("permission answer pane={} keys={shown} ok={}", crate::agents::short_pane_id(&pane_id), result.is_ok());
+    result
 }

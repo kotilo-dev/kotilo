@@ -26,7 +26,7 @@ const builtIn: HubDefinition[] = [
     avatar: { letter: "X", bg: "#1d2a26", ink: "#7fd8b4" },
     detect: { executables: ["codex.exe", "codex"] },
     launch: { command: "codex", args: [], resumeArgs: ["resume", "{sessionId}"] },
-    permissionKeys: { allowOnce: "y", alwaysAllow: "p", deny: "Esc" },
+    permissionKeys: { allowOnce: "1", alwaysAllow: "2", deny: "Esc" },
     hooks: { shell: "cmdUnquoted", events: ["SessionStart", "PermissionRequest", "Stop"] },
     usage: "builtIn",
   },
