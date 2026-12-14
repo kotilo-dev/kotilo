@@ -1,6 +1,6 @@
 ## Görev dosyaları
 
-- 2026-12-14 · Sürüm 0.13.1: testler ve yayın hazırlığı · DEVAM EDİYOR · [dosya](2026-12-14-surum-0-13-1.md)
+- 2026-12-14 · Sürüm 0.13.1: testler ve yayın hazırlığı · TAMAMLANDI (0.13.1 yayımlandı) · [dosya](2026-12-14-surum-0-13-1.md)
 - 2026-12-10 · Codex oturumlarının sekmeler arasında karışması ve izin kartında "İzin ver"in çalışmaması · KISMEN TAMAMLANDI (pushlandı 6a21196; CI hub testi yeniden çalıştırılacak; canlı test bu makinede, diğer işler bitince) · [dosya](2026-12-10-codex-oturum-karisma-ve-izin.md)
 - 2026-12-09 · Sürüm 0.13.0: testler ve yayın hazırlığı · TAMAMLANDI (0.13.0 yayımlandı) · [dosya](2026-12-09-surum-0-13-0.md)
 - 2026-12-08 · Kotilo terminalinde Ctrl+Enter ve Shift+Enter · BLOKE (kenara alındı) · [dosya](2026-12-08-ctrl-enter.md)
