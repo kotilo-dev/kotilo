@@ -53,3 +53,6 @@
   chain in such tests.
 - 2026-12-09 · Never edit an index file with a `sed` address range over blank lines: `0,/^\n/{/^$/d}`
   deleted 188 lines of `tasks/todo.md`. Insert lines with Edit or a script that asserts a single match.
+- 2026-12-14 · A CI run can take more than 20 s to appear after a push: `gh run list --commit <sha>` came back
+  empty twice and the wait script exited at once. Poll until the run id exists (e.g. a loop with a cap) before
+  `gh run watch`, or look the run up after a minute.
