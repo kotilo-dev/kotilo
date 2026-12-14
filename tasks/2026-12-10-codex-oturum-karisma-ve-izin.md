@@ -1,6 +1,6 @@
 # Codex oturumlarının sekmeler arasında karışması ve izin kartında "İzin ver"in çalışmaması
 
-**Durum:** KISMEN TAMAMLANDI (kodda bitti, Mac'te canlı test bekleniyor)
+**Durum:** KISMEN TAMAMLANDI (pushlandı; canlı test bu makinede, kullanıcının diğer işleri bitince)
 **Tarih:** 2026-12-10 (son güncelleme: 2026-12-10)
 **Etkilenen yer:** `crates/hook` (Rust), `apps/desktop/src/features/workspace` (arayüz), gerekirse `adapters/codex/adapter.json`. SAP'a yazma yok.
 
@@ -97,4 +97,6 @@ Kullanıcı iki sorun bildirdi. Birincisi: bir Codex sekmesi açıkken ikinci bi
 | 4 | Commit kararı | Proje kuralı: yalnızca istenince commit | Düşük | Hayır |
 
 ### Sonraki oturum için not
+- 2026-12-10: **Canlı test bu Windows makinesinde yapılacak** (kullanıcı kararı: diğer sekmelerdeki işler bitince). Akış: (1) kullanıcı kurulu Kotilo'yu kapatır (dev ile aynı hub ve hook klasörünü kullanıyor; yeni hook yalnızca dev başlarken kopyalanıyor); (2) Windows Terminal'de `npm --prefix C:\Users\tr11677\dev\kotilo\apps\desktop run tauri dev -- --no-watch`; Claude oturumu dev Kotilo'nun dışında, Windows Terminal'de açılır; (3) aynı klasörde iki sekmede `codex`, ayrı işler: her sekme kendi oturumunu, ajan listesi iki ayrı Codex göstermeli; (4) bir sekmede kabuk komutu onayı ve (MCP varsa) GitHub aracı onayı, kartta "İzin ver": kart onay ekranının olduğu sekmede çıkmalı, Codex çalıştırmalı; (5) farklı klasörlerde iki sekmeyle tekrar. Tuşlara kullanıcı basar (AGENTS.md kural 6); ben hub `/v1/sessions` (`paneId`) ve `kotilo.log` içindeki `permission answer` satırlarını kontrol ederim. Önce `%LOCALAPPDATA%\kotilo\hub\bin\kotilo-hook.exe` tarihinin bugünkü derleme olduğuna bak.
+- 2026-12-10: Commit `6a21196` pushlandı. CI çalışması 48523731565'te hub işinde bir test kırıldı: `WatchPipelineTests.A_matched_permission_request_shows_the_rule_on_the_card_and_in_the_permission_toast_without_a_second_toast` (8 sn, bildirim zamanlaması). Bu commit hub'a dokunmuyor; testler yerelde de çalıştırılmadı. Hub-unix (macOS, Ubuntu) geçti. Yapılacak: çalışma bitince `gh run rerun 48523731565 --failed`; yine kırılırsa testi incele (kararsız zamanlama). Ara verildiğinde desktop ve macos-smoke işleri sürüyordu.
 Mac'te canlı test sonucu gelince: hub `sessions` listesinde Codex oturumlarının `paneId` alanı boş olmalı, arayüz onları doğru sekmeye bağlamalı. Kart sorunu sürerse Mac günlüğünde (`~/Library/Logs/...` ya da uygulamanın günlük klasörü) `permission answer` satırına bak: `keys=1 ok=true` görünüyorsa tuş gitmiş demektir; sorun ekranda başka bir dialog olabilir.
