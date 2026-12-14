@@ -53,6 +53,10 @@
   chain in such tests.
 - 2026-12-09 · Never edit an index file with a `sed` address range over blank lines: `0,/^\n/{/^$/d}`
   deleted 188 lines of `tasks/todo.md`. Insert lines with Edit or a script that asserts a single match.
-- 2026-12-14 · A CI run can take more than 20 s to appear after a push: `gh run list --commit <sha>` came back
-  empty twice and the wait script exited at once. Poll until the run id exists (e.g. a loop with a cap) before
-  `gh run watch`, or look the run up after a minute.
+- 2026-12-14 · `gh run list --commit` needs the FULL sha: with a short sha it returns nothing, so my wait
+  script found no run three times and exited at once (I first blamed timing). Use
+  `--commit $(git rev-parse <rev>)`, and still check that the id is non-empty before `gh run watch`.
+  Also: CI cancels an older run on the same branch, so re-running an old run cancels the newest one; after
+  a rerun, check the HEAD commit's run and rerun that one.
+- 2026-12-14 · Read the CI result before the next push: I pushed 3679b12 while the previous run was already
+  red (two e2e flakes), because the wait script had printed `rc=1` and I did not read it first.
