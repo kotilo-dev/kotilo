@@ -92,7 +92,7 @@ Kod tamamlandı ve Windows tarafında testlerle doğrulandı. Mac'te resim öniz
 - `apps/desktop/src/features/viewer/renderers/MarkdownView.tsx`, `mdLinks.ts`: yalnızca yorum değişti.
 
 ### Yapılmayanlar ve açık kalanlar
-- Commit yapılmadı, çünkü yalnızca istendiğinde yapılıyor.
+- Commit 0a9ef8e ile yapıldı ve 0.14.0 ile yayımlandı (görev dosyası `tasks/2026-12-15-surum-0-14-0.md`).
 - `.mkv` ve `.avi` eklenmedi, çünkü iki webview de bu dosyaları genelde oynatamıyor. Bu dosyalar eskisi gibi "desteklenmiyor" görünümüne düşüyor.
 - Format dönüştürme ve ses dalga biçimi kapsam dışı bırakıldı.
 
@@ -101,7 +101,6 @@ Kod tamamlandı ve Windows tarafında testlerle doğrulandı. Mac'te resim öniz
 |---|---|---|---|---|
 | 1 | Mac'te bir resmi hem terminal dosya listesinde (Ctrl+Shift+O) hem görüntüleyici panelinde aç | Mac'te bu makineden doğrulama yapılamıyor | Sürümden önce | Hayır |
 | 2 | Mac'te ve Windows'ta bir mp4 videoyu ve bir mp3 dosyasını aç: oynat, ileri sar | Gerçek Range davranışı yalnızca birim testleriyle sınandı | Sürümden önce | Hayır |
-| 3 | İstersen commit iste | Commit yalnızca istendiğinde yapılıyor | Düşük | Hayır |
 
 ### Sonraki oturum için not
-Kod yazıldı ve testler geçti; değişiklikler commit edilmedi. Mac'te ve canlı uygulamada medya oynatılamazsa ilk bakılacak yer `adfs.rs` içindeki Range yanıtı (`206` ve `Content-Range` başlığı) ile CSP'deki `media-src` kuralı.
+Kod commit 0a9ef8e ile 0.14.0 sürümünde yayımlandı. Mac'te ve canlı uygulamada medya oynatılamazsa ilk bakılacak yer `adfs.rs` içindeki Range yanıtı (`206` ve `Content-Range` başlığı) ile CSP'deki `media-src` kuralı.
