@@ -1,12 +1,16 @@
 //! `adfs://` asynchronous URI scheme protocol (Faz 3 spec §1, §5.13).
 //!
-//! Serves workspace files directly to the webview (`<img src>`, `<iframe src>`, ...)
-//! without going through IPC/JSON. Addressed exactly like every command —
-//! `(workspaceId, rel)` — but as a URL. On Windows a custom scheme is always exposed as
-//! `http://<scheme>.localhost/<path>` (see the doc comment on
-//! `Builder::register_asynchronous_uri_scheme_protocol`), so the frontend's `adfsUrl`
-//! helper builds `http://adfs.localhost/<workspaceId>/<rel, percent-encoded per
-//! segment>`.
+//! Serves workspace files directly to the webview (`<img src>`, `<iframe src>`,
+//! `<audio src>`, `<video src>`) without going through IPC/JSON. Addressed exactly like
+//! every command — `(workspaceId, rel)` — but as a URL. On Windows a custom scheme is
+//! exposed as `http://<scheme>.localhost/<path>`, on macOS and Linux as
+//! `<scheme>://localhost/<path>` (see the doc comment on
+//! `Builder::register_asynchronous_uri_scheme_protocol`); the frontend's `adfsUrl` helper
+//! picks the form and appends `/<workspaceId>/<rel, percent-encoded per segment>`.
+//!
+//! A `Range: bytes=…` request gets a `206 Partial Content` answer with only that part of
+//! the file read from disk. Media elements need this: WKWebView does not play a video
+//! without it, and seeking needs it everywhere.
 //!
 //! Every request is handled on its own `std::thread` (spec §5.13: reading must not block
 //! the calling/webview thread, especially for a large image/PDF/video), and any failure
@@ -28,9 +32,76 @@ use crate::workspace::WorkspaceStore;
 /// with a misdetected/absent extension (or reached some other way in the future) doesn't
 /// silently lose the protection. Blocks a script-enabled HTML preview from using
 /// `fetch`/`XHR`/form-post to reach anything outside this scheme's own files (it can
-/// still load further `adfs.localhost` resources, e.g. its own images).
-const CSP: &str =
-    "default-src http://adfs.localhost data: 'unsafe-inline'; connect-src 'none'; form-action 'none'";
+/// still load further `adfs` resources, e.g. its own images; both origin forms are listed).
+const CSP: &str = "default-src http://adfs.localhost adfs://localhost data: 'unsafe-inline'; connect-src 'none'; form-action 'none'";
+
+/// Largest body sent for one `Range` request. Media elements ask for `bytes=N-` (to the
+/// end) and follow up as they play, so the cap keeps a long video out of memory. The
+/// `Content-Range` header tells the client how much it actually got.
+const MAX_RANGE_LEN: u64 = 4 * 1024 * 1024;
+
+/// What a request's `Range` header asks for, against a file of a known length.
+#[derive(Debug, PartialEq, Eq)]
+enum ByteRange {
+    /// No usable `Range` header: answer with the whole file (`200`).
+    Full,
+    /// Inclusive byte offsets, already clamped to the file and to [`MAX_RANGE_LEN`].
+    Partial { start: u64, end: u64 },
+    /// The range starts past the end of the file (`416`).
+    Unsatisfiable,
+}
+
+/// Parses a single `bytes=a-b`, `bytes=a-` or `bytes=-n` range. A header in another unit,
+/// with several ranges or with a malformed spec is ignored (RFC 9110 §14.2 lets a server
+/// answer such a request with the full representation).
+fn parse_range(value: Option<&str>, len: u64) -> ByteRange {
+    let Some(spec) = value.and_then(|v| v.trim().strip_prefix("bytes=")) else {
+        return ByteRange::Full;
+    };
+    if spec.contains(',') {
+        return ByteRange::Full;
+    }
+    let Some((first, last)) = spec.trim().split_once('-') else {
+        return ByteRange::Full;
+    };
+    let (start, end) = if first.is_empty() {
+        // Suffix range: the last `n` bytes.
+        let Ok(n) = last.parse::<u64>() else {
+            return ByteRange::Full;
+        };
+        if n == 0 || len == 0 {
+            return ByteRange::Unsatisfiable;
+        }
+        (len.saturating_sub(n), len - 1)
+    } else {
+        let Ok(start) = first.parse::<u64>() else {
+            return ByteRange::Full;
+        };
+        let end = if last.is_empty() {
+            u64::MAX
+        } else {
+            match last.parse::<u64>() {
+                Ok(end) if end >= start => end,
+                _ => return ByteRange::Full,
+            }
+        };
+        if start >= len {
+            return ByteRange::Unsatisfiable;
+        }
+        (start, end.min(len - 1))
+    };
+    ByteRange::Partial { start, end: end.min(start + MAX_RANGE_LEN - 1) }
+}
+
+/// Reads bytes `start..=end` of `path`.
+fn read_range(path: &Path, start: u64, end: u64) -> std::io::Result<Vec<u8>> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::fs::File::open(path)?;
+    file.seek(SeekFrom::Start(start))?;
+    let mut bytes = Vec::new();
+    file.take(end - start + 1).read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
 
 fn not_found() -> Response<Vec<u8>> {
     Response::builder()
@@ -73,8 +144,30 @@ fn success_response(bytes: Vec<u8>, mime: &str) -> Response<Vec<u8>> {
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, mime)
         .header(header::CACHE_CONTROL, "no-cache")
+        .header(header::ACCEPT_RANGES, "bytes")
         .header("Content-Security-Policy", CSP);
     builder.body(bytes).unwrap_or_else(|_| not_found())
+}
+
+/// `206 Partial Content` for bytes `start..=end` of a file of `len` bytes.
+fn partial_response(bytes: Vec<u8>, mime: &str, start: u64, end: u64, len: u64) -> Response<Vec<u8>> {
+    let builder = Response::builder()
+        .status(StatusCode::PARTIAL_CONTENT)
+        .header(header::CONTENT_TYPE, mime)
+        .header(header::CACHE_CONTROL, "no-cache")
+        .header(header::ACCEPT_RANGES, "bytes")
+        .header(header::CONTENT_RANGE, format!("bytes {start}-{end}/{len}"))
+        .header("Content-Security-Policy", CSP);
+    builder.body(bytes).unwrap_or_else(|_| not_found())
+}
+
+/// `416 Range Not Satisfiable`, naming the real length so the client can retry.
+fn unsatisfiable_response(len: u64) -> Response<Vec<u8>> {
+    Response::builder()
+        .status(StatusCode::RANGE_NOT_SATISFIABLE)
+        .header(header::CONTENT_RANGE, format!("bytes */{len}"))
+        .body(Vec::new())
+        .unwrap_or_else(|_| not_found())
 }
 
 /// `Content-Type` for a served file: textual types get `; charset=utf-8` when the bytes are
@@ -103,16 +196,34 @@ fn handle<R: Runtime>(app: &AppHandle<R>, request: &Request<Vec<u8>>) -> Respons
     let Ok(target) = fsguard::resolve(Path::new(&root), &rel) else {
         return not_found();
     };
-    if !target.is_file() {
-        return not_found();
-    }
-    let Ok(bytes) = std::fs::read(&target) else {
+    let Ok(meta) = std::fs::metadata(&target) else {
         return not_found();
     };
+    if !meta.is_file() {
+        return not_found();
+    }
+    let guessed = mime_guess::from_path(&target).first_or_octet_stream();
 
-    let mime = content_type(mime_guess::from_path(&target).first_or_octet_stream().essence_str(), &bytes);
-
-    success_response(bytes, &mime)
+    let range = request.headers().get(header::RANGE).and_then(|v| v.to_str().ok());
+    match parse_range(range, meta.len()) {
+        ByteRange::Full => {
+            let Ok(bytes) = std::fs::read(&target) else {
+                return not_found();
+            };
+            let mime = content_type(guessed.essence_str(), &bytes);
+            success_response(bytes, &mime)
+        }
+        // A part of a text file may cut a UTF-8 sequence, so it keeps the bare type.
+        ByteRange::Partial { start, end } => match read_range(&target, start, end) {
+            // The file may have shrunk since `metadata`: name only the bytes actually read.
+            Ok(bytes) if !bytes.is_empty() => {
+                let end = (start + bytes.len() as u64 - 1).min(end);
+                partial_response(bytes, guessed.essence_str(), start, end, meta.len())
+            }
+            _ => not_found(),
+        },
+        ByteRange::Unsatisfiable => unsatisfiable_response(meta.len()),
+    }
 }
 
 /// The protocol handler passed to
@@ -184,6 +295,63 @@ mod tests {
         // Windows-1254 "ş" (0xFE) is not valid UTF-8: the page's own <meta charset> decides.
         assert_eq!(content_type("text/html", b"<p>\xFE</p>"), "text/html");
         assert_eq!(content_type("image/png", b"\x89PNG"), "image/png");
+    }
+
+    #[test]
+    fn range_header_forms() {
+        use ByteRange::*;
+        assert_eq!(parse_range(None, 100), Full);
+        assert_eq!(parse_range(Some("bytes=0-9"), 100), Partial { start: 0, end: 9 });
+        assert_eq!(parse_range(Some("bytes=90-"), 100), Partial { start: 90, end: 99 });
+        assert_eq!(parse_range(Some("bytes=90-500"), 100), Partial { start: 90, end: 99 });
+        assert_eq!(parse_range(Some("bytes=-10"), 100), Partial { start: 90, end: 99 });
+        assert_eq!(parse_range(Some("bytes=-500"), 100), Partial { start: 0, end: 99 });
+        assert_eq!(parse_range(Some("bytes=100-"), 100), Unsatisfiable);
+        assert_eq!(parse_range(Some("bytes=0-"), 0), Unsatisfiable);
+        assert_eq!(parse_range(Some("bytes=-0"), 100), Unsatisfiable);
+        // Ignored: another unit, several ranges, malformed or reversed specs.
+        for v in ["items=0-1", "bytes=0-1,5-6", "bytes=a-b", "bytes=9-1", "bytes=", "bytes=5"] {
+            assert_eq!(parse_range(Some(v), 100), Full, "{v}");
+        }
+    }
+
+    #[test]
+    fn open_ended_range_is_capped() {
+        let len = MAX_RANGE_LEN * 3;
+        assert_eq!(
+            parse_range(Some("bytes=10-"), len),
+            ByteRange::Partial { start: 10, end: 10 + MAX_RANGE_LEN - 1 }
+        );
+    }
+
+    #[test]
+    fn reads_only_the_requested_bytes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("clip.mp4");
+        std::fs::write(&path, b"0123456789").unwrap();
+        assert_eq!(read_range(&path, 2, 5).unwrap(), b"2345");
+        assert_eq!(read_range(&path, 8, 20).unwrap(), b"89");
+    }
+
+    #[test]
+    fn partial_and_unsatisfiable_headers() {
+        let response = partial_response(b"2345".to_vec(), "video/mp4", 2, 5, 10);
+        assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
+        let get = |r: &Response<Vec<u8>>, h: &str| r.headers().get(h).and_then(|v| v.to_str().ok()).map(str::to_string);
+        assert_eq!(get(&response, "content-range").as_deref(), Some("bytes 2-5/10"));
+        assert_eq!(get(&response, "accept-ranges").as_deref(), Some("bytes"));
+        assert_eq!(get(&response, "content-type").as_deref(), Some("video/mp4"));
+        assert_eq!(get(&response, "Content-Security-Policy").as_deref(), Some(CSP));
+
+        let response = unsatisfiable_response(10);
+        assert_eq!(response.status(), StatusCode::RANGE_NOT_SATISFIABLE);
+        assert_eq!(get(&response, "content-range").as_deref(), Some("bytes */10"));
+    }
+
+    #[test]
+    fn full_response_advertises_ranges() {
+        let response = success_response(b"x".to_vec(), "image/png");
+        assert_eq!(response.headers().get(header::ACCEPT_RANGES).and_then(|v| v.to_str().ok()), Some("bytes"));
     }
 
     #[test]

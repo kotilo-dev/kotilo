@@ -199,3 +199,45 @@ test("Ctrl+Shift+O lists the existing files the terminal mentions, with a previe
     .toContain("src/hub/client.ts");
   expect(errors, errors.join("\n")).toEqual([]);
 });
+
+/** One second of 8 kHz, 8-bit mono silence: a valid WAV the player can load, with no sound. */
+function silentWav(): Buffer {
+  const samples = 8000;
+  const wav = Buffer.alloc(44 + samples, 128);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + samples, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16); // fmt chunk size
+  wav.writeUInt16LE(1, 20); // PCM
+  wav.writeUInt16LE(1, 22); // mono
+  wav.writeUInt32LE(8000, 24); // sample rate
+  wav.writeUInt32LE(8000, 28); // byte rate
+  wav.writeUInt16LE(1, 32); // block align
+  wav.writeUInt16LE(8, 34); // bits per sample
+  wav.write("data", 36);
+  wav.writeUInt32LE(samples, 40);
+  return wav;
+}
+
+test("Ctrl+Shift+O shows an audio player for a sound file, loaded from the adfs URL", async ({ page }) => {
+  // The fake backend has no adfs server: the route stands in for it. Nothing is played.
+  const requested: string[] = [];
+  await page.route("http://adfs.localhost/**", (route) => {
+    requested.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 200, contentType: "audio/wav", body: silentWav() });
+  });
+  const errors = await openShell(page);
+  await writeToTerminal(page, "Saved media/demo.wav\r\n");
+  await page.locator(".xterm-screen").click();
+  await page.keyboard.press("Control+Shift+O");
+
+  const dialog = page.getByRole("dialog", { name: "Files in this terminal" });
+  await expect(dialog.getByRole("option")).toHaveCount(1);
+  const player = dialog.getByTestId("media-player");
+  await expect(player).toBeVisible();
+  await expect.poll(() => player.evaluate((el: HTMLMediaElement) => el.duration)).toBeCloseTo(1, 1);
+  await expect(dialog.getByText("This file can't be played here.")).toHaveCount(0);
+  expect(requested.some((p) => p.endsWith("/media/demo.wav"))).toBe(true);
+  await page.screenshot({ path: "test-results/screens/terminal-files-audio.png" });
+  expect(errors, errors.join("\n")).toEqual([]);
+});

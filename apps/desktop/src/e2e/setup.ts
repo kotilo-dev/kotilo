@@ -44,6 +44,8 @@ window.__e2eOpenedUrls = [];
 const TERMINAL_DEMO_FILES: Record<string, string> = {
   "src/app.ts": Array.from({ length: 30 }, (_, i) => (i === 11 ? "export const ready = true;" : `// demo line ${i + 1}`)).join("\n"),
   "src/hub/client.ts": "export function connect(): void {}\n",
+  // Served by the spec's `adfs` route (a silent WAV), never read as text.
+  "media/demo.wav": "",
 };
 
 function terminalFileLink(candidate: string): { rel: string; line: number | null; column: number | null } | null {

@@ -7,6 +7,8 @@
 import { Channel, invoke as tauriInvoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { logWarn } from "./logging";
+// Cycle with platform.ts (it imports `appInfo`); both sides only call each other at run time.
+import { platformId } from "./platform";
 import type { DeckAgentsState, DeckApproval, Resolution } from "../features/companion/companionSnapshot";
 
 declare global {
@@ -544,13 +546,22 @@ export async function openExternalUrl(url: string): Promise<void> {
 }
 
 /**
- * `adfs` özel protokolünün Windows üzerindeki HTTP görünümü (§1 D4, §5.13):
- * `http://adfs.localhost/<workspaceId>/<rel>`. Her segment ayrı ayrı `encodeURIComponent`
- * ile kodlanır (`#`, `?`, `%`, Türkçe karakterler dahil, §5.20) — `/` segment ayracı korunur.
+ * Origin of the `adfs` custom protocol. Tauri exposes a custom scheme as
+ * `http://<scheme>.localhost` on Windows (WebView2) and as `<scheme>://localhost` on macOS and
+ * Linux (WKWebView, WebKitGTK). Keep in sync with the CSPs in `tauri.conf.json` and `adfs.rs`.
  */
-export function adfsUrl(workspaceId: string, rel: string): string {
+export function adfsOrigin(platform: string = platformId()): string {
+  return platform === "windows" ? "http://adfs.localhost" : "adfs://localhost";
+}
+
+/**
+ * URL of a workspace file on the `adfs` protocol (§1 D4, §5.13): `<origin>/<workspaceId>/<rel>`.
+ * Each segment is encoded on its own with `encodeURIComponent` (`#`, `?`, `%`, Turkish letters,
+ * §5.20); the `/` separators stay.
+ */
+export function adfsUrl(workspaceId: string, rel: string, platform: string = platformId()): string {
   const segments = rel === "" ? [] : rel.split("/").map((segment) => encodeURIComponent(segment));
-  return `http://adfs.localhost/${encodeURIComponent(workspaceId)}/${segments.join("/")}`;
+  return `${adfsOrigin(platform)}/${encodeURIComponent(workspaceId)}/${segments.join("/")}`;
 }
 
 // ---------------------------------------------------------------------------

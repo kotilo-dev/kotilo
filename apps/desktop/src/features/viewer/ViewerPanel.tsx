@@ -28,6 +28,7 @@ const PdfView = lazy(() => import("./renderers/PdfView").then((m) => ({ default:
 const DiffView = lazy(() => import("./renderers/DiffView").then((m) => ({ default: m.DiffView })));
 const DocsView = lazy(() => import("../docs/DocsView").then((m) => ({ default: m.DocsView })));
 const ContextView = lazy(() => import("../context/ContextView").then((m) => ({ default: m.ContextView })));
+import { MediaView } from "./renderers/MediaView";
 import { UnsupportedView } from "./renderers/UnsupportedView";
 
 const TEXTUAL_KINDS = new Set<RenderKind>(["text", "markdown", "html", "svg"]);
@@ -114,6 +115,9 @@ function ActiveTabBody({ workspaceId, tab, kind }: { workspaceId: string; tab: V
       return <ImageView workspaceId={workspaceId} rel={tab.rel} />;
     case "pdf":
       return <PdfView workspaceId={workspaceId} rel={tab.rel} />;
+    case "audio":
+    case "video":
+      return <MediaView workspaceId={workspaceId} rel={tab.rel} kind={kind} />;
     default:
       return <UnsupportedView workspaceId={workspaceId} rel={tab.rel} />;
   }

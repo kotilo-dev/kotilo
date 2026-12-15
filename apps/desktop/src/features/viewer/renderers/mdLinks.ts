@@ -64,7 +64,7 @@ export type ImageSrcClass =
 /**
  * `data:` passes through (allowed by CSP `img-src`). `http(s)` is classified separately as
  * **"remote"** (finding #12): CSP `img-src` doesn't allow general http/https (`'self' data: blob:
- * http://adfs.localhost`), so `MarkdownView` renders it as a clickable placeholder instead of a
+ * the adfs origin`), so `MarkdownView` renders it as a clickable placeholder instead of a
  * real `<img>`. A relative path resolves to a workspace `rel`.
  */
 export function classifyImageSrc(currentRel: string, src: string): ImageSrcClass {

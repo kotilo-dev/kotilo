@@ -26,9 +26,19 @@ describe("getRenderer", () => {
     }
   });
 
+  it("maps audio and video extensions", () => {
+    for (const ext of ["mp3", "wav", "ogg", "oga", "opus", "m4a", "aac", "flac"]) {
+      expect(getRenderer(`a.${ext}`)).toBe("audio");
+    }
+    for (const ext of ["mp4", "m4v", "webm", "mov", "ogv"]) {
+      expect(getRenderer(`a.${ext}`)).toBe("video");
+    }
+  });
+
   it("is case-insensitive on the extension", () => {
     expect(getRenderer("REPORT.PDF")).toBe("pdf");
     expect(getRenderer("Icon.SVG")).toBe("svg");
+    expect(getRenderer("Clip.MP4")).toBe("video");
   });
 
   it("maps known code/text extensions to text", () => {

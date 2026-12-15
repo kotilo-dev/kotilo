@@ -16,6 +16,7 @@ import { useViewerStore } from "../../stores/viewerStore";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 import { moveIndex, PAGE_STEP } from "../palette/listNav";
 import { getRenderer } from "../viewer/getRenderer";
+import { MediaView } from "../viewer/renderers/MediaView";
 import { absolutePath } from "../workspaces/paths";
 import { resolveLinkCached } from "./linkResolve";
 import { readBufferTail } from "./terminalRegistry";
@@ -228,11 +229,12 @@ function FilePreview({ workspaceId, file }: { workspaceId: string; file: Termina
   const t = strings.terminal;
   const render = getRenderer(file.rel);
   const isImage = render === "image" || render === "svg";
+  const isMedia = render === "audio" || render === "video";
   const [state, setState] = useState<PreviewState>({ kind: "loading" });
   const targetRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isImage) return;
+    if (isImage || isMedia) return;
     if (render === "pdf") {
       setState({ kind: "message", text: t.filesPreviewNone });
       return;
@@ -256,7 +258,7 @@ function FilePreview({ workspaceId, file }: { workspaceId: string; file: Termina
     return () => {
       cancelled = true;
     };
-  }, [workspaceId, file.rel, render, isImage, t]);
+  }, [workspaceId, file.rel, render, isImage, isMedia, t]);
 
   useEffect(() => {
     if (state.kind === "text") targetRef.current?.scrollIntoView({ block: "center" });
@@ -266,6 +268,13 @@ function FilePreview({ workspaceId, file }: { workspaceId: string; file: Termina
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-3">
         <img src={adfsUrl(workspaceId, file.rel)} alt={baseName(file.rel)} className="max-h-full max-w-full object-contain" />
+      </div>
+    );
+  }
+  if (render === "audio" || render === "video") {
+    return (
+      <div className="min-h-0 flex-1">
+        <MediaView workspaceId={workspaceId} rel={file.rel} kind={render} />
       </div>
     );
   }

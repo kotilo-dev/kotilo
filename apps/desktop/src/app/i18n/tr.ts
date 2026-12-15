@@ -781,6 +781,9 @@ export const tr: Strings = {
       openWithDefault: "Varsayılan uygulamayla aç",
       blockedNotice: `Bu dosya türü ${APP_NAME}'dan açılamaz`,
     },
+    media: {
+      cantPlay: "Bu dosya burada oynatılamıyor.",
+    },
     markdown: {
       disabledLinkTitle: "Bu bağlantı devre dışı (çalışma alanının dışını gösteriyor ya da desteklenmeyen bir şema kullanıyor)",
       remoteImage: (label: string) => `🖼 Uzak görsel: ${label}`,

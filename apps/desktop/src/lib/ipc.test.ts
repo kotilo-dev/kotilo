@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adfsUrl } from "./ipc";
+import { adfsOrigin, adfsUrl } from "./ipc";
 
 describe("adfsUrl", () => {
   it("builds a plain path with the workspace id as the first segment", () => {
@@ -34,5 +34,13 @@ describe("adfsUrl", () => {
 
   it("percent-encodes the workspace id too", () => {
     expect(adfsUrl("ws with space", "f.txt")).toBe(`http://adfs.localhost/${encodeURIComponent("ws with space")}/f.txt`);
+  });
+
+  // WKWebView and WebKitGTK expose a custom scheme as `<scheme>://localhost`, not as http.
+  it("uses the adfs:// origin on macOS and Linux", () => {
+    expect(adfsOrigin("windows")).toBe("http://adfs.localhost");
+    expect(adfsOrigin("macos")).toBe("adfs://localhost");
+    expect(adfsOrigin("linux")).toBe("adfs://localhost");
+    expect(adfsUrl("ws1", "img/a b.png", "macos")).toBe("adfs://localhost/ws1/img/a%20b.png");
   });
 });

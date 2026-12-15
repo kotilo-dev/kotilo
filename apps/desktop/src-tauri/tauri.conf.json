@@ -25,8 +25,8 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://adfs.localhost; frame-src http://adfs.localhost; worker-src 'self' blob:; font-src 'self' data:",
-      "devCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://adfs.localhost; frame-src http://adfs.localhost; worker-src 'self' blob:; font-src 'self' data:"
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://adfs.localhost adfs://localhost; media-src http://adfs.localhost adfs://localhost; frame-src http://adfs.localhost adfs://localhost; worker-src 'self' blob:; font-src 'self' data:",
+      "devCsp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://adfs.localhost adfs://localhost; media-src http://adfs.localhost adfs://localhost; frame-src http://adfs.localhost adfs://localhost; worker-src 'self' blob:; font-src 'self' data:"
     }
   },
   "bundle": {

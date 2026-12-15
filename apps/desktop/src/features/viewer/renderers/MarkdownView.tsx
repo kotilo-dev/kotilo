@@ -107,7 +107,7 @@ function MarkdownPreview({ workspaceId, rel, text }: MarkdownPreviewProps) {
       }
       if (classified.kind === "remote") {
         // finding #12: CSP `img-src` doesn't allow general http(s) (only `'self' data: blob:
-        // http://adfs.localhost`) — a real `<img>` would silently show as broken. Instead a
+        // the adfs origin`) — a real `<img>` would silently show as broken. Instead a
         // clickable placeholder; the real URL only opens via `openExternalUrl`. CSP untouched.
         return (
           <a

@@ -806,6 +806,9 @@ export const en = {
       openWithDefault: "Open with default app",
       blockedNotice: `This file type can't be opened from ${APP_NAME}`,
     },
+    media: {
+      cantPlay: "This file can't be played here.",
+    },
     markdown: {
       disabledLinkTitle: "This link is disabled (it points outside the workspace or uses an unsupported scheme)",
       remoteImage: (label: string) => `🖼 Remote image: ${label}`,
