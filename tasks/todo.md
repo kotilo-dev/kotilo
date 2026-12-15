@@ -1,6 +1,7 @@
 ## Görev dosyaları
 
-- 2026-12-15 · Mac'te dosya önizlemesinin görünmemesi ve ses/video önizlemesi · KISMEN TAMAMLANDI (testler geçti; Mac ve canlı medya kontrolü kullanıcıda, commit yok) · [dosya](2026-12-15-mac-onizleme-ve-medya.md)
+- 2026-12-15 · Sürüm 0.14.0: Mac resim önizlemesi düzeltmesi ve ses/video önizlemesi · DEVAM EDİYOR (sürüm commit'i, CI ve etiket) · [dosya](2026-12-15-surum-0-14-0.md)
+- 2026-12-15 · Mac'te dosya önizlemesinin görünmemesi ve ses/video önizlemesi · KISMEN TAMAMLANDI (commit 0a9ef8e, 0.14.0'a giriyor; Mac ve canlı medya kontrolü kullanıcıda) · [dosya](2026-12-15-mac-onizleme-ve-medya.md)
 - 2026-12-14 · Sürüm 0.13.1: testler ve yayın hazırlığı · TAMAMLANDI (0.13.1 yayımlandı) · [dosya](2026-12-14-surum-0-13-1.md)
 - 2026-12-10 · Codex oturumlarının sekmeler arasında karışması ve izin kartında "İzin ver"in çalışmaması · KISMEN TAMAMLANDI (pushlandı 6a21196; CI hub testi yeniden çalıştırılacak; canlı test bu makinede, diğer işler bitince) · [dosya](2026-12-10-codex-oturum-karisma-ve-izin.md)
 - 2026-12-09 · Sürüm 0.13.0: testler ve yayın hazırlığı · TAMAMLANDI (0.13.0 yayımlandı) · [dosya](2026-12-09-surum-0-13-0.md)
