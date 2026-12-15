@@ -105,8 +105,6 @@ export function WorkspaceSwitcher({ workspace }: { workspace: Workspace }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  useEffect(() => setCursor(0), [query]);
-
   function pick(w: Workspace) {
     if (w.id !== workspace.id) void setActive(w.id);
     close();
@@ -155,7 +153,12 @@ export function WorkspaceSwitcher({ workspace }: { workspace: Workspace }) {
               aria-label={strings.workspaces.switcherLabel}
               placeholder={strings.workspaces.switcherPlaceholder}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                // Reset in the same update as the query: an effect ran a frame later, and an Enter
+                // in between read the old cursor past the shorter list and did nothing.
+                setQuery(e.target.value);
+                setCursor(0);
+              }}
               onKeyDown={(e) => {
                 e.stopPropagation();
                 if (e.key === "ArrowDown") {
