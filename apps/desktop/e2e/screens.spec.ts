@@ -37,7 +37,7 @@ for (const { theme, lang } of VARIANTS) {
 }
 
 // Workspace with two agent panes: the Codex pane waits for permission (fixture session
-// `pane-codex`), the Claude pane is working. Shows the header strips and the permission card.
+// `pane-codex`), the Claude pane is working. Shows the header strips and the permission card in the Agents panel.
 for (const theme of ["dark", "light"] as const) {
   test(`workspace agents · ${theme}`, async ({ page }) => {
     const errors = await openApp(page, theme, "en");
@@ -58,10 +58,8 @@ for (const theme of ["dark", "light"] as const) {
     await page.evaluate(() => window.__e2e.pushHubSnapshot());
     await page.waitForTimeout(800);
     await page.screenshot({ path: `test-results/screens/workspace-agents-${theme}.png` });
-    // The decision note: a small pill in the top-right corner, the bottom rows stay visible.
-    await page.getByRole("button", { name: /^Allow once/ }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Allowed once" })).toBeVisible();
-    await page.waitForTimeout(500); // the rise animation
+    await page.getByRole("button", { name: /^Allow/ }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Allow sent" })).toBeVisible();
     await page.screenshot({ path: `test-results/screens/workspace-permission-result-${theme}.png` });
     expect(errors, errors.join("\n")).toEqual([]);
   });
@@ -182,7 +180,7 @@ for (const { theme, lang } of VARIANTS) {
 }
 
 // A Cursor CLI pane whose permission prompt was found on its screen (desktop `blocked`, the
-// hub session only knows observational hooks): the card offers Cursor's own y / n keys.
+// hub session only knows observational hooks): the card offers Cursor's own y / Esc keys.
 for (const theme of ["dark", "light"] as const) {
   test(`workspace cursor permission · ${theme}`, async ({ page }) => {
     const errors: string[] = [];

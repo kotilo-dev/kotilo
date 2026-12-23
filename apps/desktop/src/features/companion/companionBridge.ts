@@ -2,7 +2,7 @@
  * D-072: connects the stores to the Kotilo Deck client in Rust. Builds the agents snapshot on
  * every store change (Rust sends it at most every 250 ms and only when it changed), reports new
  * and resolved approvals, today's usage, and applies deck decisions through `answerPermission`,
- * the permission card's own path.
+ * the path of Kotilo's own Allow and Deny buttons.
  */
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { agentDisplayName } from "../../app/ui";
@@ -21,7 +21,7 @@ import { useAgentStore } from "../../stores/agentStore";
 import { useCompanionStore } from "../../stores/companionStore";
 import { useDefinitionsStore } from "../../stores/definitionsStore";
 import { useHubStore } from "../../stores/hubStore";
-import { answerPermission, usePermissionAnswerStore, type PermissionAnswer } from "../../stores/permissionAnswerStore";
+import { answerPermission, answerTo, usePermissionAnswerStore, type PermissionAnswer } from "../../stores/permissionAnswerStore";
 import { useTerminalStore } from "../../stores/terminalStore";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 import { buildSnapshot, EMPTY_SNAPSHOT, newApprovals, silentResolutions, type Resolution, type Snapshot, type SnapshotPane } from "./companionSnapshot";
@@ -48,6 +48,7 @@ function currentSnapshot(): Snapshot {
     definitions,
     displayName: (id) => agentDisplayName(id, definitions),
     kindLabel: (agent) => agentLabel(agent),
+    gone: usePermissionAnswerStore.getState().gone,
   });
 }
 
@@ -57,7 +58,7 @@ function answerToResolution(answer: PermissionAnswer): Resolution {
 
 export function installCompanion(): () => void {
   let snapshot: Snapshot = EMPTY_SNAPSHOT;
-  /** Approval ids already resolved by an answer (card or deck). */
+  /** Approval ids already resolved by an answer (Kotilo or deck). */
   const reported = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
@@ -101,14 +102,16 @@ export function installCompanion(): () => void {
 
   function onRespond(id: string, decision: "approve" | "deny"): void {
     const target = currentSnapshot().targets[id];
-    if (target && !reported.has(id)) {
+    const request = target && { paneId: target.paneId, requestKey: id, since: target.since };
+    if (request) {
       const keyName = decision === "approve" ? target.allowKey : target.denyKey;
-      // Records the answer; `onAnswer` sends `resolved` with `by: "deck"`.
-      answerPermission(target.paneId, id, decision === "approve" ? "allow" : "deny", keyName, "deck");
-      return;
+      // Records the answer; `onAnswer` sends `resolved` with `by: "deck"`. Refused when a card
+      // or the deck answered this prompt before.
+      if (answerPermission(request, decision === "approve" ? "allow" : "deny", keyName, "deck")) return;
     }
-    // Already gone: tell the deck what really happened.
-    const earlier = usePermissionAnswerStore.getState().answers[id];
+    // Already gone or answered: tell the deck what really happened.
+    const { answers } = usePermissionAnswerStore.getState();
+    const earlier = request ? answerTo(answers, request) : answers[id];
     send({ type: "agent.approval.resolved", payload: earlier ? answerToResolution(earlier) : { id, decision: "unknown", by: "agent" } });
     schedule();
   }
@@ -133,6 +136,7 @@ export function installCompanion(): () => void {
     useDefinitionsStore.subscribe(schedule),
     useWorkspaceStore.subscribe(schedule),
     usePermissionAnswerStore.subscribe((st, prev) => {
+      if (st.gone !== prev.gone) schedule();
       for (const [key, answer] of Object.entries(st.answers)) if (prev.answers[key] !== answer) onAnswer(answer);
     }),
   ];

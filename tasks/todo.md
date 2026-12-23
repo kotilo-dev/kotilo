@@ -1,5 +1,11 @@
 ## Görev dosyaları
 
+- 2026-12-22 · Merkez: genel plan (gelen kutusu, izin, ajan dosyaları, modüller, panel ayrımı) · DEVAM EDİYOR (adım 1 tamam, sırada İP1) · [dosya](2026-12-22-merkez-genel-plan.md)
+- 2026-12-22 · Merkez İP2: izin kartı kalkar, ortak izin bileşeni · TAMAMLANDI (canlı test geçti) · [dosya](2026-12-22-merkez-ip2-izin-karti.md)
+- 2026-12-22 · Merkez İP1: ajan gelen kutusu ve Overview birleşimi · BAŞLAMADI · [dosya](2026-12-22-merkez-ip1-gelen-kutusu.md)
+- 2026-12-22 · Merkez İP3: ajanın ürettiği dosyalar Kotilo içinde · BAŞLAMADI · [dosya](2026-12-22-merkez-ip3-ajan-dosyalari.md)
+- 2026-12-22 · Merkez İP4: Ayarlar › Modüller · BAŞLAMADI · [dosya](2026-12-22-merkez-ip4-moduller.md)
+- 2026-12-22 · Merkez İP5: panel ayrımı, varsayılan yerleşim, kısayollar · BAŞLAMADI · [dosya](2026-12-22-merkez-ip5-panel-ayrimi.md)
 - 2026-12-15 · Sürüm 0.14.0: Mac resim önizlemesi düzeltmesi ve ses/video önizlemesi · TAMAMLANDI (0.14.0 yayımlandı) · [dosya](2026-12-15-surum-0-14-0.md)
 - 2026-12-15 · Mac'te dosya önizlemesinin görünmemesi ve ses/video önizlemesi · KISMEN TAMAMLANDI (0.14.0 ile yayımlandı; Mac ve canlı medya kontrolü kullanıcıda) · [dosya](2026-12-15-mac-onizleme-ve-medya.md)
 - 2026-12-14 · Sürüm 0.13.1: testler ve yayın hazırlığı · TAMAMLANDI (0.13.1 yayımlandı) · [dosya](2026-12-14-surum-0-13-1.md)

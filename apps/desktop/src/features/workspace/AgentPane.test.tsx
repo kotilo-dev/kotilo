@@ -38,7 +38,7 @@ import { useHubStore } from "../../stores/hubStore";
 import { useDefinitionsStore } from "../../stores/definitionsStore";
 import { builtinDefinitions } from "../../test/builtinDefinitions";
 import { AgentPane, frameStyle } from "./AgentPane";
-import { answerPermission, usePermissionAnswerStore } from "../../stores/permissionAnswerStore";
+import { usePermissionAnswerStore } from "../../stores/permissionAnswerStore";
 
 function tab(partial: Partial<TerminalTab> = {}): TerminalTab {
   return { id: "t1", title: "codex", paneId: "p1", status: "running", ...partial } as TerminalTab;
@@ -73,6 +73,9 @@ beforeEach(() => {
   usePermissionAnswerStore.setState({ answers: {} });
 });
 
+const pill = () => screen.getByRole("button", { name: /^Needs permission/ });
+const region = () => screen.queryByRole("region", { name: "Permission request" });
+
 describe("AgentPane", () => {
   it("is a plain terminal without an agent: no header, no frame, no card", () => {
     const { container } = render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
@@ -86,7 +89,7 @@ describe("AgentPane", () => {
     const { container } = render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
     expect(screen.getByRole("group", { name: "Codex CLI in payments-gateway" })).toBeInTheDocument();
     expect(container.querySelector('[data-pane-state="working"]')).not.toBeNull();
-    expect(screen.queryByRole("region", { name: "Permission request" })).toBeNull();
+    expect(region()).toBeNull();
   });
 
   it("finds a Codex session through the desktop record when the hub has no pane id", () => {
@@ -95,179 +98,117 @@ describe("AgentPane", () => {
     });
     useHubStore.setState({ sessions: [waiting({ paneId: null })] });
     render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
-    expect(screen.getByText("Codex CLI wants to run a command")).toBeInTheDocument();
+    fireEvent.click(pill());
+    expect(screen.getByRole("dialog", { name: "Codex CLI wants to run a command" })).toBeInTheDocument();
   });
 
-  it("renders the permission card with command, risk and the agent's keys", () => {
+  it("puts nothing over the terminal by itself, not even for a new request", () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    useHubStore.setState({ sessions: [waiting()] });
+    const { container } = render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
+    expect(region()).toBeNull();
+    expect(container.querySelector("[data-pane-state]")!.children).toHaveLength(1);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("answers from the header popover and gives the focus back to the terminal", () => {
     useHubStore.setState({ sessions: [waiting()] });
     render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
-    const card = screen.getByRole("region", { name: "Permission request" });
-    expect(card).toHaveAttribute("aria-live", "assertive");
-    expect(screen.getByText("Codex CLI wants to run a command")).toBeInTheDocument();
+    expect(pill()).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(pill());
+    expect(pill()).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("dotnet ef database update")).toBeInTheDocument();
-    expect(screen.getByText("Writes to a database")).toBeInTheDocument();
-    expect(screen.getByText(/payments-gateway · waiting 1m/)).toBeInTheDocument();
-  });
-
-  it.each([
-    ["Allow once", "1", /Allowed once\. Sent “1”/],
-    ["Deny", "Esc", /Denied\. Sent “Esc”/],
-  ])("%s sends %j to this pane and shows the result", (button, bytes, result) => {
-    useHubStore.setState({ sessions: [waiting()] });
-    render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${button}`) }));
-    expect(ipc.paneSendKeys).toHaveBeenCalledWith("p1", bytes);
-    expect(screen.queryByRole("region", { name: "Permission request" })).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent(result);
+    expect(screen.getByRole("button", { name: "Allow" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Allow" }));
+    expect(ipc.paneSendKeys).toHaveBeenCalledExactlyOnceWith("p1", "1");
     expect(focusTerminal).toHaveBeenCalledWith("t1");
+    expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Allow sent");
   });
 
-  it("sends Claude Code's own keys for a Claude session", () => {
-    useHubStore.setState({ sessions: [waiting({ agent: "claude-code" })] });
-    render(<AgentPane workspaceId="ws1" tab={tab({ title: "claude" })} visible />);
-    fireEvent.click(screen.getByRole("button", { name: /^Allow once/ }));
-    expect(ipc.paneSendKeys).toHaveBeenCalledWith("p1", "1");
-  });
-
-  it("a Kotilo Deck answer goes through the same path: keys to the pane, card replaced by the result (D-072)", () => {
-    const session = waiting({ agent: "claude-code" });
-    useHubStore.setState({ sessions: [session] });
-    render(<AgentPane workspaceId="ws1" tab={tab({ title: "claude" })} visible />);
-    expect(screen.getByRole("button", { name: /^Allow once/ })).toBeTruthy();
-    const key = `claude-code:${session.sessionId}:${session.pendingPermission!.since}`;
-    act(() => answerPermission("p1", key, "allow", "1", "deck"));
-    expect(ipc.paneSendKeys).toHaveBeenCalledWith("p1", "1");
-    expect(screen.queryByRole("button", { name: /^Allow once/ })).toBeNull();
-  });
-
-  it("handles Enter and Esc only while focus is inside the card", () => {
+  it("Esc and a click elsewhere close the popover without answering", () => {
     useHubStore.setState({ sessions: [waiting()] });
     render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
-    // A key on the terminal (outside the card) is never taken.
-    fireEvent.keyDown(screen.getByTestId("terminal-t1"), { key: "Escape" });
-    expect(ipc.paneSendKeys).not.toHaveBeenCalled();
-    // Esc inside the card denies.
+    fireEvent.click(pill());
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 1000); // past the focus grace
     fireEvent.keyDown(screen.getByText("dotnet ef database update"), { key: "Escape" });
-    expect(ipc.paneSendKeys).toHaveBeenCalledWith("p1", "Esc");
-  });
-
-  it("moves focus to the first button and ignores a key typed just before it appeared", () => {
-    vi.spyOn(document, "hasFocus").mockReturnValue(true);
-    useHubStore.setState({ sessions: [waiting()] });
-    render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
-    const allow = screen.getByRole("button", { name: /^Allow once/ });
-    expect(allow).toHaveFocus();
-    fireEvent.keyDown(allow, { key: "Enter" });
-    fireEvent.keyDown(allow, { key: "Escape" });
+    expect(region()).toBeNull();
+    fireEvent.click(pill());
+    expect(region()).not.toBeNull();
+    fireEvent.pointerDown(screen.getByTestId("terminal-t1"));
+    expect(region()).toBeNull();
     expect(ipc.paneSendKeys).not.toHaveBeenCalled();
+    vi.mocked(Date.now).mockRestore();
   });
 
-  it("does not take focus from text being typed elsewhere", () => {
-    const other = document.createElement("textarea");
-    other.value = "half a sentence";
-    document.body.appendChild(other);
-    other.focus();
-    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  it("the next request starts with the popover closed", () => {
     useHubStore.setState({ sessions: [waiting()] });
     render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
-    expect(other).toHaveFocus();
-    other.remove();
-  });
-
-  it("Enter inside the card (not on a button) allows once", () => {
-    useHubStore.setState({ sessions: [waiting()] });
-    render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
-    fireEvent.keyDown(screen.getByText("dotnet ef database update"), { key: "Enter" });
-    expect(ipc.paneSendKeys).toHaveBeenCalledWith("p1", "1");
-  });
-
-  it("offers Codex no always button until its dialog shows a second allow option (D-093)", () => {
-    useHubStore.setState({ sessions: [waiting()] });
-    render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
-    expect(screen.queryByRole("button", { name: /^Always allow/ })).toBeNull();
-  });
-
-  it("'Answer in terminal' hides the card for this request without sending anything", () => {
-    useHubStore.setState({ sessions: [waiting()] });
-    render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
-    fireEvent.click(screen.getByRole("button", { name: "Answer in terminal" }));
-    expect(screen.queryByRole("region", { name: "Permission request" })).toBeNull();
-    expect(ipc.paneSendKeys).not.toHaveBeenCalled();
-    expect(focusTerminal).toHaveBeenCalledWith("t1");
-
-    // A new request (different `since`) shows the card again.
+    fireEvent.click(pill());
     act(() => {
-      useHubStore.setState({
-        sessions: [waiting({ pendingPermission: { ...waiting().pendingPermission!, since: new Date(Date.now() + 1000).toISOString() } })],
-      });
+      useHubStore.setState({ sessions: [waiting({ pendingPermission: { ...waiting().pendingPermission!, since: new Date(Date.now() + 1000).toISOString() } })] });
     });
-    expect(screen.getByRole("region", { name: "Permission request" })).toBeInTheDocument();
+    expect(region()).toBeNull();
+    expect(pill()).toBeInTheDocument();
+  });
+
+  it("a confirmed answer ends the waiting look while the hub still waits for the command to finish", () => {
+    useHubStore.setState({ sessions: [waiting()] });
+    const { container } = render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
+    fireEvent.click(pill());
+    fireEvent.click(screen.getByRole("button", { name: "Allow" }));
+    const key = Object.keys(usePermissionAnswerStore.getState().answers)[0]!;
+    act(() => usePermissionAnswerStore.getState().setStatus(key, "confirmed"));
+    expect(container.querySelector('[data-pane-state="working"]')).not.toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("offers only 'Answer in terminal' for an agent without verified keys (Droid)", () => {
     useHubStore.setState({ sessions: [waiting({ agent: "droid" })] });
     render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
-    expect(screen.queryByRole("button", { name: /^Allow once/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Answer in terminal" })).toBeInTheDocument();
+    fireEvent.click(pill());
+    expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Answer in terminal" }));
+    expect(region()).toBeNull();
+    expect(focusTerminal).toHaveBeenCalledWith("t1");
+    expect(ipc.paneSendKeys).not.toHaveBeenCalled();
   });
 
-  it("shows the card with Cursor's y/Esc for a prompt found on its screen (hub still Working)", () => {
+  it("answers a Cursor prompt found on its screen with its own keys (hub still Working)", () => {
     agentStore.store.setState({
       agents: [{ id: "p1", paneId: "p1", workspaceId: "ws1", kind: "cursor", adapterId: "cursor", state: "blocked", sinceMs: Date.now() - 5000, source: "hook", sessionId: null }],
     });
     useHubStore.setState({ sessions: [waiting({ agent: "cursor", state: "Working", pendingPermission: null })] });
-    const { container } = render(<AgentPane workspaceId="ws1" tab={tab({ title: "cursor-agent" })} visible />);
-    expect(container.querySelector('[data-pane-state="permission"]')).not.toBeNull();
-    expect(screen.getByText("Cursor CLI needs permission")).toBeInTheDocument();
+    render(<AgentPane workspaceId="ws1" tab={tab({ title: "cursor-agent" })} visible />);
+    fireEvent.click(pill());
     expect(screen.getByText("Read the prompt in the terminal before you answer.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Always allow in this project" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^Deny/ }));
+    expect(screen.getByRole("button", { name: "Answer in terminal" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Deny" }));
     expect(ipc.paneSendKeys).toHaveBeenCalledWith("p1", "Esc");
   });
 
-  it.each(["AskUserQuestion", "ExitPlanMode"])("shows no card for Claude's %s question (older hub)", (tool) => {
+  it.each(["AskUserQuestion", "ExitPlanMode"])("offers no answer for Claude's %s question (older hub)", (tool) => {
     useHubStore.setState({ sessions: [waiting({ agent: "claude-code", pendingPermission: { ...waiting().pendingPermission!, tool, command: null } })] });
     render(<AgentPane workspaceId="ws1" tab={tab({ title: "claude" })} visible />);
-    expect(screen.queryByRole("region", { name: "Permission request" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Needs permission/ })).toBeNull();
   });
 
-  it("shows no card for a Claude question while the hub is down", () => {
+  it("offers no answer for a Claude question while the hub is down", () => {
     agentStore.store.setState({
       agents: [{ id: "p1", paneId: "p1", workspaceId: "ws1", kind: "claude", adapterId: "claude-code", state: "blocked", sinceMs: Date.now() - 2000, source: "hook", sessionId: null, questionPending: true }],
     });
-    useHubStore.setState({ sessions: [] });
     const { container } = render(<AgentPane workspaceId="ws1" tab={tab({ title: "claude" })} visible />);
-    expect(screen.queryByRole("region", { name: "Permission request" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Needs permission/ })).toBeNull();
     expect(container.querySelector('[data-pane-state="input"]')).not.toBeNull();
   });
 
-  it("shows no screen card while the hub reports Claude waiting for input", () => {
+  it("offers no answer while the hub reports Claude waiting for input", () => {
     agentStore.store.setState({
       agents: [{ id: "p1", paneId: "p1", workspaceId: "ws1", kind: "claude", adapterId: "claude-code", state: "blocked", sinceMs: Date.now() - 2000, source: "hook", sessionId: null }],
     });
     useHubStore.setState({ sessions: [waiting({ agent: "claude-code", state: "WaitingInput", pendingPermission: null })] });
     render(<AgentPane workspaceId="ws1" tab={tab({ title: "claude" })} visible />);
-    expect(screen.queryByRole("region", { name: "Permission request" })).toBeNull();
-  });
-
-  it("a card without details focuses Answer in terminal and ignores Enter/Esc", () => {
-    agentStore.store.setState({
-      agents: [{ id: "p1", paneId: "p1", workspaceId: "ws1", kind: "claude", adapterId: "claude-code", state: "blocked", sinceMs: Date.now() - 2000, source: "hook", sessionId: null }],
-    });
-    useHubStore.setState({ sessions: [] });
-    vi.spyOn(document, "hasFocus").mockReturnValue(true);
-    render(<AgentPane workspaceId="ws1" tab={tab({ title: "claude" })} visible />);
-    const region = screen.getByRole("region", { name: "Permission request" });
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Answer in terminal" }));
-    fireEvent.keyDown(screen.getByText("Read the prompt in the terminal before you answer."), { key: "Enter" });
-    fireEvent.keyDown(region, { key: "Escape" });
-    expect(ipc.paneSendKeys).not.toHaveBeenCalled();
-  });
-
-  it("shows no card without permission details from the hub", () => {
-    useHubStore.setState({ sessions: [waiting({ pendingPermission: null })] });
-    render(<AgentPane workspaceId="ws1" tab={tab()} visible />);
-    expect(screen.queryByRole("region", { name: "Permission request" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Needs permission/ })).toBeNull();
   });
 });
 

@@ -1,7 +1,7 @@
 /**
  * One terminal tab's body in the workspace (M2): the xterm view, and — when an agent runs in
- * it — the §7.3 header strip (with the M4 split button), the §7.4 state frame, the §7.5
- * permission card and the §7.6 composer (M4). Hub data
+ * it — the §7.3 header strip (with the M4 split button and the §7.5 permission popover, opened
+ * only by the user), the §7.4 state frame and the §7.6 composer (M4). Hub data
  * (model, tokens, permission details) comes from `hubStore`; the desktop tracker covers
  * hookless agents and works without the hub.
  */
@@ -19,66 +19,20 @@ import { useHubStore } from "../../stores/hubStore";
 import type { TerminalTab } from "../../stores/terminalStore";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 import { formatElapsed } from "../agents/agentLogic";
-import { pendingPermissionOf } from "../agents/pendingPermission";
-import { hasScreenPermissionRule, permissionKeysOf } from "../agents/permissionKeys";
-import { answerPermission, usePermissionAnswerStore, type PermissionAnswer } from "../../stores/permissionAnswerStore";
-import { parseDialogOptions, screenPermissionKeys, type PromptOption } from "../agents/promptOptions";
-import { focusTerminal, readBufferTail } from "../terminal/terminalRegistry";
+import { paneRequest } from "../agents/paneRequest";
+import { usePermissionAnswerStore } from "../../stores/permissionAnswerStore";
 import { TerminalView } from "../terminal/TerminalView";
 import { Composer } from "../composer/Composer";
 import { AgentHeaderStrip, type HeaderLimit } from "./AgentHeaderStrip";
-import { matchSession, paneProjectName, paneVisualState, statusFamily, type PaneVisualState } from "./paneSession";
+import { paneProjectName, statusFamily, type PaneVisualState } from "./paneSession";
 import { LeftoverStrip } from "./LeftoverStrip";
 import { openAgentContext } from "../context/contextActions";
 import { useWorktreeMatch } from "../worktrees/WorktreeBadge";
 import { worktreeFromSession } from "../worktrees/worktreeLogic";
 import { useWorktreeStore } from "../../stores/worktreeStore";
-import { PermissionCard, PermissionResult, type PermissionDecision } from "./PermissionCard";
+import { PermissionPopover } from "./PermissionPopover";
 
-/** The newest answer sent to `paneId` (by the card or Kotilo Deck). */
-function latestAnswerFor(answers: Record<string, PermissionAnswer>, paneId: string): PermissionAnswer | null {
-  let latest: PermissionAnswer | null = null;
-  for (const a of Object.values(answers)) if (a.paneId === paneId && (!latest || a.at > latest.at)) latest = a;
-  return latest;
-}
-
-const RESULT_VISIBLE_MS = 2500;
 const BRANCH_POLL_MS = 15000;
-/** The card appears on the hook; the agent may draw its dialog a few hundred ms later. */
-const DIALOG_RETRY_MS = 250;
-const DIALOG_WAIT_MS = 1500;
-const DIALOG_ROWS = 60;
-/**
- * Agents whose "always" option exists only on some prompts: without it on screen the card has no
- * "always" button (Claude Code: per request; Cursor: an allowlist entry only for shell commands
- * not yet allowed; Codex: option 2 is a second "yes" on most dialogs but "No" on some).
- */
-const STRICT_SCREEN_KEYS = new Set(["claude-code", "cursor", "codex"]);
-
-/**
- * The numbered options of the dialog at the bottom of the tab's screen while `requestKey` is
- * open (0.3.2): read on open and again every 250 ms for 1.5 s until a dialog is found.
- */
-function useScreenOptions(tabId: string, requestKey: string | null): PromptOption[] {
-  const [found, setFound] = useState<{ key: string; options: PromptOption[] } | null>(null);
-  useEffect(() => {
-    if (!requestKey) return;
-    const started = Date.now();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const read = () => {
-      const options = parseDialogOptions(readBufferTail(tabId, DIALOG_ROWS));
-      if (options.length > 0) {
-        setFound({ key: requestKey, options });
-        return;
-      }
-      if (Date.now() - started < DIALOG_WAIT_MS) timer = setTimeout(read, DIALOG_RETRY_MS);
-    };
-    read();
-    return () => clearTimeout(timer);
-  }, [tabId, requestKey]);
-  return found && found.key === requestKey ? found.options : [];
-}
-
 /** §7.4 frame: working = thin amber border + 4px halo; waiting = stronger blocked border + glow. */
 export function frameStyle(state: PaneVisualState | null): CSSProperties | undefined {
   if (!state) return undefined;
@@ -176,11 +130,13 @@ export function AgentPane({ workspaceId, tab, visible, split }: { workspaceId: s
 
   const definitions = useDefinitionsStore((st) => st.definitions);
 
-  const session = paneId ? matchSession(sessions, paneId, agent) : null;
-  const adapterId = session?.agent ?? agent?.adapterId ?? null;
-  const definition = adapterId ? definitions.find((d) => d.id === adapterId) : undefined;
-  const screenPermission = hasScreenPermissionRule(definition);
-  const state = paneVisualState(session, agent, screenPermission);
+  const answers = usePermissionAnswerStore((st) => st.answers);
+  const gone = usePermissionAnswerStore((st) => st.gone);
+  const request = paneId ? paneRequest(paneId, agent, sessions, definitions, answers, gone) : null;
+  const session = request?.session ?? null;
+  const adapterId = request?.adapterId ?? null;
+  const definition = request?.definition;
+  const state = request?.visual ?? null;
   const hasAgent = state !== null && tab.status === "running";
   // Timers run only while the pane can be seen: its tab shown, the workspace route active and
   // the window focused (`useNow` also checks the window).
@@ -191,23 +147,13 @@ export function AgentPane({ workspaceId, tab, visible, split }: { workspaceId: s
   const cwdWorktree = useWorktreeMatch(workspaceId, tab.cwdRel);
   const branch = useBranch(workspaceId, visible && hasAgent && onWorkspace && appActive && !cwdWorktree);
 
-  const [dismissed, setDismissed] = useState<string | null>(null);
-  // The card's and Kotilo Deck's answers (D-072) both land here; shown for a moment.
-  const lastAnswer = usePermissionAnswerStore((st) => (paneId ? latestAnswerFor(st.answers, paneId) : null));
-  const [result, setResult] = useState<PermissionAnswer | null>(null);
-  useEffect(() => {
-    if (!lastAnswer || Date.now() - lastAnswer.at > RESULT_VISIBLE_MS) return;
-    setResult(lastAnswer);
-    const timer = setTimeout(() => setResult(null), RESULT_VISIBLE_MS);
-    return () => clearTimeout(timer);
-  }, [lastAnswer]);
-
   const agentKey = adapterId ?? agent?.kind ?? "other";
   // A bound hook session names the agent even when the pane record is its own OSC 7501 status (D-089).
   const agentName = agent && adapterId === "program" ? agentRecordName(agent, definitions) : adapterId ? agentDisplayName(adapterId, definitions) : agent ? s.agents.kindLabel[agent.kind] : "";
   const projectName = session?.projectName || paneProjectName(paneCwd, workspace);
 
-  const sinceMs = session ? Date.parse(session.stateSince) : (agent?.sinceMs ?? now);
+  const confirmed = request?.answer?.status === "confirmed" ? request.answer : null;
+  const sinceMs = confirmed ? confirmed.at : session ? Date.parse(session.stateSince) : (agent?.sinceMs ?? now);
   const elapsed = state && state !== "idle" ? formatElapsed(now, sinceMs) : null;
 
   const backgroundTasks = session?.backgroundTasks ?? agent?.backgroundTasks ?? [];
@@ -223,23 +169,10 @@ export function AgentPane({ workspaceId, tab, visible, split }: { workspaceId: s
   const listed = useWorktreeStore((st) => st.byWorkspace[workspaceId]?.list?.worktrees ?? null);
   const worktree = cwdWorktree ?? worktreeFromSession(session, workspacePath, listed);
 
-  const pending = pendingPermissionOf(session, agent, definition);
-  const permission = pending?.permission ?? null;
-  const requestKey = pending?.requestKey ?? null;
-  const screenOptions = useScreenOptions(tab.id, hasAgent && permission ? requestKey : null);
-  const showCard =
-    hasAgent &&
-    permission !== null &&
-    requestKey !== dismissed &&
-    lastAnswer?.requestKey !== requestKey &&
-    !(result && result.at >= Date.parse(permission.since));
-
-  function decide(decision: PermissionDecision, keyName: string) {
-    if (!paneId || !requestKey) return;
-    answerPermission(paneId, requestKey, decision, keyName, "desktop");
-    setDismissed(requestKey);
-    focusTerminal(tab.id);
-  }
+  // Open for one request only, by a click on the state pill; the next request starts closed.
+  const [popoverFor, setPopoverFor] = useState<string | null>(null);
+  const waitingKey = hasAgent && state === "permission" ? (request?.pending?.requestKey ?? null) : null;
+  const popoverOpen = waitingKey !== null && popoverFor === waitingKey;
 
   return (
     <div data-agent-pane className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -264,29 +197,23 @@ export function AgentPane({ workspaceId, tab, visible, split }: { workspaceId: s
             </>
           }
           worktree={worktree}
+          permission={waitingKey ? { open: popoverOpen, onToggle: () => setPopoverFor(popoverOpen ? null : waitingKey) } : null}
           noUsageSource={definition?.usage === "none"}
         />
       )}
       {paneId && <LeftoverStrip paneId={paneId} />}
       <div className="relative flex min-h-0 flex-1" data-pane-state={hasAgent ? state : undefined} style={hasAgent ? frameStyle(state) : undefined}>
         <TerminalView workspaceId={workspaceId} tab={tab} visible={visible} />
-        {showCard && permission && (
-          <PermissionCard
-            key={requestKey}
+        {popoverOpen && request && (
+          <PermissionPopover
+            key={waitingKey}
+            tabId={tab.id}
+            request={request}
             agentName={agentName}
-            projectName={projectName}
-            waiting={formatElapsed(now, Date.parse(permission.since))}
-            permission={permission}
-            keys={screenPermissionKeys(permissionKeysOf(definition), screenOptions, STRICT_SCREEN_KEYS.has(adapterId ?? ""))}
-            autoFocus={visible && document.hasFocus()}
-            onDecide={decide}
-            onAnswerInTerminal={() => {
-              setDismissed(requestKey);
-              focusTerminal(tab.id);
-            }}
+            directory={paneCwd ?? session?.projectRoot ?? workspacePath}
+            onClose={() => setPopoverFor(null)}
           />
         )}
-        {result && !showCard && <PermissionResult decision={result.decision} keyName={result.keyName} />}
       </div>
       {hasAgent && paneId && <Composer workspaceId={workspaceId} tabId={tab.id} paneId={paneId} agentName={agentName} />}
     </div>

@@ -78,7 +78,7 @@ for (const theme of ["dark", "light"] as const) {
     const sent = await page.evaluate(() => window.__e2eCompanion.sent as { type: string; payload: { id: string } }[]);
     expect(sent.some((e) => e.type === "agent.approval.requested" && e.payload.id === approval.id)).toBe(true);
 
-    // The deck approves: Claude's "1" goes to the pane, the card shows the result.
+    // The deck approves: Claude's "1" goes to the pane, the row shows the result.
     await page.evaluate((id) => window.__e2e.deck("approval.respond", { id, decision: "approve" }), approval.id);
     await expect.poll(() => page.evaluate(() => window.__e2eCompanion.keys)).toContainEqual({ paneId: "pane-claude", keys: "1" });
     await expect(card).toBeHidden();

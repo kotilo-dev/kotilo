@@ -133,19 +133,17 @@ terminal.
 
 ### Permission card
 
-Shown over an agent's terminal while it waits for permission (when the background service
-knows the request). These keys act only while focus is inside the card — the terminal keeps
-its own `Esc`. Focus moves to **Allow once** when the card opens in the visible, focused
-window.
+Shown under a waiting agent in the Agents panel. These keys act only while focus is inside
+the card; the terminal keeps its own `Esc`. The card takes the focus only when nothing else
+has it.
 
 | Shortcut | Action |
 |---|---|
-| `Enter` | **Allow once** (sends the agent's own key: `1` for Claude Code, `y` for Codex); on a focused button, activates that button |
-| `Esc` | **Deny** (sends `Esc` to the agent) |
-| `Tab` / `Shift+Tab` | Move between Allow once, Always allow in this project, Deny and Answer in terminal |
+| `Enter` | **Allow** (sends the agent's own key, e.g. `1`); on another focused button, activates that button. Off when a watch rule matched |
+| `Esc` | **Deny** (sends the agent's own key, e.g. `Esc`) |
+| `Tab` / `Shift+Tab` | Move between the buttons |
 
-**Answer in terminal** hides the card for that request and focuses the terminal, so you can
-answer the agent's own prompt there.
+In the card opened from the agent's header, `Esc` only closes the card.
 
 ### Composer
 

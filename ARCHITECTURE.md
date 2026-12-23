@@ -7,7 +7,7 @@
 ```
 ┌──────────────────────────────── Desktop app (Tauri 2) ────────────────────────────────┐
 │  UI (React 18 + TS + Tailwind 4 + xterm.js + Monaco)                                  │
-│    workspace · terminals · viewer · agent header/permission card · mission control     │
+│    workspace · terminals · viewer · agent header · permission rows · mission control   │
 │    usage/reports · tasks · dictation · settings                                        │
 │            ▲  Tauri invoke / events / per-pane byte channel                            │
 │  Rust core (src-tauri)                                                                 │

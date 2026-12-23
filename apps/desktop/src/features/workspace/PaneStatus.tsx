@@ -56,7 +56,18 @@ function WarningIcon({ size }: { size: number }) {
  * §7.3 state label: Working spin, waiting pulse, error icon. `background`: the turn ended and
  * only background work runs (0.3.7) – the ring stands still; it may run for hours.
  */
-export function PaneStatePill({ state, suffix, background = false }: { state: PaneVisualState; suffix?: string; background?: boolean }) {
+export function PaneStatePill({
+  state,
+  suffix,
+  background = false,
+  chevron,
+}: {
+  state: PaneVisualState;
+  suffix?: string;
+  background?: boolean;
+  /** The pill opens something: the way its arrow points. */
+  chevron?: "up" | "down";
+}) {
   const label = usePaneStateLabel()(state);
   const family = statusFamily(state);
   return (
@@ -75,6 +86,11 @@ export function PaneStatePill({ state, suffix, background = false }: { state: Pa
       )}
       <span>{label}</span>
       {suffix && <span className="font-mono font-medium opacity-80">· {suffix}</span>}
+      {chevron && (
+        <svg aria-hidden width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d={chevron === "up" ? "M5 15l7-7 7 7" : "M5 9l7 7 7-7"} />
+        </svg>
+      )}
     </span>
   );
 }

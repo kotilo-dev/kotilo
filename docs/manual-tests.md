@@ -40,7 +40,7 @@ Preparation: `npm --prefix apps/desktop run tauri dev`; the agent installed and 
 | A9 | Factory Droid | Install with (a) no files, (b) existing `hooks.json`, (c) hooks only in `settings.json` | Entries go to `hooks.json` in (a) and (b), into `settings.json` in (c); existing user hooks keep running |
 | A10 | Factory Droid | A0; capture the permission menu (option order and keys) | Card shows the last command; record the keys for `adapter.json` (none shipped yet) |
 | A11 | Cursor CLI | A0 | Hooks fire on Windows at all (one report says CLI hooks don't); no tool call is blocked; double fires don't flicker the state |
-| A12 | Cursor CLI | Trigger an approval prompt; screenshot it | Pane turns "Needs permission" from the screen rule; `y`/`n` from the card work; adjust the regex in `adapters/cursor/adapter.json` if the wording differs |
+| A12 | Cursor CLI | Trigger an approval prompt; screenshot it | Pane turns "Needs permission" from the screen rule; `y`/`Esc` from the card work; adjust the regex in `adapters/cursor/adapter.json` if the wording differs |
 | A13 | Cursor + Claude Code integration installed | Run Cursor with tool calls | Tool calls are not blocked (D-025 `{}` is neutral); no fake Claude Code session appears |
 | A14 | Custom agent | Wizard: add an agent with a screen rule; run `kotilo-hook --agent <id> --event waiting-permission --json "{\"tool\":\"Bash\",\"command\":\"ls\"}"` in its pane | The agent appears in "New agent"; the protocol event raises the permission card |
 
@@ -64,7 +64,7 @@ Preparation: `npm --prefix apps/desktop run tauri dev`; Claude Code and Codex in
 | M4-4 | `Win+Shift+S` a region, `Ctrl+V` in the composer, send to Claude Code | `.kotilo/attachments/screenshot-….png` created in the workspace, chip shown, the one-time `.gitignore` hint appears once (never again after "Got it", also after a restart); the agent receives `@.kotilo/attachments/…png` and reads the image; `.gitignore` itself is untouched |
 | M4-5 | Composer `@` + part of a file name, `↓`, `Tab`; `Esc` in the composer | Suggestions from the workspace, the relative path inserted; `Esc` returns focus to the terminal and terminal keys work normally |
 | M4-6 | Saved prompts: save a message, restart the app, insert it, filter, delete it; then Collect diagnostics | Prompt survives the restart (`%APPDATA%\kotilo\settings.json` → `composer.savedPrompts`); insert puts it at the caret; the diagnostics zip has only `savedPromptCount`, no prompt text |
-| M4-7 | Split: Claude Code and Codex tabs side by side (tab menu "Split right", then again by dragging a tab onto the right half, then the header split button); make the window narrow; trigger a permission prompt in the right half | Both agents run and render at the right width (no garbled TUI after resize); the permission card stays inside the right half and scrolls; its keys go to the right agent; the timeline switches when you click into each half |
+| M4-7 | Split: Claude Code and Codex tabs side by side (tab menu "Split right", then again by dragging a tab onto the right half, then the header split button); make the window narrow; trigger a permission prompt in the right half and click its "Needs permission" pill | Both agents run and render at the right width (no garbled TUI after resize); the popover stays inside the right half and scrolls; its keys go to the right agent; the timeline switches when you click into each half |
 | M4-8 | In a split, close the split with each half's ×, with the tab menu "Close split", and by closing one half's tab; restart the app while split | No terminal closes or restarts except the one whose tab was closed; the split comes back after the restart (agent tabs show their "Start" prompt as usual) |
 | M4-9 | Timeline with a live Claude Code session: ask it to read a few files, edit one, run a command, and keep a to-do list (TodoWrite) | Activity rows appear within about a second, newest first, with read/edit/command letters, running → done with durations; a "New prompt" line per prompt; the plan shows the to-do items with `done / total`; a denied permission shows "denied" |
 | M4-10 | Same session: open Changed files; click the edited file; edit a file in another editor; `git commit` from an external terminal | Edited file listed under the agent's group with `+n −m`, a Bash-made change under "Other changes"; the diff tab shows HEAD ↔ working copy read-only; the external edit appears after ~1 s; after the external commit the list empties after the next file event or the refresh button |
@@ -153,9 +153,9 @@ Preparation: a build that contains the fixes (0.3.1 installer, or `npm --prefix 
 | F-8 | Open a file in the viewer, change it without saving, close the window (hides), then tray → **Quit Kotilo** | The window comes back with the unsaved-changes prompt; Cancel keeps the app running; Discard quits; the agents' processes are gone (Task Manager) |
 | F-9 | Turn the setting off | The tray icon disappears at once; closing the window quits the app as before (D13) |
 | F-10 | Rebuild/restart the hub first. Ask Claude something that makes it use its question tool ("ask me with AskUserQuestion which of two colours I prefer"); then ask for a plan in plan mode (Shift+Tab) and let it finish | No permission card for either: the pane shows "waiting for input" and the question is answered in the terminal itself (arrows, Tab, Enter work there) |
-| F-11 | Click into the terminal, let Claude ask for a real permission (e.g. a Bash command) | The card's **Allow once** has focus; Tab moves to the other buttons; Enter/Esc pressed in the same instant the card appears do nothing |
-| F-12 | Switch to another app while Claude works; come back after the card appeared | The card gets focus when the window is active again (within a second); text typed in the composer is never moved to the card |
-| F-13 | Allow a request from the card | A small note ("Allowed once…") shows in the top-right corner for ~2 s; the agent's prompt rows at the bottom stay readable |
+| F-11 | Click into the terminal, let Claude ask for a real permission (e.g. a Bash command) | The focus stays in the terminal and typing goes to Claude; the card is in the Agents panel (D-094) |
+| F-12 | Switch to another app while Claude works; come back after the card appeared | The terminal or composer that had the focus keeps it; text typed there is never moved to the card |
+| F-13 | Allow a request from the card | The row says "Allow sent", then "Allowed, confirmed"; nothing covers the terminal |
 | F-14 | Add a second workspace; on the **Workspaces** tab click the other one; on **Files** open the "name ▾ branch" switcher, search and pick; Ctrl+1 / Ctrl+2 | Each switches the active workspace (● moves); a click on the list jumps to **Files**, the switcher stays on it; the **Workspaces** tab shows a red number while an agent in another workspace waits for permission |
 | F-15 | Copy a line of text; right-click into Claude's prompt, then into a plain PowerShell prompt; in Claude also try Shift+right click | Each pastes the text exactly once; selecting text and right-clicking still copies it |
 
@@ -167,8 +167,8 @@ Preparation: a 0.3.2 build; Claude Code installed; Task Manager → Details sort
 |---|---|---|
 | G-1 | In a Claude pane ask for a long-running script (e.g. `python -c "while True: pass"` started in the background); `/exit` Claude but keep the tab | A strip "Agent exited – 1 process still running: python.exe" appears within a few seconds; **Stop** ends the process (Task Manager) and the strip goes away |
 | G-2 | Same as G-1, then close the tab instead of pressing Stop | The script process is gone from Task Manager within a few seconds |
-| G-3 | Make Claude ask for a command that matches an `ask` rule while auto mode is on (only "1. Yes / 2. No") | The pane turns red (needs permission) even if no hook arrives; the card shows **Allow once / Deny / Answer in terminal**, no "Always" |
-| G-4 | A normal Bash permission with the 3-option dialog | The card shows a second button with Claude's own "don't ask again …" text; pressing it picks option 2 in the terminal |
+| G-3 | Make Claude ask for a command that matches an `ask` rule while auto mode is on (only "1. Yes / 2. No") | The pane turns red (needs permission) even if no hook arrives; the card shows **Allow** and **Deny**, no "Always" option in Details |
+| G-4 | A normal Bash permission with the 3-option dialog | **Details** shows a button with Claude's own "don't ask again …" text; pressing it picks option 2 in the terminal |
 | G-5 | Let a background subagent run ("Waiting for 1 background agent to finish") | Status stays yellow (Working) with "Background: <name>" until the subagent finishes; only then blue/done and the completed toast |
 | G-6 | Opus 5.5 session with ~150k tokens: compare the pane's Context bar with Claude's `/context` | Both show about 15 % (1M window), not 75 % |
 | G-7 | After a busy agent turn, leave Kotilo idle and unfocused for 5 minutes | kotilo, kotilo-hub and WebView2 processes stay near 0 % CPU |
@@ -207,7 +207,7 @@ The `.app.tar.gz` and `.sig` files are for automatic updates and are not needed.
 | MAC-1 | Open the .dmg, drag Kotilo to Applications, double-click it; on the warning click **Done**, then System Settings → Privacy & Security → **Open Anyway** → password → **Open** | Kotilo opens; later starts need no extra step |
 | MAC-2 | Start Kotilo from the Dock or Finder (not from a terminal); open a terminal tab | The terminal opens with your login shell and your normal PATH (`which claude`, `which git` find them); no "install command line developer tools" dialog appears |
 | MAC-3 | Settings → Agents → Agent integrations: install the Claude Code integration | Shows installed; Claude Code is listed as detected |
-| MAC-4 | Start Claude Code in a tab and give it a small task that needs a permission (e.g. run a shell command) | The pane goes Working → Needs permission (permission card) → Done; **Allow once** on the card answers Claude in the terminal |
+| MAC-4 | Start Claude Code in a tab and give it a small task that needs a permission (e.g. run a shell command) | The pane goes Working → Needs permission (permission card) → Done; **Allow** on the card answers Claude in the terminal |
 | MAC-5 | Mission control and Usage pages after MAC-4 | The session appears with its project; usage/cost numbers are filled in |
 | MAC-6 | Quit with ⌘Q, start Kotilo again | Quits within a few seconds; Activity Monitor shows no leftover `kotilo-hub`, `claude` or `node` from Kotilo; the app reopens normally |
 
@@ -274,7 +274,7 @@ Preparation: an installer build from these changes (`./scripts/release.ps1 -Arch
 | # | Steps | Expected |
 |---|---|---|
 | K-1 | Start Kotilo with the deck already running | Within about 2 s the widget shows the open agents with their state; Settings → Agents shows "Connected to Kotilo Deck 1.0.1" (or the installed version) |
-| K-2 | Start a Claude tab and ask for a command that needs permission | The deck shows the request (command text) with Approve/Deny; tapping Approve on the deck runs it in Kotilo and the card shows "Allowed once" |
+| K-2 | Start a Claude tab and ask for a command that needs permission | The deck shows the request (command text) with Approve/Deny; tapping Approve on the deck runs it in Kotilo and the row shows "Allow sent", then "Allowed, confirmed" |
 | K-3 | Ask again and answer with the card in Kotilo | The request disappears from the deck at once |
 | K-4 | Quit the deck, wait a minute, start it again | Kotilo reconnects within 30 s; the log has `deck:` lines only at info/debug, no warnings or errors |
 | K-5 | Start a pomodoro on the deck, pause it, resume it | The status bar shows "Focus" and a countdown, "(paused)" while paused; the chip disappears when the deck quits |
@@ -429,3 +429,19 @@ Preparation: `tauri dev` after `dotnet build hub/AgentHub.sln` (dev app closed),
 | HC-7 | Settings → Agents → turn "Let agents start helper agents" off, run `kotilo-cli ls` | Refused: "turned off in Settings" |
 | HC-8 | macOS: repeat HC-1 and HC-2 | Same behavior (socket under the per-user folder) |
 | HC-9 | After the runs: search the Kotilo logs and the hub database for the task and review text | Not found |
+
+## Permission answers beside the terminal (D-094, D-095)
+
+Preparation: `npm --prefix apps/desktop run tauri dev` (no hub change), started outside Kotilo; Claude Code and Codex signed in; two workspaces.
+
+| # | Steps | Expected |
+|---|---|---|
+| PA-1 | Claude Code: ask for a command that needs permission; **Allow** in the Agents panel row | The command runs; the row says "Allow sent", then "Allowed, confirmed"; the terminal is neither covered nor redrawn |
+| PA-2 | Same with a command that takes a minute (e.g. a test suite) | "Allowed, confirmed" within about a second; "did not accept" never shows while the command runs |
+| PA-3 | Again, with **Deny** in the row | Claude stops at its prompt; the row leaves "Waiting" |
+| PA-4 | Hide the left column (`Ctrl+B`), ask again, click the "Needs permission" pill, **Allow** | Nothing opens before the click; the answer works |
+| PA-5 | Ask again with a command that takes a minute and answer in the terminal itself | The card disappears within about a second, while the command still runs |
+| PA-6 | PA-1 and PA-3 with Codex | As with Claude Code |
+| PA-7 | Codex or Claude: a command a watch rule matches (e.g. `git push --force` in a scratch repository without a remote); press `Enter` in the card, then click **Allow** | `Enter` allows nothing, the card says why; the click allows |
+| PA-8 | An agent asks in workspace A while workspace B is open; **Allow** from the row | Answered and confirmed; workspace B stays open |
+| PA-9 | Answer one request from Kotilo Deck | One key is sent; the row shows the answer |

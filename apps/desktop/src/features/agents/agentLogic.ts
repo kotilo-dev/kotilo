@@ -34,10 +34,13 @@ export interface AgentGroup {
   agents: Agent[];
 }
 
-/** Non-empty state sections in `AGENT_GROUP_ORDER`; inside each, `sortAgents` order. */
-export function groupAgents(agents: Agent[]): AgentGroup[] {
+/**
+ * Non-empty state sections in `AGENT_GROUP_ORDER`; inside each, `sortAgents` order. `stateOf`:
+ * the section of an agent when it is not its record's own state (a wait only the hub knows).
+ */
+export function groupAgents(agents: Agent[], stateOf: (agent: Agent) => AgentState = (a) => a.state): AgentGroup[] {
   const sorted = sortAgents(agents);
-  return AGENT_GROUP_ORDER.map((state) => ({ state, agents: sorted.filter((a) => a.state === state) })).filter(
+  return AGENT_GROUP_ORDER.map((state) => ({ state, agents: sorted.filter((a) => stateOf(a) === state) })).filter(
     (g) => g.agents.length > 0,
   );
 }

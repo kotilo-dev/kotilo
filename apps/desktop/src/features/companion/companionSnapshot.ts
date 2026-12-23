@@ -7,6 +7,7 @@
  */
 import type { SessionDto } from "../../lib/hubTypes";
 import type { AdapterDefinition, Agent } from "../../lib/ipc";
+import type { GoneRequests } from "../../stores/permissionAnswerStore";
 import { pendingPermissionOf } from "../agents/pendingPermission";
 import { hasScreenPermissionRule, permissionKeysOf } from "../agents/permissionKeys";
 import { matchSession, paneVisualState, type PaneVisualState } from "../workspace/paneSession";
@@ -38,6 +39,8 @@ export interface DeckAgentsState {
 /** Where a deck decision goes: the pane and the keys the permission card would send. */
 export interface ApprovalTarget {
   paneId: string;
+  /** When the wait began (epoch ms). */
+  since: number;
   allowKey: string;
   denyKey: string;
 }
@@ -55,6 +58,8 @@ export interface SnapshotInput {
   definitions: readonly AdapterDefinition[];
   displayName: (adapterId: string) => string;
   kindLabel: (agent: Agent) => string;
+  /** Requests answered in the terminal itself (D-094). */
+  gone?: GoneRequests;
 }
 
 export interface Snapshot {
@@ -124,7 +129,7 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
       ),
     );
 
-    const pending = pendingPermissionOf(session, agent, definition);
+    const pending = pendingPermissionOf(session, agent, definition, input.gone ?? {});
     const keys = permissionKeysOf(definition);
     if (pending && keys) {
       const { permission, requestKey } = pending;
@@ -134,7 +139,7 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
           { detail: permission.command ?? permission.path ?? undefined },
         ),
       );
-      targets[requestKey] = { paneId: pane.paneId, allowKey: keys.allowOnce, denyKey: keys.deny };
+      targets[requestKey] = { paneId: pane.paneId, since: Date.parse(permission.since), allowKey: keys.allowOnce, denyKey: keys.deny };
     }
   }
 

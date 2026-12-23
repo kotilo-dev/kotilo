@@ -126,13 +126,13 @@ Uygulama işareti + ad, workspace sekmeleri (sekme başında durum noktası), ko
 Avatar · proje · "ajan · branch" · durum noktası; altında son mesajın tek satırı; en altta durum metni (durum renginde) + göreli zaman. Seçili: `--surface-4` + `1px rgba(accent,0.35)`. Blocked noktada hale.
 
 ### 7.3 Ajan başlık şeridi (1, 2)
-Avatar · proje + "ajan · branch · model" · **durum etiketi** · boşluk · context çubuğu (120px) · oturum token/maliyet · panel eylemleri. Durum etiketi: 26px yükseklik, 13px yarıçap, durum zemini + mürekkep, Working'de spin ikonu, Blocked'da pulse noktası.
+Avatar · proje + "ajan · branch · model" · **durum etiketi** · boşluk · context çubuğu (120px) · oturum token/maliyet · panel eylemleri. Durum etiketi: 26px yükseklik, 13px yarıçap, durum zemini + mürekkep, Working'de spin ikonu, Blocked'da pulse noktası. İzin beklerken etiket düğmedir (sonunda ok) ve §7.5 penceresini açar.
 
 ### 7.4 Ajan paneli çerçevesi (1, 2)
 Çalışırken `1px rgba(working,0.28)` + 4px hale; izin beklerken `1px rgba(blocked,0.55)` + hale + yumuşak parıltı; boşta nötr `--border`.
 
-### 7.5 İzin kartı (2)
-Terminal alanının altında yüzen kart. Başlık: kalkan ikonu + "<Ajan> wants to run a command" + "proje · waiting 1m 12s" + **risk etiketi** (örn. "Writes to a database", "Deletes files", "Network access"). Gövde: komut / dosya yolu kod bloğu. Eylemler: **Allow once** (birincil, Enter), **Always allow in this project**, **Deny** (Esc, kırmızı kenarlı), sağda "Answer in terminal" bağlantısı. Sonuç: yeşil (izin) / mavi (ret) şerit, hangi tuşun gönderildiğini söyler. Odak kart açılınca birincil butona gelir.
+### 7.5 İzin kartı
+Terminalin üstünde ya da altında **durmaz** (D-094). İki yerde aynı bileşen (`PermissionActions`): Agents panelinde bekleyen satırın altında ve bölme başlığındaki durum etiketine tıklayınca açılan pencerede (en çok 380px; `Esc` ya da dışarı tıklama kapatır, cevap göndermez). İçerik: tek satır komut / dosya yolu (terminal zemini, Mono), izleme kuralı ve **risk etiketi** (örn. "Writes to a database"), **Details**, **Allow** (birincil, Enter), **Deny** (kırmızı kenarlı, Esc). Details aşağı açılır: tam komut, çalışma dizini, izleme kuralı, ajan sunuyorsa kalıcı izin. İzleme kuralına takılan istekte Allow ikincil düğmedir, `Enter` kapalıdır ve kart nedenini yazar (D-095); risk etiketi yalnızca görseldir. Odak yalnızca hiçbir yerdeyken en uzun bekleyen satıra gelir; terminalden ve giriş kutularından alınmaz. Sonuç satırda yazar: gönderildi, doğrulandı ya da "ajan kabul etmedi" + terminale git. Soru soran satır yalnızca terminale götürür.
 
 ### 7.6 Giriş kutusu – composer (1)
 `❯` işareti · tek satır girdi (çok satıra genişler) · eklenen bağlam rozetleri (`@approval.ts`) · mikrofon (dikte) · gönder (accent). Terminale yazmayı engellemez.

@@ -310,7 +310,7 @@ Bölmenin yolları:
 - Bir ajanın başlık şeridindeki bölme düğmesine tıklayın: o ajan solda kalır, yanındaki
   sekme (tek sekmeyse yeni bir terminal) sağda açılır.
 
-Her yarının ince bir başlık satırı, ayrıca kendi başlık şeridi, izin kartı ve mesaj
+Her yarının ince bir başlık satırı, ayrıca kendi başlık şeridi ve mesaj
 kutusu vardır. Tek bölmeye dönmek için:
 
 - bir yarının başlık satırındaki **×** o yarıyı kaldırır (sekmesi sekme olarak açık
@@ -320,8 +320,7 @@ kutusu vardır. Tek bölmeye dönmek için:
 - yarılardan birinin sekmesini kapatmak da diğerini panelde tek başına bırakır.
 
 Bölmek hiçbir terminali kapatmaz ya da çoğaltmaz. Bölme yeniden açılışta hatırlanır;
-[Zaman akışı](#zaman-akışı) en son odaklanan yarıyı izler. Dar bir yarıda izin kartı
-bölmenin tamamını kaplamak yerine kayar. Başlık şeridindeki bölme düğmesi yalnızca ajan
+[Zaman akışı](#zaman-akışı) en son odaklanan yarıyı izler. Başlık şeridindeki bölme düğmesi yalnızca ajan
 bölmelerinde vardır; düz kabuk sekmeleri sekme menüsüyle ya da sürükleyerek bölünür.
 
 ### Hızlı komutlar
@@ -409,34 +408,46 @@ ajan ve proje, dal ve model, durum ve ne kadar sürdüğü, context penceresinin
 doluluğu, oturumun token'ları (model fiyatı biliniyorsa tahmini maliyeti) ve ajanın en
 çok dolmuş plan limiti. Tire, ajanın o değeri bildirmediği anlamına gelir. Terminal
 renkli bir çerçeve de alır: çalışırken ince amber bir kenar, sizi beklerken daha
-belirgin kırmızı-turuncu bir kenar ve parıltı. Başlık yalnızca bilgi gösterir;
-terminalden odağı asla almaz.
+belirgin kırmızı-turuncu bir kenar ve parıltı. Başlık terminalden odağı
+asla almaz; ajan izin beklerken durum etiketi [izin kartını](#izin-kartı) açar.
 
 ### İzin kartı
 
-Bir ajan izin istediğinde ve arka plan servisi isteği biliyorsa, o ajanın terminalinin
-alt kısmında bir kart çıkar. Kart ajanın ne yapmak istediğini (komut, dosya ya da
-araç), ne kadar süredir beklediğini ve istek riskli görünüyorsa bir risk etiketini
-(dosya siliyor, veritabanına yazıyor, ağ erişimi, paket kuruyor, uzak depoya
-gönderiyor) gösterir.
+Bir ajan izin istediğinde **Ajanlar** panelindeki (sol sütunun altı) satırı **Bekleyen**
+bölümüne geçer ve altında bir kart gösterir: komut, dosya ya da araç; istek riskli
+görünüyorsa bir risk etiketi (dosya siliyor, veritabanına yazıyor, ağ erişimi, paket
+kuruyor, uzak depoya gönderiyor) ve eşleşen [izleme kuralının](#izleme-kuralları) adı.
+Bütün çalışma alanlarındaki ajanları oraya geçmeden buradan cevaplayabilirsiniz. Hiçbir
+şey terminali örtmez; ajanın terminaldeki kendi sorusu da her zamanki gibi çalışır.
+
+Sol sütun gizliyse ajanın başlığındaki **İzin bekliyor** etiketine tıklayın; aynı kart
+orada açılır. `Esc` ya da dışarıya tıklamak kartı cevap göndermeden kapatır.
 
 | Düğme | Gönderilen | Etkisi |
 |---|---|---|
-| **Bir kez izin ver** | ajanın kendi tuşu, örn. `1` (Claude Code), `y` (Codex) | Yalnızca bu isteğe izin verir |
-| **Bu projede hep izin ver** | örn. `2` (Claude Code), `p` (Codex); yalnızca ajanın sabit bir tuşu varsa | Ajanın kendi "hep izin ver" seçeneği |
-| **Reddet** | örn. `Esc`, `n` (Cursor CLI) | Reddeder; ajana bunun yerine ne yapması gerektiğini söyleyin |
-| **Terminalde cevapla** | hiçbir şey | Kartı bu istek için gizler ve terminale odaklanır |
+| **İzin ver** | ajanın kendi tuşu, örn. `1` (Claude Code, Codex) | Yalnızca bu isteğe izin verir |
+| **Reddet** | örn. `Esc` | Reddeder; ajana bunun yerine ne yapması gerektiğini söyleyin |
+| **Ayrıntılar** | hiçbir şey | Tam komutu, çalışma dizinini, izleme kuralını ve ajan sunuyorsa kendi "hep izin ver" seçeneğini gösterir |
+| **Terminalde cevapla** | hiçbir şey | Terminale gider; tuşları doğrulanmamış ajanlarda ve ayrıntısız isteklerde çıkar |
 
 Tuşlar her ajanın tanımından gelir; [Desteklenen ajanlar](#desteklenen-ajanlar)
 tablosu bunları listeler. Cursor CLI'da kart, sorusu terminal ekranında tanındığında
 komut ayrıntısı olmadan çıkar.
 
 Düğmeler ajanın kendi tuşlarına onun terminalinde basar; sonuç, ajanın sorusunu
-kendiniz cevaplamakla tamamen aynıdır. Terminalin altındaki kısa bir not hangi tuşun
-gönderildiğini doğrular. Odak kartın içindeyken `Enter` bir kez izin verir, `Esc`
-reddeder; bunun dışında `Esc` terminalindir. Odak yalnızca kart görünür ve odaktaki
-pencerede açıldığında **Bir kez izin ver**'e geçer. Tuşları doğrulanmamış ajanlarda
-yalnızca **Terminalde cevapla** sunulur.
+kendiniz cevaplamakla tamamen aynıdır. Kotilo Deck'i kullandığınızda da her istek bir kez
+cevaplanır. Satır ardından cevabın ne olduğunu yazar:
+
+- **gönderildi**: tuş terminale iletildi;
+- **doğrulandı**: ajan devam etti ya da sorusu ekrandan kalktı;
+- **ajan cevabı kabul etmedi**: aynı soru yaklaşık dört saniye sonra hâlâ ekrandadır;
+  yanındaki düğme sizi terminale götürür.
+
+Odak paneldeki kartın içindeyken `Enter` izin verir, `Esc` reddeder. Bir izleme kuralı
+eşleştiyse `Enter` kapalıdır ve **İzin ver**'e tıklarsınız; risk etiketi tek başına tuşları
+değiştirmez. Kart odağı yalnızca başka hiçbir yerde değilken alır, terminalden ya da bir
+metin kutusundan asla almaz. Ajan size seçenekli bir soru sorduğunda satır bunu yazar ve
+sizi terminale götürür.
 
 ### Mesaj kutusu
 
@@ -516,13 +527,13 @@ ve yanıt metni gönderilmeden önce silinir; yalnızca uzunluğu kalır.
 | Ajan | Entegrasyonun yazdığı yer | İzin kartı tuşları | Kullanım | Sınırlar |
 |---|---|---|---|---|
 | Claude Code | `~/.claude/settings.json` | `1` · `2` (hep) · `Esc` | Konuşma kayıtlarından | Plan limitleri status line yardımcısıyla: Ayarlar → Ajanlar → Claude Code → **Plan limitlerini göster (status line)** (yalnız Pro/Max) |
-| Codex CLI | `~/.codex/hooks.json` | `y` · `p` (hep, sunulduğunda) · `Esc` | Oturum dosyalarından, plan limitleriyle | Hook'ları `/hooks`'ta onaylayın; "cevap bekliyor" sinyali yok |
+| Codex CLI | `~/.codex/hooks.json` | `1` · `2` (hep, sunulduğunda) · `Esc` | Oturum dosyalarından, plan limitleriyle | Hook'ları `/hooks`'ta onaylayın; "cevap bekliyor" sinyali yok |
 | GitHub Copilot CLI | `~/.copilot/hooks/agenthub.json` (kendi dosyası) | `1` · `Esc` | Yalnızca düzgün bir `/exit`'ten sonra; maliyet yok (Copilot premium istek faturalar) | Plan limiti yok |
 | Gemini CLI | `~/.gemini/settings.json` | `1` · `Esc` | Sohbet kayıtlarından | Hook'lar yalnızca güvenilen klasörlerde çalışır; bir retten sonra kart sonraki prompt'a kadar kalır |
 | Qwen Code | `~/.qwen/settings.json` | `1` · `2` (hep) · `Esc` | Sohbet kayıtlarından | — |
 | Factory Droid | `~/.factory/hooks.json` (ya da `settings.json`'daki `hooks`) | henüz yok — terminalde cevaplayın | Oturum ayarlarından | Değişiklik bir sonraki oturumda geçerli olur |
 | OpenCode (v2) | `~/.config/opencode/plugins/` içinde bir eklenti | `Enter` · `Esc` | Veritabanından | Henüz bir terminal sekmesine bağlanmıyor; kurulumdan sonra OpenCode'u yeniden başlatın |
-| Cursor CLI | `~/.cursor/hooks.json` | `y` · `n` | Veri yok | İzin soruları ekranda tanınır, ayrıntısız |
+| Cursor CLI | `~/.cursor/hooks.json` | `y` · `Esc` | Veri yok | İzin soruları ekranda tanınır, ayrıntısız |
 
 Gemini CLI, Qwen Code, Factory Droid ve Cursor CLI belgelerine göre yapıldı ve henüz
 gerçek bir kurulumda denenmedi. Bir ajan tuşlarını değiştirdiyse **Terminalde
@@ -537,7 +548,7 @@ Başka herhangi bir ajan CLI'ı kod yazmadan eklenebilir. **Ayarlar → Ajanlar*
    görünen ad, avatar harfi ve rengi.
 2. **Başlatma**: **Yeni ajan**'ın çalıştırdığı komut, argümanları ve ajanı terminalde
    tanıyan, kurulu olup olmadığını söyleyen çalıştırılabilir dosya adları.
-3. **İzin tuşları** (isteğe bağlı): kartın **Bir kez izin ver**, **Her zaman izin ver**
+3. **İzin tuşları** (isteğe bağlı): kartın **İzin ver**, **Her zaman izin ver**
    ve **Reddet** için gönderdiği tuşlar. Tuş yazımı: bir karakter (`y`, `1`), adlı bir
    tuş (`Enter`, `Esc`, `Tab`, `Space`, `Up`, `Down`, `Left`, `Right`),
    `Ctrl+<harf>` ya da boşlukla ayrılmış birkaçı (`Down Enter`). Tuş yoksa kart
@@ -646,7 +657,8 @@ yerine `Ctrl+Shift+A`'yı kullanın.
 ajanın kendi izin sistemi verir, hook çağrıyı her zaman geçirir; böylece Kotilo kapalı
 ya da yanlış ayarlı olsa bile ajan durmaz. Eşleşme üç yerde görünür:
 
-- **İzin kartı:** kart o çağrı içinse risk etiketinin üstünde "Kural: <ad>" etiketi.
+- **İzin kartı:** kart o çağrı içinse risk etiketinin üstünde "Kural: <ad>" etiketi; böyle
+  bir isteğe `Enter` izin vermez, tıklama verir.
 - **Zaman çizelgesi:** araç satırında küçük bir uyarı işareti; üzerine gelince kural adı.
 - **Bildirim:** çağrı sana sormadan çalıştıysa "<kural> · <araç>". İzin isteyen çağrı
   ikinci bir bildirim üretmez; kural adı izin bildirimine eklenir. Aynı kural ve oturum
@@ -689,7 +701,7 @@ uygulamasıdır. Aynı bilgisayarda çalışıyorsa Kotilo ona kendiliğinden, h
 gerektirmeden bağlanır: Deck'teki Agent Status bileşeni ajanlarınızı, sizi bekleyen izin
 isteklerini ve bugünkü token ile maliyeti gösterir; onaylamayı ya da reddetmeyi Deck'ten
 yapabilirsiniz. Deck'teki karar izin kartıyla tam olarak aynı yoldan geçer: ajanın kendi
-"bir kez izin ver" ya da "reddet" tuşunu o terminale gönderir ve kart sonucu gösterir.
+"izin ver" ya da "reddet" tuşunu o terminale gönderir ve ajanın satırı sonucu gösterir.
 Kartın yalnızca terminalde cevaplanabilen istekleri (sorular, tuşları doğrulanmamış
 ajanlar) Deck'te düğmesiz, bekliyor olarak görünür. Başka terminallerdeki ajanlar yalnızca
 durumlarını gösterir.

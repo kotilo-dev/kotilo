@@ -49,6 +49,7 @@ import { navigateToAgent } from "../features/agents/navigate";
 import { installLaunchCommands } from "../features/agents/launch";
 import { installCliBridge } from "../features/helpers/cliBridge";
 import { installUnseenWork } from "../features/agents/unseenWork";
+import { installAnswerWatch, installDialogWatch } from "../features/agents/answerWatch";
 import { installCompanion } from "../features/companion/companionBridge";
 import { useDefinitionsStore } from "../stores/definitionsStore";
 import { installLeftoverListener } from "../stores/leftoverStore";
@@ -144,6 +145,10 @@ export function App() {
   useAssistantBridge();
   // D-056: taskbar badge, "while you were away" toast, hub seen state of own panes.
   useEffect(() => installUnseenWork(), []);
+  // D-094: did the agent take a permission answer (from any surface, in any workspace)?
+  useEffect(() => installAnswerWatch(), []);
+  // … and was a request answered in the terminal itself?
+  useEffect(() => installDialogWatch(), []);
   // D-072: Kotilo Deck companion (snapshots, deck approvals, pomodoro).
   useEffect(() => installCompanion(), []);
 

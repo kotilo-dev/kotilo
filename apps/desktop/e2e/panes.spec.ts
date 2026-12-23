@@ -83,10 +83,11 @@ for (const theme of ["dark", "light"] as const) {
     await claudeAsks(page, YES_NO, "Remove-Item -Recurse dist");
     const card = page.getByRole("region", { name: "Permission request" });
     await expect(card).toBeVisible();
-    await expect(card.getByRole("button", { name: /^Allow once/ })).toBeVisible();
+    await expect(card.getByRole("button", { name: /^Allow/ })).toBeVisible();
     await expect(card.getByRole("button", { name: /^Deny/ })).toBeVisible();
     // Option 2 is "No" here: no "always" button (it would have sent 2 = No).
     await page.waitForTimeout(1800);
+    await card.getByRole("button", { name: "Details" }).click();
     await expect(card.getByRole("button")).toHaveCount(3);
     await page.screenshot({ path: `test-results/screens/permission-claude-yes-no-${theme}.png` });
     expect(errors, errors.join("\n")).toEqual([]);
@@ -96,13 +97,14 @@ for (const theme of ["dark", "light"] as const) {
     const errors = await openClaudePane(page, theme);
     await claudeAsks(page, THREE_OPTIONS, "npm test -- approval");
     const card = page.getByRole("region", { name: "Permission request" });
+    await card.getByRole("button", { name: "Details" }).click();
     const always = card.getByRole("button", { name: /^Don't ask again for npm test/ });
     await expect(always).toBeVisible();
     await expect(always).toHaveAttribute("title", "Yes, and don't ask again for npm test commands in C:\\src\\orders-service");
-    await page.waitForTimeout(500); // the rise animation
     await page.screenshot({ path: `test-results/screens/permission-claude-always-${theme}.png` });
     await always.click();
-    await expect(page.getByRole("status").filter({ hasText: "Always allowed" })).toContainText("“2”");
+    await expect(page.getByRole("status").filter({ hasText: "Always allow sent" })).toBeVisible();
+    expect(await page.evaluate(() => window.__e2eCompanion.keys)).toEqual([{ paneId: "pane-claude", keys: "2" }]);
     expect(errors, errors.join("\n")).toEqual([]);
   });
 

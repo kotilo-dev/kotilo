@@ -684,7 +684,6 @@ export const en = {
     /** A prompt found on the agent's screen (no hook details, e.g. Cursor CLI). */
     needsPermission: (agent: string) => `${agent} needs permission`,
     readPromptInTerminal: "Read the prompt in the terminal before you answer.",
-    waiting: (project: string, elapsed: string) => `${project} · waiting ${elapsed}`,
     risk: {
       deletesFiles: "Deletes files",
       writesDatabase: "Writes to a database",
@@ -692,15 +691,30 @@ export const en = {
       installsPackages: "Installs packages",
       gitPush: "Pushes to a remote",
     },
-    allowOnce: "Allow once",
+    allow: "Allow",
     alwaysAllow: "Always allow in this project",
     deny: "Deny",
+    details: "Details",
+    directory: "Working directory",
+    watchRules: "Watch rules",
+    noRule: "No rule matched",
+    watchNote: (rule: string) => `Matched the rule “${rule}”. Click to allow; Enter is off.`,
     answerInTerminal: "Answer in terminal",
+    openFromHeader: "Answer the permission request",
+    asksQuestion: "Asks a question",
     keyEnter: "Enter",
     keyEsc: "Esc",
-    resultAllow: (key: string) => `Allowed once. Sent “${key}” to the agent.`,
-    resultAlways: (key: string) => `Always allowed. Sent “${key}” to the agent.`,
-    resultDeny: (key: string) => `Denied. Sent “${key}”; tell the agent what to do instead.`,
+    answer: {
+      sent: {
+        allow: "Allow sent · waiting for the agent",
+        always: "Always allow sent · waiting for the agent",
+        deny: "Deny sent · waiting for the agent",
+      },
+      confirmed: { allow: "Allowed, confirmed", always: "Always allowed, confirmed", deny: "Denied, confirmed" },
+    },
+    notAccepted: "The agent did not accept the answer. Answer it in the terminal.",
+    sendFailed: "The answer could not be sent to the terminal.",
+    goToTerminal: "Go to terminal",
   },
 
   panels: {

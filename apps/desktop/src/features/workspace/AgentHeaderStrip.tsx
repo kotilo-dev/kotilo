@@ -1,7 +1,8 @@
 /**
  * DESIGN_SYSTEM §7.3 agent header strip, above an agent's terminal: avatar · project +
  * "agent · branch · model" · state pill · context bar · session tokens/cost · the agent's
- * most-used plan limit. Display only: it never takes focus from the terminal.
+ * most-used plan limit. Display only, except the state pill while a permission waits: it then
+ * opens the answer popover (D-094).
  */
 import type { ReactNode } from "react";
 import { AgentAvatar, meterColorClass } from "../../app/ui";
@@ -36,6 +37,8 @@ export interface AgentHeaderStripProps {
   actions?: ReactNode;
   /** 0.6: the worktree the agent runs in; its badge replaces the branch in the meta line. */
   worktree?: WorktreeMatch | null;
+  /** Set while a permission waits: the state pill becomes the button of its popover. */
+  permission?: { open: boolean; onToggle: () => void } | null;
   /** The agent writes no usage anywhere Kotilo can read (`usage: none`, e.g. Cursor): the empty metrics say why. */
   noUsageSource?: boolean;
 }
@@ -75,7 +78,21 @@ export function AgentHeaderStrip(p: AgentHeaderStripProps) {
           </span>
         )}
         <span className="shrink-0 whitespace-nowrap" aria-live={urgent ? "assertive" : "polite"}>
-          <PaneStatePill state={p.state} suffix={p.elapsed ?? undefined} background={!!p.background} />
+          {p.permission ? (
+            <button
+              type="button"
+              data-permission-pill
+              aria-expanded={p.permission.open}
+              aria-haspopup="dialog"
+              title={s.permission.openFromHeader}
+              onClick={p.permission.onToggle}
+              className="flex items-center rounded-[13px] border-0 bg-transparent p-0 hover:brightness-110"
+            >
+              <PaneStatePill state={p.state} suffix={p.elapsed ?? undefined} chevron={p.permission.open ? "up" : "down"} />
+            </button>
+          ) : (
+            <PaneStatePill state={p.state} suffix={p.elapsed ?? undefined} background={!!p.background} />
+          )}
         </span>
       </div>
       <div className="flex min-h-[30px] min-w-0 items-center gap-3 text-small text-text-3">

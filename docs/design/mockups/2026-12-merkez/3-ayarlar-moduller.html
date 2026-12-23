@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Kotilo mockup – 3 · Ayarlar › Modüller</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:#0b0c0f}
+button,input{font-family:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #7c9cff;outline-offset:2px}
+.mono{font-family:'Geist Mono',ui-monospace,Consolas,monospace}
+.t{white-space:pre-wrap;overflow-wrap:anywhere}
+a{color:#7c9cff}a:hover{color:#a9bdff}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<template id="tpl">
+<div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; box-sizing: border-box; min-height: 900px; background: #0b0c0f; color: #e7e9ee; font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 1.45">
+<nav aria-label="Main" style="flex: 0 0 48px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0">
+<div aria-hidden="true" style="width: 32px; height: 32px; border-radius: 9px; background: #7c9cff; color: #0b0c0f; display: flex; align-items: center; justify-content: center; font-weight: 700; margin-bottom: 8px">K</div>
+<button aria-label="Workspace" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 10l3 2-3 2M13 15h4"></path></svg></button>
+<button aria-label="Overview" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"></rect><rect x="13" y="3" width="8" height="8" rx="1.5"></rect><rect x="3" y="13" width="8" height="8" rx="1.5"></rect><rect x="13" y="13" width="8" height="8" rx="1.5"></rect></svg></button>
+<button aria-label="Usage" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"></path></svg></button>
+<button aria-label="Reports" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"></path></svg></button>
+<button aria-label="Projects" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg></button>
+<button aria-label="Tasks" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8 12l3 3 5-6"></path></svg></button>
+<button aria-label="Sessions" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></button>
+<button aria-label="Dictation" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0014 0M12 18v3"></path></svg></button>
+<div style="flex: 1"></div>
+<button aria-label="Settings" aria-current="page" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: #25272a; color: #e7e9ee"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"></path></svg></button>
+</nav>
+<nav aria-label="Settings sections" style="flex: 1 1 220px; max-width: 260px; background: #1a1b1f; border-radius: 10px; padding: 14px 8px; display: flex; flex-direction: column; gap: 16px">
+<span style="padding: 0 10px; font-size: 18px; font-weight: 700">Settings</span>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="padding: 0 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #a3a8b4">Interface</span><button style="height: 30px; padding: 0 10px; border-radius: 7px; border: none; text-align: left; background: transparent; color: #c9ccd4; font-size: 13px; font-weight: 400">Appearance</button><button style="height: 30px; padding: 0 10px; border-radius: 7px; border: none; text-align: left; background: transparent; color: #c9ccd4; font-size: 13px; font-weight: 400">Editor</button><button style="height: 30px; padding: 0 10px; border-radius: 7px; border: none; text-align: left; background: transparent; color: #c9ccd4; font-size: 13px; font-weight: 400">Terminal</button><button style="height: 30px; padding: 0 10px; border-radius: 7px; border: none; text-align: left; background: transparent; color: #c9ccd4; font-size: 13px; font-weight: 400">Quick commands</button><button style="height: 30px; padding: 0 10px; border-radius: 7px; border: none; text-align: left; background: transparent; color: #c9ccd4; font-size: 13px; font-weight: 400">Files</button></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="padding: 0 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #a3a8b4">Agents &amp; AI</span><button style="height: 30px; padding: 0 10px; border-radius: 7px; border: none; text-align: left; background: transparent; color: #c9ccd4; font-size: 13px; font-weight: 400">Agents</button><button style="height: 30px; padding: 0 10px; border-radius: 7px; border: none; text-align: left; background: transparent; color: #c9ccd4; font-size: 13px; font-weight: 400">Notifications</button><button style="height: 30px; padding: 0 10px; border-radius: 7px; border: none; text-align: left; background: transparent; color: #c9ccd4; font-size: 13px; font-weight: 400">Usage</button><button style="height: 30px; padding: 0 10px; border-radius: 7px; border: none; text-align: left; background: transparent; color: #c9ccd4; font-size: 13px; font-weight: 400">Watch rules</button></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="padding: 0 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #a3a8b4">Workspace</span><button style="height: 30px; padding: 0 10px; border-radius: 7px; border: none; text-align: left; background: transparent; color: #c9ccd4; font-size: 13px; font-weight: 400">Projects</button><button style="height: 30px; padding: 0 10px; border-radius: 7px; border: none; text-align: left; background: transparent; color: #c9ccd4; font-size: 13px; font-weight: 400">About</button></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="padding: 0 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #a3a8b4">Optional</span><button style="height: 30px; padding: 0 10px; border-radius: 7px; border: none; text-align: left; background: #25272a; color: #e7e9ee; font-size: 13px; font-weight: 600">Modules</button></div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; background: #1a1b1f; border-radius: 10px; padding: 24px 28px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em">Modules</h1>
+<div style="color: #a3a8b4; font-size: 14px; max-width: 640px">Kotilo's core is agents, permissions and files. Everything here is optional: a module that is off has no page, no shortcut and no background work.</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
+<div style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ modules }}" as="m" hint-placeholder-count="7">
+<div style="display: flex; align-items: center; gap: 14px; padding: 10px 14px; background: #25272a; border: 1px solid rgba(255,255,255,0.10); border-radius: 9px">
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1">
+<span style="font-size: 14px; font-weight: 600">{{ m.name }}</span>
+<span style="color: #c9ccd4">{{ m.desc }}</span>
+<span class="mono" style="color: #a3a8b4; font-size: 12px">{{ m.meta }}</span>
+<sc-if value="{{ m.hasLink }}" hint-placeholder-val="{{ false }}">
+<a href="{{ m.link }}" style="font-size: 12px; align-self: flex-start">{{ m.linkLabel }}</a>
+</sc-if>
+</div>
+<span style="color: {{ m.stateInk }}; font-size: 12px; font-weight: 600; width: 28px; text-align: right">{{ m.stateLabel }}</span>
+<button role="switch" aria-checked="{{ m.on }}" aria-label="{{ m.name }}" onClick="{{ m.toggle }}" style="width: 44px; height: 24px; border-radius: 12px; border: none; padding: 3px; background: {{ m.track }}; display: flex; justify-content: {{ m.knob }}; flex: none"><span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; background: {{ m.knobColor }}"></span></button>
+</div>
+</sc-for>
+</div>
+<aside aria-label="Effect" style="flex: 1 1 240px; min-width: 0; background: #0c0d10; border: 1px solid rgba(255,255,255,0.06); border-radius: 9px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #a3a8b4">Navigation with these modules</span>
+<sc-for list="{{ navItems }}" as="n" hint-placeholder-count="7">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="color: {{ n.ink }}">{{ n.label }}</span><span style="color: #a3a8b4; font-size: 12px">{{ n.kind }}</span></div>
+</sc-for>
+<div style="border-top: 1px solid rgba(255,255,255,0.10); padding-top: 10px; color: #c9ccd4">Global shortcuts registered: <span class="mono" style="color: #e7e9ee">{{ shortcuts }}</span></div>
+</aside>
+</div>
+<div style="color: #a3a8b4">Turning a module off keeps its data. Existing installs keep the modules they already use.</div>
+</main>
+</div>
+</template>
+<script>
+(function () {
+  var HOLE = /\{\{\s*([^}]+?)\s*\}\}/g, ONE = /^\s*\{\{\s*([^}]+?)\s*\}\}\s*$/;
+  function get(scope, path) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    return path.split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, scope);
+  }
+  function fill(text, scope) {
+    return text.replace(HOLE, function (_, p) { var v = get(scope, p); return v == null ? '' : String(v); });
+  }
+  function build(node, scope, parent) {
+    if (node.nodeType === 3) { parent.appendChild(document.createTextNode(fill(node.nodeValue, scope))); return; }
+    if (node.nodeType !== 1) return;
+    var tag = node.localName, m;
+    if (tag === 'sc-if') {
+      m = ONE.exec(node.getAttribute('value') || '');
+      if (m && get(scope, m[1])) node.childNodes.forEach(function (c) { build(c, scope, parent); });
+      return;
+    }
+    if (tag === 'sc-for') {
+      m = ONE.exec(node.getAttribute('list') || '');
+      var list = (m && get(scope, m[1])) || [], as = node.getAttribute('as') || 'item';
+      list.forEach(function (item) {
+        var inner = Object.create(scope); inner[as] = item;
+        node.childNodes.forEach(function (c) { build(c, inner, parent); });
+      });
+      return;
+    }
+    var el = node.cloneNode(false);
+    Array.prototype.slice.call(node.attributes).forEach(function (a) {
+      var one = ONE.exec(a.value);
+      if (a.name.indexOf('on') === 0 && one) {
+        el.removeAttribute(a.name);
+        var fn = get(scope, one[1]);
+        if (typeof fn === 'function') el.addEventListener(a.name.slice(2), fn);
+      } else if (a.value.indexOf('{{') !== -1) {
+        el.setAttribute(a.name, fill(a.value, scope));
+      }
+    });
+    parent.appendChild(el);
+    node.childNodes.forEach(function (c) { build(c, scope, el); });
+  }
+  window.DCLogic = function (props) { this.props = props || {}; this.state = {}; };
+  window.DCLogic.prototype.setState = function (patch) {
+    this.state = Object.assign({}, this.state, typeof patch === 'function' ? patch(this.state) : patch);
+    if (this.__render) this.__render();
+  };
+  window.DCLogic.prototype.renderVals = function () { return {}; };
+  window.__mount = function (Component) {
+    var c = new Component({}), root = document.getElementById('root'), tpl = document.getElementById('tpl');
+    c.__render = function () {
+      var frag = document.createDocumentFragment(), vals = c.renderVals();
+      tpl.content.childNodes.forEach(function (n) { build(n, vals, frag); });
+      root.replaceChildren(frag);
+    };
+    c.__render();
+  };
+})();
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { on: { tasks: true, dictation: true, docs: false, assistant: false, mascot: false, deck: false, summary: false } };
+  }
+  renderVals() {
+    const defs = [
+      { id: 'tasks', name: 'Personal tasks', desc: 'A task list with deadlines, reminders and a quick-add window.', meta: 'Adds the Tasks page · Ctrl+Alt+N', route: 'Tasks', key: 'Ctrl+Alt+N' },
+      { id: 'dictation', name: 'Dictation', desc: 'Talk instead of typing, in the composer or in any app.', meta: 'Adds the Dictation page · Ctrl+Alt+D', route: 'Dictation', key: 'Ctrl+Alt+D' },
+      { id: 'docs', name: 'Docs check', desc: 'Flags documentation that has drifted from the code.', meta: 'File tree badges' },
+      { id: 'assistant', name: 'Assistant', desc: 'A small general chat window for quick questions.', meta: 'Separate window · Ctrl+Alt+Space', key: 'Ctrl+Alt+Space' },
+      { id: 'mascot', name: 'Mascot', desc: 'The desktop snail that reacts to agent activity.', meta: 'Separate window' },
+      { id: 'deck', name: 'Kotilo Deck and Pomodoro', desc: 'Connects the Deck companion app and shows the focus timer.', meta: 'Turn this on if you installed Kotilo Deck', link: 'https://github.com/kotilo-dev/kotilo-deck', linkLabel: 'Get Kotilo Deck' },
+      { id: 'summary', name: 'Daily summary', desc: 'A written summary of each day, prepared in the background.', meta: 'Background job · uses your agent CLI' }
+    ];
+    const on = this.state.on;
+    const modules = defs.map((d) => ({
+      name: d.name, desc: d.desc, meta: d.meta, on: !!on[d.id],
+      hasLink: !!d.link, link: d.link || '', linkLabel: d.linkLabel || '',
+      stateLabel: on[d.id] ? 'On' : 'Off',
+      stateInk: on[d.id] ? '#8fe0b6' : '#a3a8b4',
+      track: on[d.id] ? '#7c9cff' : '#4a4d55',
+      knob: on[d.id] ? 'flex-end' : 'flex-start',
+      knobColor: on[d.id] ? '#0b0c0f' : '#e7e9ee',
+      toggle: () => this.setState({ on: Object.assign({}, on, { [d.id]: !on[d.id] }) })
+    }));
+    const core = ['Workspace', 'Overview', 'Usage', 'Reports', 'Projects', 'Sessions'].map((l) => ({ label: l, kind: 'Core', ink: '#e7e9ee' }));
+    const extra = defs.filter((d) => d.route && on[d.id]).map((d) => ({ label: d.route, kind: 'Module', ink: '#7c9cff' }));
+    const keys = defs.filter((d) => d.key && on[d.id]).map((d) => d.key);
+    return { modules: modules, navItems: core.concat(extra), shortcuts: keys.length ? keys.join(', ') : 'none' };
+  }
+}
+window.__mount(Component);
+</script>
+</body>
+</html>

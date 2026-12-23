@@ -217,9 +217,9 @@ test("desktop promo video", async ({ browser }) => {
   await at(17.5);
   await moveTo(page, permission);
   await at(20);
-  const allow = page.getByRole("button", { name: /^Allow once/ });
+  const allow = page.getByRole("button", { name: /^Allow/ });
   await clickWithPointer(page, allow);
-  await expect(page.getByRole("status").filter({ hasText: "Allowed once" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Allow sent" })).toBeVisible();
   await setAgents("working");
   await setSessions(false);
   await write("pane-codex", "\x1b[1;32m✓\x1b[0m Migration applied, running the gateway tests…");

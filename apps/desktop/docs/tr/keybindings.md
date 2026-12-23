@@ -132,19 +132,17 @@ kalan her şey doğrudan terminalde çalışan kabuğa/programa gider.
 
 ### İzin kartı
 
-Bir ajan izin beklerken (arka plan servisi isteği biliyorsa) ajanın terminalinin
-üstünde gösterilir. Bu tuşlar yalnızca odak kartın içindeyken çalışır; terminal kendi
-`Esc` tuşunu korur. Kart görünür ve odaktaki pencerede açılınca odak **Bir kez izin
-ver**'e geçer.
+Ajanlar panelinde bekleyen ajanın altında gösterilir. Bu tuşlar yalnızca odak kartın
+içindeyken çalışır; terminal kendi `Esc` tuşunu korur. Kart odağı yalnızca başka hiçbir
+yerde değilken alır.
 
 | Kısayol | İşlem |
 |---|---|
-| `Enter` | **Bir kez izin ver** (ajanın kendi tuşunu gönderir: Claude Code için `1`, Codex için `y`); odak bir düğmedeyse o düğmeyi çalıştırır |
-| `Esc` | **Reddet** (ajana `Esc` gönderir) |
-| `Tab` / `Shift+Tab` | Bir kez izin ver, Bu projede hep izin ver, Reddet ve Terminalde cevapla arasında gezin |
+| `Enter` | **İzin ver** (ajanın kendi tuşunu gönderir, örn. `1`); odak başka bir düğmedeyse o düğmeyi çalıştırır. Bir izleme kuralı eşleştiyse kapalıdır |
+| `Esc` | **Reddet** (ajanın kendi tuşunu gönderir, örn. `Esc`) |
+| `Tab` / `Shift+Tab` | Düğmeler arasında gezin |
 
-**Terminalde cevapla** kartı o istek için gizler ve terminale odaklanır; böylece
-ajanın kendi sorusunu orada cevaplayabilirsiniz.
+Ajanın başlığından açılan kartta `Esc` yalnızca kartı kapatır.
 
 ### Mesaj kutusu
 

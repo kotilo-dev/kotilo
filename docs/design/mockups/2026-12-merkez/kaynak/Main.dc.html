@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kotilo – permission in the inbox and the terminal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:#0b0c0f}
+button,input{font-family:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #7c9cff;outline-offset:2px}
+.mono{font-family:'Geist Mono',ui-monospace,Consolas,monospace}
+.t{white-space:pre-wrap;overflow-wrap:anywhere}
+a{color:#7c9cff}a:hover{color:#a9bdff}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; box-sizing: border-box; min-height: 900px; background: #0b0c0f; color: #e7e9ee; font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 1.45">
+<nav aria-label="Main" style="flex: 0 0 48px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0">
+<div aria-hidden="true" style="width: 32px; height: 32px; border-radius: 9px; background: #7c9cff; color: #0b0c0f; display: flex; align-items: center; justify-content: center; font-weight: 700; margin-bottom: 8px">K</div>
+<button aria-label="Workspace" aria-current="page" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: #25272a; color: #e7e9ee"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 10l3 2-3 2M13 15h4"></path></svg></button>
+<button aria-label="Overview" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"></rect><rect x="13" y="3" width="8" height="8" rx="1.5"></rect><rect x="3" y="13" width="8" height="8" rx="1.5"></rect><rect x="13" y="13" width="8" height="8" rx="1.5"></rect></svg></button>
+<button aria-label="Usage" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"></path></svg></button>
+<button aria-label="Reports" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"></path></svg></button>
+<button aria-label="Projects" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg></button>
+<button aria-label="Tasks" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"></rect><path d="M8 12l3 3 5-6"></path></svg></button>
+<button aria-label="Sessions" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></button>
+<button aria-label="Dictation" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0014 0M12 18v3"></path></svg></button>
+<div style="flex: 1"></div>
+<button aria-label="Settings" style="width: 40px; height: 40px; border-radius: 9px; border: none; display: flex; align-items: center; justify-content: center; background: transparent; color: #a3a8b4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"></path></svg></button>
+</nav>
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<section aria-label="Inbox" style="flex: 1; min-height: 0; overflow: hidden; background: #1a1b1f; border-radius: 10px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; flex: none"><span aria-hidden="true" style="width: 3px; height: 12px; border-radius: 2px; background: #7c9cff"></span><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #e7e9ee">Inbox</span><div style="flex: 1"></div><label for="flt" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Filter agents</label><input id="flt" type="text" placeholder="Filter" style="width: 110px; height: 24px; box-sizing: border-box; padding: 0 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.10); background: #0c0d10; color: #e7e9ee; font-size: 12px"></div>
+<div style="padding: 0 12px 4px; color: #a3a8b4; font-size: 12px">{{ needCount }} need you · {{ workCount }} working · 1 done</div>
+<div style="padding: 0 8px 10px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px 4px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #ff9d90"><span>Needs you</span><span class="mono">{{ needCount }}</span></div>
+<sc-if value="{{ pending }}" hint-placeholder-val="{{ true }}">
+<article style="background: #25272a; border: 1px solid rgba(255,107,90,0.55); border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 2px #7c9cff">
+<div style="display: flex; align-items: center; gap: 10px"><div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #3a2c33; color: #f0a37d; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">C</div>
+<div style="display: flex; flex-direction: column; min-width: 0; flex: 1"><span style="font-weight: 600">orders-service</span><span style="color: #a3a8b4; font-size: 12px">Claude Code · feature/approval-flow</span></div>
+<span class="mono" style="color: #ff9d90; font-size: 12px; flex: none">9s</span></div>
+<div class="mono t" style="background: #0c0d10; border-radius: 7px; padding: 8px 10px; font-size: 12.5px"><span style="color: #9399a7">$ </span>npm test -- approval</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<button onClick="{{ toggleDetails }}" aria-expanded="{{ detailsOpen }}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.10); background: #2e3035; color: #c9ccd4; font-size: 12px; font-weight: 500; flex: none">Details</button>
+<div style="flex: 1"></div>
+<button onClick="{{ allow }}" style="height: 30px; padding: 0 12px; border-radius: 8px; border: none; background: #e7e9ee; color: #0b0c0f; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex: none">Allow <span class="mono" style="font-size: 11px; color: #3a3d45">Enter</span></button><button onClick="{{ deny }}" style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,107,90,0.5); background: transparent; color: #ff9d90; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; flex: none">Deny <span class="mono" style="font-size: 11px">Esc</span></button></div>
+<sc-if value="{{ detailsOpen }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgba(255,255,255,0.10); padding-top: 8px; font-size: 12px">
+<div style="display: flex; flex-direction: column"><span style="color: #a3a8b4">Working directory</span><span class="mono">C:\src\orders-service</span></div>
+<div style="display: flex; flex-direction: column"><span style="color: #a3a8b4">Watch rules</span><span>No rule matched</span></div>
+<button style="height: 28px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.10); background: #2e3035; color: #e7e9ee; font-size: 13px; font-weight: 500; flex: none; display: flex; align-items: center; gap: 6px; justify-content: center;">Always allow npm test here</button>
+</div>
+</sc-if>
+</article>
+</sc-if>
+<sc-if value="{{ denied }}" hint-placeholder-val="{{ false }}">
+<div style="background: #25272a; border: 1px solid rgba(255,255,255,0.10); border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 2px #7c9cff;">
+<div style="display: flex; align-items: center; gap: 10px"><div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #3a2c33; color: #f0a37d; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">C</div>
+<div style="display: flex; flex-direction: column; min-width: 0; flex: 1"><span style="font-weight: 600">orders-service</span><span style="color: #a3a8b4; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Denied, confirmed · waiting for your instructions</span></div>
+<span class="mono" style="color: #ff9d90; font-size: 12px; flex: none">now</span></div>
+</div>
+</sc-if>
+<article style="background: #25272a; border: 1px solid rgba(255,107,90,0.55); border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 8px; ">
+<div style="display: flex; align-items: center; gap: 10px"><div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #22352f; color: #7fd8b4; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">X</div>
+<div style="display: flex; flex-direction: column; min-width: 0; flex: 1"><span style="font-weight: 600">gateway</span><span style="color: #a3a8b4; font-size: 12px">Codex CLI · feature/db-migration</span></div>
+<span class="mono" style="color: #ff9d90; font-size: 12px; flex: none">1m 21s</span></div>
+<div class="mono t" style="background: #0c0d10; border-radius: 7px; padding: 8px 10px; font-size: 12.5px"><span style="color: #9399a7">$ </span>dotnet ef database update</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="background: rgba(255,107,90,0.16); color: #ff9d90; border-radius: 4px; padding: 3px 8px; font-size: 12px">Watch rule</span><div style="flex: 1"></div>
+<button style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.10); background: #2e3035; color: #e7e9ee; font-size: 13px; font-weight: 500; flex: none; display: flex; align-items: center; gap: 6px; ">Allow</button><button style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,107,90,0.5); background: transparent; color: #ff9d90; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; flex: none">Deny</button></div>
+<span style="color: #a3a8b4; font-size: 12px">Matched the database write rule. Click to allow; Enter is off.</span>
+</article>
+<div style="background: #25272a; border: 1px solid rgba(255,255,255,0.10); border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; ">
+<div style="display: flex; align-items: center; gap: 10px"><div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #3a2c33; color: #f0a37d; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">C</div>
+<div style="display: flex; flex-direction: column; min-width: 0; flex: 1"><span style="font-weight: 600">payments-api</span><span style="color: #a3a8b4; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Outside Kotilo · answer in its terminal</span></div>
+<span class="mono" style="color: #ff9d90; font-size: 12px; flex: none">4m</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px 4px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #f6c86b"><span>Working</span><span class="mono">{{ workCount }}</span></div>
+<sc-if value="{{ allowed }}" hint-placeholder-val="{{ false }}">
+<div style="background: #25272a; border: 1px solid rgba(255,255,255,0.10); border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 0 0 2px #7c9cff;">
+<div style="display: flex; align-items: center; gap: 10px"><div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #3a2c33; color: #f0a37d; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">C</div>
+<div style="display: flex; flex-direction: column; min-width: 0; flex: 1"><span style="font-weight: 600">orders-service</span><span style="color: #a3a8b4; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Allowed, confirmed · Bash npm test -- approval</span></div>
+<span class="mono" style="color: #f6c86b; font-size: 12px; flex: none">3s</span></div>
+</div>
+</sc-if>
+<div style="background: #25272a; border: 1px solid rgba(255,255,255,0.10); border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; ">
+<div style="display: flex; align-items: center; gap: 10px"><div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #3a2c33; color: #f0a37d; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">C</div>
+<div style="display: flex; flex-direction: column; min-width: 0; flex: 1"><span style="font-weight: 600">docs-site</span><span style="color: #a3a8b4; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Edit · CHANGELOG.md</span></div>
+<span class="mono" style="color: #f6c86b; font-size: 12px; flex: none">2m 09s</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px 4px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #9cc8ff"><span>Done, not seen</span><span class="mono">1</span></div>
+<div style="background: #25272a; border: 1px solid rgba(255,255,255,0.10); border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; ">
+<div style="display: flex; align-items: center; gap: 10px"><div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #262f45; color: #8ab4f8; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">G</div>
+<div style="display: flex; flex-direction: column; min-width: 0; flex: 1"><span style="font-weight: 600">billing-api</span><span style="color: #a3a8b4; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Refactored invoice totals; 5 files changed</span></div>
+<span class="mono" style="color: #9cc8ff; font-size: 12px; flex: none">4m</span></div>
+</div>
+</div>
+</section>
+<section aria-label="Files" style="flex: none; background: #1a1b1f; border-radius: 10px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; flex: none"><div role="tablist" aria-label="Workspace panel" style="display: flex; gap: 4px"><button role="tab" aria-selected="false" style="height: 24px; padding: 0 8px; border-radius: 6px; border: none; background: transparent; color: #a3a8b4; font-size: 11px; font-weight: 600; letter-spacing: 0.08em">WORKSPACES</button><button role="tab" aria-selected="true" style="height: 24px; padding: 0 8px; border-radius: 6px; border: none; background: #25272a; color: #e7e9ee; font-size: 11px; font-weight: 600; letter-spacing: 0.08em">FILES</button><button role="tab" aria-selected="false" style="height: 24px; padding: 0 8px; border-radius: 6px; border: none; background: transparent; color: #a3a8b4; font-size: 11px; font-weight: 600; letter-spacing: 0.08em">WORKTREES</button></div></div>
+<div style="padding: 0 6px 8px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 8px 0 8px; border-radius: 6px;  color: #c9ccd4"><span style="color: #a3a8b4; display: flex"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg></span><span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">docs</span></div>
+<div style="display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 8px 0 22px; border-radius: 6px;  color: #c9ccd4"><span style="color: #a3a8b4; display: flex"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7zM14 3v4h4"></path></svg></span><span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">approval-plan.md</span><span class="mono" style="color: #f6c86b; font-size: 11px">U</span></div>
+<div style="display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 8px 0 8px; border-radius: 6px;  color: #c9ccd4"><span style="color: #a3a8b4; display: flex"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg></span><span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">src</span></div>
+<div style="display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 8px 0 22px; border-radius: 6px;  color: #c9ccd4"><span style="color: #a3a8b4; display: flex"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg></span><span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">approval</span></div>
+<div style="display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 8px 0 36px; border-radius: 6px;  color: #c9ccd4"><span style="color: #a3a8b4; display: flex"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7zM14 3v4h4"></path></svg></span><span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">approval.ts</span><span class="mono" style="color: #f6c86b; font-size: 11px">M</span></div>
+<div style="display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 8px 0 36px; border-radius: 6px;  color: #c9ccd4"><span style="color: #a3a8b4; display: flex"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7zM14 3v4h4"></path></svg></span><span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">cancelled.test.ts</span><span class="mono" style="color: #f6c86b; font-size: 11px">U</span></div>
+</div>
+</section>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 36px">
+<div role="tablist" aria-label="Terminals in this workspace" style="display: flex; flex-wrap: wrap; gap: 4px">
+<button role="tab" aria-selected="true" style="height: 30px; padding: 0 12px; border-radius: 8px; border: none; background: #1a1b1f; color: #e7e9ee; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{ wsDot }}"></span>Claude Code</button><button role="tab" aria-selected="false" style="height: 30px; padding: 0 12px; border-radius: 8px; border: none; background: transparent; color: #a3a8b4; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px">PowerShell</button>
+</div>
+<button aria-label="New terminal" style="height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.10); background: #1a1b1f; color: #c9ccd4; font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 6px; flex: none"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg></button><button aria-label="New agent" style="height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.10); background: #1a1b1f; color: #c9ccd4; font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 6px; flex: none">New agent<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button><button aria-label="Quick commands" style="height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.10); background: #1a1b1f; color: #c9ccd4; font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 6px; flex: none"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"></path></svg></button><button aria-label="Files in this terminal" style="height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.10); background: #1a1b1f; color: #c9ccd4; font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 6px; flex: none"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7zM14 3v4h4"></path></svg></button>
+<div style="flex: 1"></div>
+<div role="group" aria-label="Columns" style="display: flex; gap: 4px; padding: 3px; background: #1a1b1f; border-radius: 8px"><button aria-pressed="false" style="height: 24px; padding: 0 10px; border-radius: 6px; border: none; background: transparent; color: #a3a8b4; font-size: 12px; font-weight: 500">Viewer</button><button aria-pressed="false" style="height: 24px; padding: 0 10px; border-radius: 6px; border: none; background: transparent; color: #a3a8b4; font-size: 12px; font-weight: 500">Timeline</button></div>
+</div>
+<section aria-label="Agent" style="flex: 1; min-height: 0; box-sizing: border-box; background: #1a1b1f; border: 1px solid {{ paneBorder }}; border-radius: 10px; display: flex; flex-direction: column">
+<sc-if value="{{ pending }}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 46px; padding: 4px 12px; flex: none">
+<div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #3a2c33; color: #f0a37d; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">C</div>
+<div style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 600; font-size: 14px">orders-service</span><span style="color: #a3a8b4; font-size: 12px">Claude Code · feature/approval-flow</span></div>
+<button onClick="{{ togglePill }}" aria-expanded="{{ pillOpen }}" style="height: 24px; padding: 0 8px 0 10px; border-radius: 12px; border: 1px solid rgba(255,107,90,0.5); background: rgba(255,107,90,0.16); color: #ff9d90; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #ff6b5a"></span>Needs permission<span aria-hidden="true" style="display: flex"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></span></button>
+<div style="flex: 1"></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #a3a8b4"><span>Context</span><div style="width: 80px; height: 5px; border-radius: 3px; background: #2e3035"><div style="width: 41%; height: 5px; border-radius: 3px; background: #7c9cff"></div></div><span class="mono" style="color: #e7e9ee">41%</span><span class="mono" style="color: #e7e9ee">$1.24</span></div>
+<sc-if value="{{ pillOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 44px; left: 236px; width: 340px; z-index: 2; background: #25272a; border: 1px solid rgba(255,107,90,0.5); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 18px 50px rgba(0,0,0,0.55)">
+<span style="font-weight: 600">Claude Code wants to run a command</span>
+<div class="mono t" style="background: #0c0d10; border-radius: 7px; padding: 8px 10px; font-size: 12.5px"><span style="color: #9399a7">$ </span>npm test -- approval</div>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button onClick="{{ allow }}" style="height: 30px; padding: 0 12px; border-radius: 8px; border: none; background: #e7e9ee; color: #0b0c0f; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex: none">Allow</button><button onClick="{{ deny }}" style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,107,90,0.5); background: transparent; color: #ff9d90; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; flex: none">Deny</button></div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ allowed }}" hint-placeholder-val="{{ false }}">
+<div style="position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 46px; padding: 4px 12px; flex: none">
+<div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #3a2c33; color: #f0a37d; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">C</div>
+<div style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 600; font-size: 14px">orders-service</span><span style="color: #a3a8b4; font-size: 12px">Claude Code · feature/approval-flow</span></div>
+<span style="height: 24px; padding: 0 10px; border-radius: 12px; background: rgba(242,180,64,0.16); color: #f6c86b; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #f2b440"></span>Working</span>
+<div style="flex: 1"></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #a3a8b4"><span>Context</span><div style="width: 80px; height: 5px; border-radius: 3px; background: #2e3035"><div style="width: 41%; height: 5px; border-radius: 3px; background: #7c9cff"></div></div><span class="mono" style="color: #e7e9ee">41%</span><span class="mono" style="color: #e7e9ee">$1.24</span></div>
+
+</div>
+</sc-if>
+<sc-if value="{{ denied }}" hint-placeholder-val="{{ false }}">
+<div style="position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 46px; padding: 4px 12px; flex: none">
+<div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #3a2c33; color: #f0a37d; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none">C</div>
+<div style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 600; font-size: 14px">orders-service</span><span style="color: #a3a8b4; font-size: 12px">Claude Code · feature/approval-flow</span></div>
+<span style="height: 24px; padding: 0 10px; border-radius: 12px; background: rgba(255,107,90,0.16); color: #ff9d90; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #ff6b5a"></span>Waiting for you</span>
+<div style="flex: 1"></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #a3a8b4"><span>Context</span><div style="width: 80px; height: 5px; border-radius: 3px; background: #2e3035"><div style="width: 41%; height: 5px; border-radius: 3px; background: #7c9cff"></div></div><span class="mono" style="color: #e7e9ee">41%</span><span class="mono" style="color: #e7e9ee">$1.24</span></div>
+
+</div>
+</sc-if>
+<div class="mono" style="flex: 1; margin: 0 8px; padding: 16px 20px; background: #0c0d10; border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; font-size: 13.5px; line-height: 1.6; color: #c9ccd4">
+<div class="t"><span style="color: #7c9cff">❯ </span><span style="color: #e7e9ee">Map cancelled provider answers to Rejected and cover it with a test</span></div>
+<div class="t" style="margin-top: 14px"><span style="color: #46c58a">● </span>I'll reproduce the failing approval test first, then fix the mapping.</div>
+<div class="t" style="margin-top: 14px"><span style="color: #46c58a">● </span>Read src/approval/approval.ts <span style="color: #9399a7">(42 lines)</span></div>
+<div class="t"><span style="color: #46c58a">● </span>Edit src/approval/approval.ts <span style="color: #8fe0b6">+12</span> <span style="color: #ff9d90">−3</span></div>
+<div class="t"><span style="color: #46c58a">● </span>Write src/approval/cancelled.test.ts <span style="color: #8fe0b6">+28</span></div>
+<sc-if value="{{ pending }}" hint-placeholder-val="{{ true }}">
+<div>
+<div class="t" style="margin-top: 14px"><span style="color: #f2b440">● </span>Running the approval tests.</div>
+<div class="t" style="color: #9399a7">────────────────────────────────────────────────────────────────────────</div>
+<div class="t" style="color: #e7e9ee">Bash command</div>
+<div class="t" style="margin-top: 14px">  npm test -- approval</div>
+<div class="t" style="color: #9399a7">  Run the approval tests</div>
+<div class="t" style="color: #e7e9ee; margin-top: 14px">Do you want to proceed?</div>
+<div class="t"><span style="color: #7c9cff">❯ 1. Yes</span></div>
+<div class="t">  2. Yes, and don't ask again for npm test commands in C:\src\orders-service</div>
+<div class="t">  3. No, and tell the agent what to do differently <span style="color: #9399a7">(esc)</span></div>
+</div>
+</sc-if>
+<sc-if value="{{ allowed }}" hint-placeholder-val="{{ false }}">
+<div>
+<div class="t" style="margin-top: 14px"><span style="color: #f2b440">● </span>Bash npm test -- approval</div>
+<div class="t" style="color: #9399a7">  Running… 3s</div>
+</div>
+</sc-if>
+<sc-if value="{{ denied }}" hint-placeholder-val="{{ false }}">
+<div>
+<div class="t" style="margin-top: 14px"><span style="color: #ff6b5a">● </span>Bash npm test -- approval</div>
+<div class="t" style="color: #9399a7">  Denied by you. What should I do instead?</div>
+</div>
+</sc-if>
+</div>
+<div style="margin: 8px; background: #25272a; border: 1px solid rgba(255,255,255,0.10); border-radius: 10px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px">
+<span aria-hidden="true" class="mono" style="color: #7c9cff">❯</span>
+<label for="msg" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Message the agent</label>
+<input id="msg" type="text" placeholder="Message the agent… @ to mention a file" style="flex: 1; min-width: 0; height: 32px; background: transparent; border: none; outline: none; color: #e7e9ee; font-size: 13px">
+<button aria-label="Dictate" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.10); background: #2e3035; color: #c9ccd4; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0014 0M12 18v3"></path></svg></button>
+<button aria-label="Send" style="width: 32px; height: 32px; border-radius: 8px; border: none; background: #7c9cff; color: #0b0c0f; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+</div>
+</div>
+</section>
+<footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; min-height: 24px; padding: 0 6px; font-size: 12px; color: #a3a8b4">
+<span style="display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"></circle><circle cx="6" cy="18" r="2.5"></circle><circle cx="18" cy="8" r="2.5"></circle><path d="M6 8.5v7M18 10.5c0 3-3 3.5-6 3.5H9"></path></svg>orders-service · feature/approval-flow</span><div style="flex: 1"></div>
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #ff6b5a"></span><span class="mono" style="color: #c9ccd4">{{ needCount }}</span><span>waiting</span></span><span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #f2b440"></span><span class="mono" style="color: #c9ccd4">{{ workCount }}</span><span>working</span></span><span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #5aa9ff"></span><span class="mono" style="color: #c9ccd4">1</span><span>done</span></span>
+</footer>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { answer: null, details: false, pill: false };
+  }
+  renderVals() {
+    const a = this.state.answer;
+    const pending = a === null;
+    return {
+      pending: pending,
+      allowed: a === 'allow',
+      denied: a === 'deny',
+      detailsOpen: pending && this.state.details,
+      pillOpen: pending && this.state.pill,
+      needCount: a === 'allow' ? 2 : 3,
+      workCount: a === 'allow' ? 2 : 1,
+      wsDot: a === 'allow' ? '#f2b440' : '#ff6b5a',
+      paneBorder: a === 'allow' ? 'rgba(242,180,64,0.45)' : 'rgba(255,107,90,0.6)',
+      allow: () => this.setState({ answer: 'allow', details: false, pill: false }),
+      deny: () => this.setState({ answer: 'deny', details: false, pill: false }),
+      toggleDetails: () => this.setState({ details: !this.state.details }),
+      togglePill: () => this.setState({ pill: !this.state.pill })
+    };
+  }
+}
+</script>
+</body>
+</html>

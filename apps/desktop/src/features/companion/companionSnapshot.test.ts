@@ -43,7 +43,7 @@ describe("buildSnapshot", () => {
     expect(snap.state.approvals).toEqual([
       { id, agentId: "pane:p1", summary: "Bash", detail: "cargo build --release", requestedAt: Date.parse("2026-10-04T10:00:00Z") },
     ]);
-    expect(snap.targets[id]).toEqual({ paneId: "p1", allowKey: "1", denyKey: "Esc" });
+    expect(snap.targets[id]).toEqual({ paneId: "p1", since: Date.parse("2026-10-04T10:00:00Z"), allowKey: "1", denyKey: "Esc" });
   });
 
   it("keeps questions and keyless agents out of approvals but shows them waiting", () => {

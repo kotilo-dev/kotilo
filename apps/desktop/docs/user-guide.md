@@ -301,8 +301,7 @@ once. Ways to split:
 - Click the split button in an agent's header strip: that agent stays on the left and
   its neighbouring tab (or a new terminal, when it is the only tab) opens on the right.
 
-Each half has a thin title row, plus its own header strip, permission card and
-composer. To go back to a single pane:
+Each half has a thin title row, plus its own header strip and composer. To go back to a single pane:
 
 - the **×** in a half's title row takes that half away (its tab stays open as a tab);
 - the tab menu's **Close split** keeps the left half;
@@ -310,8 +309,7 @@ composer. To go back to a single pane:
 - closing either half's tab also leaves the other one alone in the panel.
 
 Splitting never closes or duplicates a terminal. The split is remembered across
-restarts; the [Timeline](#timeline) follows the half that last had focus. In a narrow
-half the permission card scrolls instead of covering the whole pane. The header split
+restarts; the [Timeline](#timeline) follows the half that last had focus. The header split
 button exists on agent panes only; plain shell tabs split through the tab menu or by
 dragging.
 
@@ -402,33 +400,47 @@ the context window is, the session's tokens (and estimated cost when the model h
 price), and the agent's most-used plan limit. A dash means the agent hasn't reported
 that value. The terminal also gets a colored frame: a thin amber border while
 working, a stronger red-orange border with a glow while it waits for you. The header
-is display-only and never takes focus from the terminal.
+never takes focus from the terminal; while the agent waits for permission, its state label
+opens the [permission card](#permission-card).
 
 ### Permission card
 
-When an agent asks for permission and the background service knows the request, a
-card appears over the bottom of that agent's terminal. It shows what the agent wants
-to do (the command, file or tool), how long it has been waiting, and a risk label
+When an agent asks for permission, its row in the **Agents** panel (bottom of the left
+column) moves to **Waiting** and shows a card: the command, file or tool, a risk label
 when the request looks risky (deletes files, writes to a database, network access,
-installs packages, pushes to a remote).
+installs packages, pushes to a remote) and the name of a matching
+[watch rule](#watch-rules). You can answer agents of every workspace there without
+switching to them. Nothing covers the terminal, and the agent's own question in it works
+as usual.
+
+With the left column hidden, click the **Needs permission** label in the agent's header:
+the same card opens there. `Esc` or a click elsewhere closes it without answering.
 
 | Button | Sends | Effect |
 |---|---|---|
-| **Allow once** | the agent's own key, e.g. `1` (Claude Code), `y` (Codex) | Allows this one request |
-| **Always allow in this project** | e.g. `2` (Claude Code), `p` (Codex); only where the agent has a fixed key | The agent's own "always allow" option |
-| **Deny** | e.g. `Esc`, `n` (Cursor CLI) | Rejects it; tell the agent what to do instead |
-| **Answer in terminal** | nothing | Hides the card for this request and focuses the terminal |
+| **Allow** | the agent's own key, e.g. `1` (Claude Code, Codex) | Allows this one request |
+| **Deny** | e.g. `Esc` | Rejects it; tell the agent what to do instead |
+| **Details** | nothing | Shows the full command, the working directory, the watch rule and, when the agent offers one, its own "always allow" option |
+| **Answer in terminal** | nothing | Goes to the terminal; shown for agents whose keys aren't verified and for requests without details |
 
 The keys come from each agent's definition; the table in
 [Supported agents](#supported-agents) lists them. For Cursor CLI the card appears when
 its prompt is recognized on the terminal screen, without the command details.
 
 The buttons press the agent's own keys in its terminal, so the result is exactly the
-same as answering the agent's prompt yourself; a short note under the terminal
-confirms which key was sent. While focus is inside the card, `Enter` allows once and
-`Esc` denies; the terminal keeps its own `Esc` otherwise. Focus moves to **Allow
-once** only when the card opens in the visible, focused window. For agents whose
-keys aren't verified, only **Answer in terminal** is offered.
+same as answering the agent's prompt yourself. Each request is answered once, also when
+you use Kotilo Deck. The row then shows what became of the answer:
+
+- **sent**: the key went to the terminal;
+- **confirmed**: the agent moved on, or its question left the screen;
+- **The agent did not accept the answer**: the same question is still there after about
+  four seconds; **Go to terminal** takes you to it.
+
+While focus is inside the card in the panel, `Enter` allows and `Esc` denies. When a watch
+rule matched, `Enter` is off and you click **Allow**; a risk label alone doesn't change
+the keys. The card takes the focus only when nothing else has it, never from a terminal or
+a text field. When an agent asks you a question with choices, the row says **Asks a
+question** and takes you to the terminal.
 
 ### Composer
 
@@ -509,13 +521,13 @@ text is removed before anything is sent; only its length is kept.
 | Agent | Integration writes to | Permission card keys | Usage | Limits |
 |---|---|---|---|---|
 | Claude Code | `~/.claude/settings.json` | `1` · `2` (always) · `Esc` | From its transcripts | Plan limits through the status line helper: Settings → Agents → Claude Code → **Show plan limits (status line)** (Pro/Max only) |
-| Codex CLI | `~/.codex/hooks.json` | `y` · `p` (always, when offered) · `Esc` | From its session files, with plan limits | Approve the hooks in `/hooks`; no "waiting for input" signal |
+| Codex CLI | `~/.codex/hooks.json` | `1` · `2` (always, when offered) · `Esc` | From its session files, with plan limits | Approve the hooks in `/hooks`; no "waiting for input" signal |
 | GitHub Copilot CLI | `~/.copilot/hooks/agenthub.json` (its own file) | `1` · `Esc` | Only after a clean `/exit`; no cost (Copilot bills premium requests) | No plan limits |
 | Gemini CLI | `~/.gemini/settings.json` | `1` · `Esc` | From its chat recordings | Hooks run only in trusted folders; after a deny the card stays until the next prompt |
 | Qwen Code | `~/.qwen/settings.json` | `1` · `2` (always) · `Esc` | From its chat recordings | — |
 | Factory Droid | `~/.factory/hooks.json` (or the `hooks` of `settings.json`) | none yet — answer in the terminal | From its session settings | A change applies from its next session |
 | OpenCode (v2) | a plugin in `~/.config/opencode/plugins/` | `Enter` · `Esc` | From its database | Not linked to a terminal tab yet; restart OpenCode after install |
-| Cursor CLI | `~/.cursor/hooks.json` | `y` · `n` | No data | Permission prompts are recognized on the screen, without details |
+| Cursor CLI | `~/.cursor/hooks.json` | `y` · `Esc` | No data | Permission prompts are recognized on the screen, without details |
 
 Gemini CLI, Qwen Code, Factory Droid and Cursor CLI were built from their
 documentation and have not been checked against a live install yet. If an agent
@@ -530,7 +542,7 @@ custom agent**; the wizard asks for:
    id), a display name, and an avatar letter and colour.
 2. **Launch**: the command **New agent** runs, its arguments, and the executable names
    that recognize the agent in a terminal and tell whether it is installed.
-3. **Permission keys** (optional): the keys the card sends for **Allow once**,
+3. **Permission keys** (optional): the keys the card sends for **Allow**,
    **Always allow** and **Deny**. Key notation: a character (`y`, `1`), a named key
    (`Enter`, `Esc`, `Tab`, `Space`, `Up`, `Down`, `Left`, `Right`), `Ctrl+<letter>`,
    or several separated by spaces (`Down Enter`). Without keys the card only offers
@@ -639,7 +651,7 @@ own permission system decides, and the hook always lets the call through, so Kot
 being closed or misconfigured can never stop an agent. A match shows in three places:
 
 - **Permission card:** a "Rule: <name>" badge above the risk tag when the card is for
-  that call.
+  that call; `Enter` does not allow such a request, a click does.
 - **Timeline:** a small warning mark on the tool row, with the rule name on hover.
 - **Toast:** "<rule> · <tool>" when the call ran without asking you. A call that asks
   for permission gets no second toast; the rule name is added to the permission
@@ -682,7 +694,7 @@ dashboard app. When it runs on the same computer, Kotilo connects to it by itsel
 nothing to set up: the deck's Agent Status widget shows your agents, the permission
 requests that wait for you and today's tokens and cost, and you can approve or deny from
 the deck. A deck decision goes through exactly the same path as the permission card: it
-sends the agent's own "allow once" or "deny" key to that terminal, and the card shows the
+sends the agent's own "allow" or "deny" key to that terminal, and the agent's row shows the
 result. Requests the card can only answer in the terminal (questions, agents without
 verified keys) show on the deck as waiting, without buttons. Agents in other terminals
 show their state only.
