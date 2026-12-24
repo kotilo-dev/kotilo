@@ -39,6 +39,10 @@ pub enum ErrorCode {
     HubUnavailable,
     /// 0.7: `.kotilo/docs.toml` is not valid TOML (or not the expected shape); left untouched.
     InvalidConfig,
+    /// D-098: the path looks like a credential store; never opened outside a workspace.
+    OutsideDenied,
+    /// D-098: only documents and images open from outside the workspace.
+    OutsideType,
 }
 
 #[derive(Debug, Clone, Serialize)]

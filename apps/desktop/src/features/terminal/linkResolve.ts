@@ -6,6 +6,7 @@
 import { fsResolveLink, onFsChanged, type ResolvedLink } from "../../lib/ipc";
 
 const LINK_CACHE_LIMIT = 500;
+const ABSOLUTE_RE = /^(?:[A-Za-z]:[\\/]|~?[\\/])/;
 
 const linkCache = new Map<string, ResolvedLink | null>();
 let linkCacheListenerInstalled = false;
@@ -47,7 +48,9 @@ export async function resolveLinkCached(workspaceId: string, baseRel: string, ca
     } catch {
       resolved = null;
     }
-    cacheSet(key, resolved);
+    // Agents name a file before they write it. The cache is cleared by changes inside the
+    // workspace only, so a missing absolute path (maybe outside it, D-098) is asked again.
+    if (resolved !== null || !ABSOLUTE_RE.test(candidate)) cacheSet(key, resolved);
   }
   return resolved;
 }

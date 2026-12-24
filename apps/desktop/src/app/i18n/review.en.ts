@@ -4,6 +4,9 @@
  */
 export const reviewEn = {
   addNote: "Add review note",
+  addForAgent: "Add note for the agent",
+  added: "Note added. Insert it from an agent's message box.",
+  count: (n: number) => `${n} ${n === 1 ? "note" : "notes"}`,
   addNoteAt: (lines: string) => `Add a review note on line ${lines}`,
   placeholder: "What should the agent change here? (Enter saves, Shift+Enter for a new line, Esc cancels)",
   save: "Save",

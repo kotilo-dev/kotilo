@@ -93,6 +93,7 @@ Satır içi yeniden adlandırma/oluşturma kutuları: `Enter` onaylar, `Esc` vaz
 | `Shift+Alt+F` | Editöre özel (Monaco) | Belgeyi biçimlendir (JSON: Monaco'nun kendi biçimlendiricisi; XML: Kotilo'ın XML biçimlendiricisi) |
 | `Ctrl+F` | Yalnızca PDF görüntüleyici | Belge içi aramayı aç |
 | `Esc` | PDF arama kutusu | Aramayı kapat |
+| `Esc` | Geniş okuma | Terminale dön (tuşu editör ya da bir arama kutusu kullanmıyorsa) |
 
 Monaco'nun kendi varsayılan kısayolları (bul/değiştir, çoklu imleç, kod katlama vb.)
 metin editörünün içinde her zamanki gibi çalışır; yalnızca yukarıdaki

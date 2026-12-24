@@ -14,6 +14,7 @@ import {
   toolLetter,
   toolTone,
   touchedPaths,
+  turnFiles,
 } from "./timelineLogic";
 
 function tool(id: number, partial: Partial<ActivityToolEntry> = {}): ActivityToolEntry {
@@ -171,5 +172,32 @@ describe("selectTimelineSession", () => {
     ];
     expect(selectTimelineSession(sessions, [], null, "C:\\src\\app")?.sessionId).toBe("new");
     expect(selectTimelineSession(sessions, [], null, "C:\\src\\none")).toBeNull();
+  });
+});
+
+describe("turnFiles", () => {
+  const turn = (id: number): ActivityEntry => ({ id, kind: "turn", at: "2026-12-24T10:00:00Z" });
+
+  it("lists the last turn's files once, the latest first, without failed or denied calls", () => {
+    const entries = [
+      tool(1, { kind: "edit", target: "old.ts" }),
+      turn(2),
+      tool(3, { kind: "write", target: "docs/Plan.md" }),
+      tool(4, { kind: "edit", target: "a.ts" }),
+      tool(5, { kind: "edit", target: "x", paths: ["b.ts", "a.ts"] }),
+      tool(6, { kind: "edit", target: "d.ts", status: "denied" }),
+      tool(7, { kind: "edit", target: "e.ts", status: "failed" }),
+      tool(8, { kind: "read", target: "f.ts" }),
+    ];
+    expect(turnFiles(entries, "C:\\repo", "C:\\repo").map((f) => f.rel)).toEqual(["b.ts", "a.ts", "docs/Plan.md"]);
+    expect(turnFiles([...entries, turn(9)], "C:/repo", "C:/repo")).toEqual([]);
+  });
+
+  it("keeps files outside the workspace with their absolute path", () => {
+    const entries = [tool(1, { kind: "write", target: "C:\\Users\\a\\.claude\\plans\\Flow.md" }), tool(2, { kind: "edit", target: "lib/a.ts" })];
+    expect(turnFiles(entries, "C:/repo/app", "C:/repo")).toEqual([
+      { rel: null, path: "C:/repo/lib/a.ts" },
+      { rel: null, path: "C:/Users/a/.claude/plans/Flow.md" },
+    ]);
   });
 });

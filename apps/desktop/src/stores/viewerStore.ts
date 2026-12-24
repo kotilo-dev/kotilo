@@ -8,6 +8,7 @@
  */
 import { create } from "zustand";
 import { batchFsChanges } from "../lib/fsBatch";
+import { isOutsideRel } from "../lib/outsidePath";
 import {
   fsExists,
   loadState,
@@ -120,8 +121,8 @@ function makeTabId(): string {
 
 function defaultModeFor(rel: string): ViewerMode | undefined {
   const kind = getRenderer(rel);
-  // §5.6: markdown/html/svg sekmeleri "preview" ile açılır (HTML/SVG "Source" = "edit").
-  if (kind === "markdown" || kind === "html" || kind === "svg") return "preview";
+  // §5.6: markdown/html/svg/csv sekmeleri "preview" ile açılır (HTML/SVG/CSV "Source" = "edit").
+  if (kind === "markdown" || kind === "html" || kind === "svg" || kind === "csv") return "preview";
   return undefined;
 }
 
@@ -137,9 +138,11 @@ function isDocDirty(workspaceId: string, rel: string): boolean {
 function serialize(byWorkspace: Record<string, WorkspaceViewerState>): PersistedViewerState {
   const out: PersistedViewerState = {};
   for (const [workspaceId, ws] of Object.entries(byWorkspace)) {
-    const activeTab = ws.tabs.find((t) => t.id === ws.activeTabId && isFileTab(t));
+    // D-098: access to an outside file ends with the app, so its tab is not remembered either.
+    const kept = ws.tabs.filter((t) => isFileTab(t) && !isOutsideRel(t.rel));
+    const activeTab = kept.find((t) => t.id === ws.activeTabId);
     out[workspaceId] = {
-      tabs: ws.tabs.filter(isFileTab).map((t) => ({ rel: t.rel, pinned: t.pinned, mode: t.mode })),
+      tabs: kept.map((t) => ({ rel: t.rel, pinned: t.pinned, mode: t.mode })),
       activeRel: activeTab?.rel ?? null,
     };
   }
@@ -317,7 +320,7 @@ export const useViewerStore = create<ViewerStore>((set, get) => ({
     const line = opts?.line;
     const revealTarget: RevealTarget | null = line !== undefined ? { line, column: opts?.column ?? null } : null;
     const kind = getRenderer(rel);
-    const forceEditForReveal = revealTarget !== null && (kind === "markdown" || kind === "html");
+    const forceEditForReveal = revealTarget !== null && (kind === "markdown" || kind === "html" || kind === "csv");
 
     set((s) => {
       const ws = s.byWorkspace[workspaceId] ?? { tabs: [], activeTabId: null };

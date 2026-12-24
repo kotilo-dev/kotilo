@@ -23,6 +23,7 @@ export const composerEn = {
   gotIt: "Got it",
   sendFailed: (message: string) => `Could not send: ${message}`,
   attachFiles: "Add files (@)",
+  insertNotes: "Insert the review notes into the message",
   pickFilesTitle: "Add files to the message",
   savedPrompts: "Saved prompts",
   savePrompt: "Save message as prompt",

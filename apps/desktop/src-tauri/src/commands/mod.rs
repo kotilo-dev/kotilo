@@ -8,6 +8,7 @@ pub mod diagnostics;
 pub mod dialog;
 pub mod docs;
 pub mod fs;
+pub mod outside;
 pub mod git;
 pub mod hooks;
 pub mod hub;

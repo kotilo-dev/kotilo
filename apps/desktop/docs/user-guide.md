@@ -215,12 +215,22 @@ quick switcher in the Files header and `Ctrl+1`…`Ctrl+9` follow the same order
     document reloads silently; a dirty document shows a banner with **Reload**
     (discard your edits), **Keep mine** (your version wins on the next save), and
     **Compare** (a side-by-side diff against the on-disk version).
-- **Markdown** (`.md`): a mode switcher in the tab strip toggles **Edit** / **Preview**
+- **Markdown** (`.md`): a mode switcher under the tabs toggles **Edit** / **Preview**
   / **Split**. Preview renders GitHub-flavored Markdown (tables, task lists) with
   syntax-highlighted code blocks; relative image paths resolve against the workspace;
   clicking a relative `.md` link opens it in the viewer, an `#anchor` link scrolls to
   that heading, and `https://` links open in your default browser. `Ctrl+Shift+M`
   toggles Edit/Preview.
+  - `mermaid` code blocks are drawn as diagrams, and GitHub alerts (`> [!NOTE]`, `TIP`,
+    `IMPORTANT`, `WARNING`, `CAUTION`) as coloured boxes.
+  - The **Outline** button lists the headings beside the preview; a wide preview shows it by
+    itself. Split has no outline.
+  - **Note for the agent:** select text in the preview, click **Add note for the agent**,
+    write what should change and press Enter. The message box of an agent in this workspace
+    then shows **1 note**; a click quotes the notes in the message, and you send it. Notes
+    are kept in memory only.
+- **CSV and TSV**: **Table** (the first row is the header; comma, semicolon or tab is
+  detected) and **Source**.
 - **HTML** (`.html`/`.htm`): Source (Monaco) / Preview modes. Preview renders in a
   sandboxed iframe with scripts off by default (a checkbox turns scripts on for that
   tab); relative CSS/image references resolve against the file's folder.
@@ -234,6 +244,19 @@ quick switcher in the Files header and `Ctrl+1`…`Ctrl+9` follow the same order
 - **Anything else** (binaries, `.exe`, `.lnk`, unrecognized types, etc.): "No preview
   available" with an **Open with default app** button (suppressed for executables/
   shortcuts — only Reveal in Explorer is offered for those).
+- **Read wide** (the arrows button) lays the viewer over the terminal. The terminal keeps its
+  size, so its program is not redrawn; **Back to terminal** or `Esc` brings it back.
+- **Follow** (the eye button, off by default) shows the workspace file the agent edits, as it
+  moves from file to file. It stops when you open another tab or start typing.
+- **Files outside the workspace:** a file an agent wrote elsewhere (for example a plan in
+  `~/.claude/plans`) opens from its path in the terminal or from the agent's Done row.
+  - It opens **read-only**. **Enable editing** switches editing on for that one file until
+    Kotilo closes; **Lock again** ends it. Such tabs are not restored after a restart.
+  - Only documents and images open: Markdown, plain text, log, JSON, YAML, TOML, CSV, TSV,
+    images and PDF.
+  - Files that may hold logins or keys (such as `.env`, `auth.json`, `.claude.json`, SSH
+    keys and certificates) never open and never become links.
+  - Links and images inside such a document do not lead to other files.
 - Closing a dirty tab, removing a workspace with dirty tabs, or closing the app with
   any dirty tabs open all ask you to save or discard first.
 
@@ -260,7 +283,8 @@ quick switcher in the Files header and `Ctrl+1`…`Ctrl+9` follow the same order
   terminal?" confirmation — Enter pastes, Esc cancels, with a "Don't ask again"
   checkbox. Turn it off in Settings → Terminal.
 - **Clickable links:** `Ctrl`+click a file path printed in the terminal output (e.g.
-  `src/foo.ts:42`, including the line number) to open it in the viewer at that line;
+  `src/foo.ts:42`, including the line number) to open it in the viewer at that line
+  (a document outside the workspace opens read-only, see [Viewer](#viewer));
   `Ctrl`+click a `https://` URL to open it in your browser. A tooltip on hover tells
   you which. A plain click on a link offers its actions instead (open, or copy the link
   or path); not while a program in the terminal uses the mouse itself.
@@ -377,9 +401,10 @@ the status bar shows the same numbers. Sections, the longest wait first:
   cannot be closed. Answer a permission right in the row (see
   [Permission card](#permission-card)); you stay in the workspace you are in.
 - **Working**: the running tool and its target.
-- **Done, not seen**: one line of the agent's last answer and how many files it changed, or
-  how many commands it ran when it names no file (Codex often writes files with a command).
-  **Review** opens the agent with the [Timeline](#timeline), which lists them.
+- **Done, not seen**: one line of the agent's last answer and the names of the files it wrote
+  in its last turn (two, the rest as "+n"), or how many commands it ran when it names no file
+  (Codex often writes files with a command). A click on a name opens the file and keeps the
+  row. **Review** opens the agent with the [Timeline](#timeline) and the first file's diff.
 - **Idle** agents are closed behind one line; **Show** opens them.
 
 Click a row to jump to that workspace and terminal tab; finished work then counts as seen.

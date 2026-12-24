@@ -4,6 +4,8 @@
  * keeping a note on its lines while the file changes.
  */
 
+import { displayPath } from "../../lib/outsidePath";
+
 export interface ReviewNote {
   id: string;
   workspaceId: string;
@@ -15,6 +17,10 @@ export interface ReviewNote {
   /** The noted lines as they were when the note was written (anchor for re-finding them). */
   code: string;
   text: string;
+  /** The words selected in a Markdown preview; quoted instead of `code`. */
+  selection?: string;
+  /** Already put into a message box from the composer's note count. */
+  handed?: boolean;
   resolved: boolean;
   /** The noted lines are gone from the file; the note keeps its last place. */
   outdated: boolean;
@@ -77,9 +83,9 @@ function quoted(code: string): string {
 export function buildReviewPrompt(notes: readonly ReviewNote[]): string {
   const sorted = [...notes].sort((a, b) => a.rel.localeCompare(b.rel) || a.startLine - b.startLine);
   const parts = sorted.map((note, i) => {
-    const code = quoted(note.code);
+    const code = quoted(note.selection ?? note.code);
     const fence = fenceFor(code);
-    const where = `${note.rel}:${lineLabel(note)}${note.outdated ? " (these lines have changed since)" : ""}`;
+    const where = `${displayPath(note.rel)}:${lineLabel(note)}${note.outdated ? " (these lines have changed since)" : ""}`;
     return `${i + 1}. ${where}\n${fence}\n${code}\n${fence}\n${note.text.trim()}`;
   });
   return `Please address these review notes on the current changes:\n\n${parts.join("\n\n")}`;

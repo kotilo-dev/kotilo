@@ -132,7 +132,8 @@ export function TextEditor({ workspaceId, rel, language }: TextEditorProps) {
 
   return (
     <div className="flex h-full flex-col">
-      {doc.readOnly && (
+      {/* The banner above an outside file says it (D-098). */}
+      {doc.readOnly && doc.readOnlyReason !== "outside_workspace" && (
         <div className="shrink-0 bg-surface-1 px-2 py-1 text-label text-muted">
           {strings.viewer.readOnlyNotice(doc.readOnlyReason)}
         </div>

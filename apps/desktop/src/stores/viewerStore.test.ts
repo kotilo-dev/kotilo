@@ -676,3 +676,17 @@ describe("agent context tab (0.9)", () => {
     }
   });
 });
+
+it("does not remember tabs of files outside the workspace (D-098)", async () => {
+  vi.useFakeTimers();
+  try {
+    const store = await freshStore();
+    await store.useViewerStore.getState().init();
+    store.useViewerStore.getState().openFile("ws1", "a.md", { pinned: true });
+    store.useViewerStore.getState().openFile("ws1", "//C:/Users/a/plan.md", { pinned: true });
+    await vi.advanceTimersByTimeAsync(600);
+    expect(ipc.saveStateSlice).toHaveBeenCalledWith("viewer", { ws1: { tabs: [{ rel: "a.md", pinned: true, mode: "preview" }], activeRel: null } });
+  } finally {
+    vi.useRealTimers();
+  }
+});

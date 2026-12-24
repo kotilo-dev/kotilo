@@ -48,6 +48,8 @@ pub enum ReadOnlyReason {
     TooLarge,
     /// Decoded lossily (unmappable ANSI code page / invalid bytes) — writing back would corrupt it.
     LossyEncoding,
+    /// D-098: a file outside the workspace whose editing is not switched on.
+    OutsideWorkspace,
 }
 
 /// Faz 3 spec §5.4: `hash` is always populated, with no size cutoff.
@@ -110,6 +112,10 @@ pub struct ResolvedLink {
     pub rel: String,
     pub line: Option<u32>,
     pub column: Option<u32>,
+    /// D-098: absolute path of a file outside the workspace that a click may open (`rel` is
+    /// then empty). It is only named here; the click asks for access.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outside: Option<String>,
 }
 
 /// Strips a trailing `:<digits>` suffix off `s` — used to peel `:line` and `:line:col`
@@ -225,7 +231,18 @@ fn resolve_link_at(root: &Path, base_rel: &str, candidate: &str) -> Option<Resol
             .or_else(|| resolve_relative_under_root(root, "", rel_candidate))
     }?;
 
-    Some(ResolvedLink { rel, line, column })
+    Some(ResolvedLink { rel, line, column, outside: None })
+}
+
+/// D-098: an absolute (or `~/`) path to an existing file outside the workspace that the
+/// policy of [`crate::outside`] lets the user open.
+fn resolve_outside_link(candidate: &str, home: Option<&str>) -> Option<ResolvedLink> {
+    let (path, line, column) = parse_candidate(candidate);
+    let path = crate::outside::expand_home(&path, home);
+    let path = strip_gitbash_drive(&path.replace('\\', "/")).unwrap_or(path);
+    let real = crate::outside::probe(&path)?;
+    let outside = Some(real.to_string_lossy().into_owned());
+    Some(ResolvedLink { rel: String::new(), line, column, outside })
 }
 
 /// Faz 4 spec §1.3: resolves a path-ish string copied out of a terminal pane (a
@@ -243,7 +260,10 @@ pub fn fs_resolve_link(
     candidate: String,
 ) -> AppResult<Option<ResolvedLink>> {
     let root = workspace_root(&store, &workspace_id)?;
-    Ok(resolve_link_at(&root, &base_rel, &candidate))
+    let home = crate::platform::home_dir(&|k| std::env::var(k).ok());
+    let inside = crate::outside::expand_home(&candidate, home.as_deref());
+    Ok(resolve_link_at(&root, &base_rel, &inside)
+        .or_else(|| resolve_outside_link(&candidate, home.as_deref())))
 }
 
 #[tauri::command(async)]
@@ -472,12 +492,16 @@ pub fn fs_read_text(
 /// Root-relative core of [`fs_read_text`], kept `State`-free so it's directly unit
 /// testable with a `tempfile::tempdir()` (the same split `fsguard`'s own tests rely on).
 fn read_text_at(root: &Path, rel: &str) -> AppResult<TextFile> {
-    let target = fsguard::resolve(root, rel)?;
+    read_text_file(&fsguard::resolve(root, rel)?, rel)
+}
+
+/// Reads an already resolved text file; `rel` only names it in errors.
+pub(crate) fn read_text_file(target: &Path, rel: &str) -> AppResult<TextFile> {
     if !target.is_file() {
         return Err(AppError::not_a_directory(format!("'{rel}' is not a file")));
     }
 
-    let meta = std::fs::metadata(&target)?;
+    let meta = std::fs::metadata(target)?;
     let size = meta.len();
     if size > READ_TEXT_MAX_BYTES {
         return Err(AppError::too_large(format!(
@@ -485,7 +509,7 @@ fn read_text_at(root: &Path, rel: &str) -> AppResult<TextFile> {
         )));
     }
 
-    let bytes = std::fs::read(&target)?;
+    let bytes = std::fs::read(target)?;
     if textfile::is_binary(&bytes) {
         return Err(AppError::binary_file(format!(
             "'{rel}' does not look like a text file"
@@ -680,6 +704,18 @@ fn write_text_at(
             "'{dir_rel}' is not a folder"
         )));
     }
+    write_text_file(&dir, file_name, text, encoding, eol, expected_hash)
+}
+
+/// Writes `file_name` in the already resolved folder `dir`.
+pub(crate) fn write_text_file(
+    dir: &Path,
+    file_name: &str,
+    text: &str,
+    encoding: TextEncoding,
+    eol: Eol,
+    expected_hash: Option<&str>,
+) -> AppResult<WriteResult> {
     let target = dir.join(file_name);
 
     // Faz 3 spec §1: `expectedHash` given but no longer matching what's on disk ->
@@ -728,7 +764,7 @@ fn write_text_at(
         false
     };
 
-    let (tmp_path, mut tmp_file) = create_unique_tmp_file(&dir, file_name)?;
+    let (tmp_path, mut tmp_file) = create_unique_tmp_file(dir, file_name)?;
     write_tmp_contents(&tmp_path, &mut tmp_file, &bytes)?;
     // Close the handle before renaming — `atomic_replace` needs `tmp_path` to be free of
     // this process's own writer handle for the replace to succeed reliably.
@@ -793,11 +829,14 @@ pub fn fs_stat(
 }
 
 fn stat_at(root: &Path, rel: &str) -> AppResult<FileStat> {
-    let target = fsguard::resolve(root, rel)?;
-    let meta = std::fs::metadata(&target)?;
+    stat_file(&fsguard::resolve(root, rel)?)
+}
+
+pub(crate) fn stat_file(target: &Path) -> AppResult<FileStat> {
+    let meta = std::fs::metadata(target)?;
     let size = meta.len();
     let mtime_ms = mtime_millis(&meta)?;
-    let hash = hash_file_streaming(&target)?;
+    let hash = hash_file_streaming(target)?;
     Ok(FileStat {
         size,
         mtime_ms,
@@ -812,17 +851,20 @@ pub fn fs_read_bytes(
     rel: String,
 ) -> AppResult<tauri::ipc::Response> {
     let root = workspace_root(&store, &workspace_id)?;
-    let target = fsguard::resolve(&root, &rel)?;
+    read_bytes_file(&fsguard::resolve(&root, &rel)?, &rel)
+}
+
+pub(crate) fn read_bytes_file(target: &Path, rel: &str) -> AppResult<tauri::ipc::Response> {
     if !target.is_file() {
         return Err(AppError::not_a_directory(format!("'{rel}' is not a file")));
     }
-    let meta = std::fs::metadata(&target)?;
+    let meta = std::fs::metadata(target)?;
     if meta.len() > READ_BYTES_MAX_BYTES {
         return Err(AppError::too_large(format!(
             "'{rel}' is larger than 100 MB"
         )));
     }
-    let bytes = std::fs::read(&target)?;
+    let bytes = std::fs::read(target)?;
     Ok(tauri::ipc::Response::new(bytes))
 }
 
@@ -1541,6 +1583,25 @@ mod tests {
 
     // Git Bash's `/c/...` form of a Windows drive path.
     #[cfg(windows)]
+    #[test]
+    fn resolve_outside_link_names_documents_with_their_line() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("notes.md");
+        std::fs::write(&file, "x").unwrap();
+        std::fs::write(dir.path().join("auth.json"), "{}").unwrap();
+        std::fs::write(dir.path().join("a.ts"), "").unwrap();
+        let home = dir.path().to_string_lossy().into_owned();
+        let real = dunce::canonicalize(&file).unwrap().to_string_lossy().into_owned();
+
+        let link = resolve_outside_link(&format!("{}:7", file.display()), None).unwrap();
+        assert_eq!((link.outside.as_deref(), link.line), (Some(real.as_str()), Some(7)));
+        let tilde = resolve_outside_link("~/notes.md", Some(&home)).unwrap();
+        assert_eq!(tilde.outside.as_deref(), Some(real.as_str()));
+        for other in ["~/auth.json", "~/a.ts", "~/missing.md", "notes.md"] {
+            assert!(resolve_outside_link(other, Some(&home)).is_none(), "{other}");
+        }
+    }
+
     #[test]
     fn resolve_link_gitbash_absolute_path() {
         let dir = workspace_with_file();

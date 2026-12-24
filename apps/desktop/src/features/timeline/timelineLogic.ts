@@ -149,6 +149,40 @@ function relativeTo(path: string, root: string): string | null {
   return p.slice(r.length + 1);
 }
 
+/** Where a file named by the hub is: its workspace-relative path, or the absolute one (`rel: null`) outside it. */
+export interface FilePlace {
+  rel: string | null;
+  path: string;
+}
+
+function placeOf(raw: string, workspacePath: string, projectRoot: string | null): FilePlace | null {
+  const p = normalizePath(raw.trim());
+  if (p === "") return null;
+  const absolute = isAbsolute(p) ? p : projectRoot ? `${normalizePath(projectRoot)}/${p}` : null;
+  if (absolute === null) return { rel: p, path: p };
+  const rel = relativeTo(absolute, workspacePath);
+  return rel === "" ? null : { rel, path: absolute };
+}
+
+/**
+ * Files the agent edited or wrote since the last user message, the latest first. Calls that
+ * failed or were denied changed nothing. Empty when the agent wrote through a shell command:
+ * no hook names those files.
+ */
+export function turnFiles(entries: readonly ActivityEntry[], workspacePath: string, projectRoot: string | null): FilePlace[] {
+  const files = new Map<string, FilePlace>();
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i]!;
+    if (!isToolEntry(e)) break;
+    if ((e.kind !== "edit" && e.kind !== "write") || e.status === "failed" || e.status === "denied") continue;
+    for (const raw of e.paths ?? (e.target ? [e.target] : [])) {
+      const place = placeOf(raw, workspacePath, projectRoot);
+      if (place && !files.has(place.path.toLowerCase())) files.set(place.path.toLowerCase(), place);
+    }
+  }
+  return [...files.values()];
+}
+
 /**
  * Workspace-relative paths (lower-cased) that the agent edited or wrote, from `target` and
  * `paths` of edit/write entries. Hub targets are relative to the session's project root, or
@@ -162,12 +196,8 @@ export function touchedPaths(
   const out = new Set<string>();
   for (const e of entries) {
     if (!isToolEntry(e) || (e.kind !== "edit" && e.kind !== "write")) continue;
-    const candidates = [...(e.target ? [e.target] : []), ...(e.paths ?? [])];
-    for (const raw of candidates) {
-      const p = normalizePath(raw.trim());
-      if (p === "") continue;
-      const absolute = isAbsolute(p) ? p : projectRoot ? `${normalizePath(projectRoot)}/${p}` : null;
-      const rel = absolute ? relativeTo(absolute, workspacePath) : p;
+    for (const raw of [...(e.target ? [e.target] : []), ...(e.paths ?? [])]) {
+      const rel = placeOf(raw, workspacePath, projectRoot)?.rel;
       if (rel) out.add(rel.toLowerCase());
     }
   }

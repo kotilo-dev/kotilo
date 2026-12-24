@@ -8,6 +8,8 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboa
 import { useStrings } from "../../app/strings";
 import { pushModalOpen } from "../../app/modalStack";
 import { adfsUrl, clipboardWriteText, fsOpenDefault, fsReadText, fsReveal, fsStat } from "../../lib/ipc";
+import { displayPath, isOutsideRel, outsidePathOf } from "../../lib/outsidePath";
+import { openOutsideFile } from "../viewer/outsideFiles";
 import { formatKeybinding, isModPressed } from "../../lib/keys";
 import { useTerminalFilesStore } from "../../stores/terminalFilesStore";
 import { useTerminalStore } from "../../stores/terminalStore";
@@ -87,6 +89,7 @@ function TerminalFilesDialog({ workspaceId, tabId }: { workspaceId: string; tabI
 
   const openInViewer = (file: TerminalFile) => {
     close();
+    if (isOutsideRel(file.rel)) return void openOutsideFile(workspaceId, outsidePathOf(file.rel), file);
     void useWorkspaceStore.getState().expandAncestors(workspaceId, file.rel);
     useViewerStore.getState().openFile(workspaceId, file.rel, { pinned: true, line: file.line ?? undefined, column: file.column });
   };
@@ -122,7 +125,7 @@ function TerminalFilesDialog({ workspaceId, tabId }: { workspaceId: string; tabI
       setSelected((i) => moveIndex(i, count, -PAGE_STEP));
     } else if (e.key === "Enter" && current) {
       e.preventDefault();
-      if (isModPressed(e)) openInOs(current);
+      if (isModPressed(e) && !isOutsideRel(current.rel)) openInOs(current);
       else openInViewer(current);
     }
   }
@@ -179,7 +182,7 @@ function TerminalFilesDialog({ workspaceId, tabId }: { workspaceId: string; tabI
                   {baseName(file.rel)}
                   {file.line !== null && <span className="text-muted">:{file.line}</span>}
                 </span>
-                <span className="w-full truncate text-label text-muted">{parentDir(file.rel) || "/"}</span>
+                <span className="w-full truncate text-label text-muted">{parentDir(displayPath(file.rel)) || "/"}</span>
               </button>
             ))}
           </div>
@@ -188,26 +191,37 @@ function TerminalFilesDialog({ workspaceId, tabId }: { workspaceId: string; tabI
             {current && (
               <>
                 <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-3 py-1.5">
-                  <span className="mr-auto min-w-0 truncate text-label text-muted" title={current.rel}>
-                    {current.rel}
+                  <span className="mr-auto min-w-0 truncate text-label text-muted" title={displayPath(current.rel)}>
+                    {displayPath(current.rel)}
                   </span>
                   <button type="button" className={actionClass} onMouseDown={keepFocus} onClick={() => openInViewer(current)}>
                     {t.filesOpenInViewer}
                   </button>
-                  <button type="button" className={actionClass} onMouseDown={keepFocus} onClick={() => openInOs(current)}>
-                    {t.filesOpenInOs}
-                  </button>
-                  <button type="button" className={actionClass} onMouseDown={keepFocus} onClick={() => reveal(current)}>
-                    {strings.contextMenu.revealInExplorer}
-                  </button>
-                  <button type="button" className={actionClass} onMouseDown={keepFocus} onClick={() => copy(workspace ? absolutePath(workspace, current.rel) : current.rel)}>
+                  {!isOutsideRel(current.rel) && (
+                    <>
+                      <button type="button" className={actionClass} onMouseDown={keepFocus} onClick={() => openInOs(current)}>
+                        {t.filesOpenInOs}
+                      </button>
+                      <button type="button" className={actionClass} onMouseDown={keepFocus} onClick={() => reveal(current)}>
+                        {strings.contextMenu.revealInExplorer}
+                      </button>
+                    </>
+                  )}
+                  <button type="button" className={actionClass} onMouseDown={keepFocus} onClick={() => copy(isOutsideRel(current.rel) ? outsidePathOf(current.rel) : workspace ? absolutePath(workspace, current.rel) : current.rel)}>
                     {t.fileCopyPath}
                   </button>
-                  <button type="button" className={actionClass} onMouseDown={keepFocus} onClick={() => copy(current.rel)}>
-                    {t.filesCopyRelative}
-                  </button>
+                  {!isOutsideRel(current.rel) && (
+                    <button type="button" className={actionClass} onMouseDown={keepFocus} onClick={() => copy(current.rel)}>
+                      {t.filesCopyRelative}
+                    </button>
+                  )}
                 </div>
-                <FilePreview key={current.rel} workspaceId={workspaceId} file={current} />
+                {/* Selecting a row is not opening the file: nothing outside is read yet (D-098). */}
+                {isOutsideRel(current.rel) ? (
+                  <div className="p-3 text-xs text-muted">{t.filesOutside}</div>
+                ) : (
+                  <FilePreview key={current.rel} workspaceId={workspaceId} file={current} />
+                )}
               </>
             )}
           </div>

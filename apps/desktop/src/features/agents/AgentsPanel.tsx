@@ -32,8 +32,9 @@ import { foldForSearch } from "../settings/settingsSearch";
 import { readBufferTail } from "../terminal/terminalRegistry";
 import { badgeLabel, worktreeForCwd, worktreeFromSession } from "../worktrees/worktreeLogic";
 import { latestAnswerFor, usePermissionAnswerStore, type PermissionAnswer } from "../../stores/permissionAnswerStore";
-import { changedFileCount, commandCount, countInbox, latestTool, outputLine, permissionSubject, sortInbox, type InboxItem } from "./inbox";
-import { canOpenItem, openItem, reviewItem } from "./openAgent";
+import { commandCount, countInbox, latestTool, outputLine, permissionSubject, sortInbox, type InboxItem } from "./inbox";
+import { baseNameOf, turnFiles } from "../timeline/timelineLogic";
+import { canOpenItem, openItem, openTurnFile, reviewItem } from "./openAgent";
 import { PermissionAnswerNote } from "./PermissionActions";
 import { useInbox, useSessionEntries } from "./useInbox";
 import { hasWaitActions, WaitActions } from "./WaitActions";
@@ -105,6 +106,8 @@ const CONFIRMED_VISIBLE_MS = 4000;
 /** Screen rows read for the last answer of a finished agent, and how often. */
 const OUTPUT_ROWS = 60;
 const OUTPUT_INTERVAL_MS = 2000;
+/** File names on a finished row; the rest is counted. */
+const MAX_FILE_NAMES = 2;
 
 interface PanelView {
   now: number;
@@ -171,8 +174,8 @@ function InboxRow({ item, view, depth = 0 }: { item: InboxItem; view: PanelView;
   const t = strings.inbox;
 
   const tool = group === "working" ? (latestTool(entries) ?? (session?.currentTool ? { tool: session.currentTool, target: null } : null)) : null;
-  const changed = group === "done" ? changedFileCount(entries) : 0;
-  const commands = group === "done" && changed === 0 ? commandCount(entries) : 0;
+  const files = group === "done" && agent && workspace ? turnFiles(entries, workspace.path, session?.projectRoot ?? null) : [];
+  const commands = group === "done" && files.length === 0 ? commandCount(entries) : 0;
   const identity = [helperName ? project : null, name, tabTitle, worktree ? badgeLabel(worktree) : null].filter(Boolean).join(" · ");
   let detail: ReactNode = identity;
   if (item.visual === "error") detail = t.error(session?.error ? t.errors[session.error.kind] : null);
@@ -242,13 +245,34 @@ function InboxRow({ item, view, depth = 0 }: { item: InboxItem; view: PanelView;
           </div>
         )
       )}
-      {group === "done" && agent && changed + commands > 0 && (
-        <div className="flex items-center gap-2 px-2 pb-2 text-meta text-muted">
-          <span className="min-w-0 flex-1 truncate">{changed > 0 ? t.filesChanged(changed) : t.commandsRun(commands)}</span>
+      {group === "done" && agent && files.length + commands > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2 text-meta text-muted">
+          {files.length > 0 ? (
+            <>
+              {files.slice(0, MAX_FILE_NAMES).map((file) => (
+                <button
+                  key={file.path}
+                  type="button"
+                  title={t.openFile(file.rel ?? file.path)}
+                  onClick={() => openTurnFile(agent.workspaceId, file)}
+                  className="h-6 max-w-full cursor-pointer truncate rounded-button border border-border bg-surface-5 px-1.5 font-mono text-text hover:border-accent"
+                >
+                  {baseNameOf(file.path)}
+                </button>
+              ))}
+              {files.length > MAX_FILE_NAMES && (
+                <span className="shrink-0" title={files.slice(MAX_FILE_NAMES).map((f) => f.rel ?? f.path).join("\n")}>
+                  +{files.length - MAX_FILE_NAMES}
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="min-w-0 flex-1 truncate">{t.commandsRun(commands)}</span>
+          )}
           <button
             type="button"
             title={t.reviewHint}
-            onClick={() => reviewItem(item)}
+            onClick={() => reviewItem(item, files)}
             className="h-6 shrink-0 cursor-pointer rounded-button border border-border bg-surface-5 px-2 font-medium text-text"
           >
             {t.review}

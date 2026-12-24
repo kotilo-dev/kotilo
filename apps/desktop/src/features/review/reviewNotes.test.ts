@@ -76,6 +76,11 @@ describe("buildReviewPrompt", () => {
   });
 });
 
+it("quotes the words selected in a preview and names an outside file by its path", () => {
+  const prompt = buildReviewPrompt([note({ rel: "//C:/Users/a/plan.md", code: "a long paragraph", selection: "long" })]);
+  expect(prompt).toContain("1. C:/Users/a/plan.md:2\n```\nlong\n```");
+});
+
 describe("helpers", () => {
   it("splits CRLF and LF and clamps line ranges", () => {
     const lines = linesOf("a\r\nb\nc");

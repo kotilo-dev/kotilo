@@ -241,7 +241,7 @@ describe("inbox", () => {
     expect(await within(row("p3")).findByText("Edit · CHANGELOG.md")).toBeInTheDocument();
   });
 
-  it("previews finished work from the screen, counts its files, and never sends the text anywhere", async () => {
+  it("previews finished work from the screen, names its files, and never sends the text anywhere", async () => {
     const SECRET = "Mapped the zebra column";
     const log = [vi.spyOn(console, "log"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
     const storage = vi.spyOn(Storage.prototype, "setItem");
@@ -256,7 +256,7 @@ describe("inbox", () => {
     useHubStore.setState({ sessions: [hub(1, { unseen: true })] });
     render(<AgentsPanel />);
     expect(screen.getByText(SECRET)).toBeInTheDocument();
-    expect(await screen.findByText("1 file changed")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "a.ts" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(navigateToAgent).toHaveBeenCalledWith(expect.objectContaining({ paneId: "p1" }), { ack: true });
     expect(ipc.hubRequest).toHaveBeenCalledWith("POST", "/v1/sessions/claude-code/s1/seen");

@@ -17,10 +17,10 @@ export const inboxEn = {
   outsideAnswer: `Outside ${APP_NAME} · answer in its terminal`,
   answerInItsTerminal: "Answer in its own terminal",
   noPreviewOutside: `No preview: this session runs in a terminal outside ${APP_NAME}.`,
-  filesChanged: (n: number) => `${n} ${n === 1 ? "file" : "files"} changed`,
+  openFile: (path: string) => `Open ${path}`,
   commandsRun: (n: number) => `${n} ${n === 1 ? "command" : "commands"} run`,
   review: "Review",
-  reviewHint: "Open the agent with its timeline",
+  reviewHint: "Open the agent with its timeline and the first diff",
   open: "Open",
   markSeen: "Mark as seen",
   errors: {

@@ -105,6 +105,12 @@ describe("classifyImageSrc", () => {
   });
 });
 
+it("leads nowhere from a document outside the workspace (D-098)", () => {
+  expect(classifyLink("//C:/Users/a/plan.md", "./other.md")).toEqual({ kind: "disabled" });
+  expect(classifyImageSrc("//C:/Users/a/plan.md", "shot.png")).toEqual({ kind: "disabled" });
+  expect(classifyLink("//C:/Users/a/plan.md", "https://example.com")).toEqual({ kind: "external", href: "https://example.com" });
+});
+
 describe("classifyLink", () => {
   it("resolves a relative in-workspace link", () => {
     expect(classifyLink("docs/readme.md", "./other.md")).toEqual({ kind: "file", rel: "docs/other.md", hash: "" });

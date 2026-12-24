@@ -45,6 +45,8 @@ const errorMessages: Record<ErrorCode, string> = {
   invalid_argument: "Geçersiz değer",
   hub_unavailable: `${APP_NAME} arka plan hizmeti çalışmıyor`,
   invalid_config: "Doküman yapılandırması (.kotilo/docs.toml) geçersiz – dosyaya dokunulmadı",
+  outside_denied: "Bu dosya giriş bilgisi ya da anahtar içerebilir, bu yüzden hiç açılmaz",
+  outside_type: "Bu dosya türü çalışma alanı dışında açılamaz",
 };
 
 export const tr: Strings = {
@@ -731,7 +733,7 @@ export const tr: Strings = {
     selectedFile: (workspaceName: string, rel: string) => `${workspaceName} — ${rel || "/"}`,
     noWorkspace: "Etkin çalışma alanı yok",
     noTabs: "Görüntülemek için bir dosya seçin.",
-    readOnlyNotice: (reason: "too_large" | "lossy_encoding" | null) =>
+    readOnlyNotice: (reason: "too_large" | "lossy_encoding" | "outside_workspace" | null) =>
       reason === "lossy_encoding"
         ? "Kodlama kayıpsız çözülemedi — salt okunur açıldı"
         : "Dosya 5 MB'tan büyük — salt okunur açıldı",
@@ -748,6 +750,28 @@ export const tr: Strings = {
     modeSource: "Kaynak",
     modePreview: "Önizleme",
     modeSplit: "Bölünmüş",
+    modeTable: "Tablo",
+    tools: {
+      outline: "Anahat",
+      follow: (agent: string) => `${agent} ajanını izle: düzenlediği dosyayı göster`,
+      followNone: "Bu çalışma alanında izlenecek ajan yok",
+      following: (agent: string) => `İzleniyor: ${agent}`,
+      stopFollowing: "İzlemeyi bırak",
+      wide: "Geniş oku (terminalin üstünde)",
+      backToTerminal: "Terminale dön · Esc",
+    },
+    outside: {
+      tag: "Dışarıda",
+      tagReadOnly: "Çalışma alanı dışında · salt okunur",
+      readOnly: "Çalışma alanının dışında · salt okunur",
+      editing: `Düzenleme ${APP_NAME} kapanana kadar açık`,
+      enable: "Düzenlemeyi aç",
+      lock: "Yeniden kilitle",
+      lockDirty: "Önce değişikliklerinizi kaydedin ya da geri alın",
+    },
+    csv: {
+      empty: "Bu dosyada satır yok.",
+    },
     externalChange: {
       message: "Diskteki sürüm değişti.",
       reload: "Yeniden yükle",
@@ -794,6 +818,10 @@ export const tr: Strings = {
     markdown: {
       disabledLinkTitle: "Bu bağlantı devre dışı (çalışma alanının dışını gösteriyor ya da desteklenmeyen bir şema kullanıyor)",
       remoteImage: (label: string) => `🖼 Uzak görsel: ${label}`,
+      outline: "Anahat",
+      alerts: { note: "Not", tip: "İpucu", important: "Önemli", warning: "Uyarı", caution: "Dikkat" },
+      mermaidAlt: "Diyagram",
+      mermaidFailed: "Bu diyagram çizilemiyor; kaynağı gösteriliyor.",
     },
     html: {
       enableScripts: "Betikleri etkinleştir",
@@ -874,6 +902,7 @@ export const tr: Strings = {
     filesLoading: "Dosyalar aranıyor…",
     filesEmpty: "Bu terminalde henüz çalışma alanında var olan bir dosya geçmiyor.",
     filesNoMatch: "Eşleşen dosya yok",
+    filesOutside: "Çalışma alanının dışında. Okumak için görüntüleyicide açın.",
     filesNoTerminal: "Önce bir terminal açın.",
     filesCount: (count: number) => `${count} dosya`,
     filesOpenInViewer: "Görüntüleyicide aç",

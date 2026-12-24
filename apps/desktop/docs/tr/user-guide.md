@@ -218,12 +218,22 @@ içinde taşır.
     (düzenlemelerinizi atar), **Benimkini tut** (sonraki kayıtta sizin sürümünüz
     yazılır) ve **Karşılaştır** (diskteki sürümle yan yana fark) seçenekleri olan bir
     şerit gösterir.
-- **Markdown** (`.md`): sekme şeridindeki kip seçici **Düzenle** / **Önizleme** /
+- **Markdown** (`.md`): sekmelerin altındaki kip seçici **Düzenle** / **Önizleme** /
   **Bölünmüş** arasında geçiş yapar. Önizleme GitHub tarzı Markdown'ı (tablolar, görev
   listeleri) sözdizimi renklendirilmiş kod bloklarıyla gösterir; göreli görsel yolları
   çalışma alanına göre çözülür; göreli bir `.md` bağlantısı görüntüleyicide açılır,
   `#bağlantı` o başlığa kaydırır, `https://` bağlantıları varsayılan tarayıcınızda
   açılır. `Ctrl+Shift+M` Düzenle/Önizleme arasında geçiş yapar.
+  - `mermaid` kod blokları diyagram olarak, GitHub uyarıları (`> [!NOTE]`, `TIP`,
+    `IMPORTANT`, `WARNING`, `CAUTION`) renkli kutu olarak çizilir.
+  - **Anahat** düğmesi başlıkları önizlemenin yanında listeler; önizleme genişse kendiliğinden
+    görünür. Bölünmüş kipte anahat yoktur.
+  - **Ajana not:** önizlemede metin seçin, **Ajan için not ekle**'ye tıklayın, neyin
+    değişmesi gerektiğini yazıp Enter'a basın. Bu çalışma alanındaki ajanın mesaj kutusunda
+    **1 not** görünür; tıklayınca notlar mesaja alıntı olarak eklenir, göndermek size kalır.
+    Notlar yalnızca bellekte tutulur.
+- **CSV ve TSV**: **Tablo** (ilk satır başlıktır; virgül, noktalı virgül ya da sekme
+  algılanır) ve **Kaynak**.
 - **HTML** (`.html`/`.htm`): Kaynak (Monaco) / Önizleme kipleri. Önizleme, betikleri
   varsayılan olarak kapalı, korumalı bir iframe'de gösterilir (bir onay kutusu o sekme
   için betikleri açar); göreli CSS/görsel başvuruları dosyanın klasörüne göre çözülür.
@@ -237,6 +247,21 @@ içinde taşır.
 - **Diğer her şey** (ikili dosyalar, `.exe`, `.lnk`, tanınmayan türler vb.): "Önizleme
   yok" ve **Varsayılan uygulamayla aç** düğmesi (çalıştırılabilir dosyalar/kısayollar
   için gösterilmez; onlar için yalnızca Gezginde göster sunulur).
+- **Geniş oku** (oklu düğme) görüntüleyiciyi terminalin üstüne yayar. Terminalin boyutu
+  değişmez, içindeki program yeniden çizilmez; **Terminale dön** ya da `Esc` geri getirir.
+- **İzle** (göz düğmesi, varsayılan kapalı) ajanın çalışma alanında düzenlediği dosyayı,
+  ajan dosyadan dosyaya geçtikçe gösterir. Başka bir sekme açınca ya da yazmaya başlayınca
+  durur.
+- **Çalışma alanı dışındaki dosyalar:** ajanın başka bir yere yazdığı dosya (örneğin
+  `~/.claude/plans` altındaki bir plan) terminaldeki yolundan ya da ajanın Biten satırından
+  açılır.
+  - **Salt okunur** açılır. **Düzenlemeyi aç** yalnızca o dosya için, Kotilo kapanana kadar
+    düzenlemeyi açar; **Yeniden kilitle** bitirir. Bu sekmeler yeniden açılışta geri gelmez.
+  - Yalnızca belge ve görseller açılır: Markdown, düz metin, log, JSON, YAML, TOML, CSV,
+    TSV, görsel ve PDF.
+  - Giriş bilgisi ya da anahtar içerebilen dosyalar (`.env`, `auth.json`, `.claude.json`,
+    SSH anahtarları, sertifikalar gibi) hiç açılmaz ve bağlantı olmaz.
+  - Böyle bir belgenin içindeki bağlantı ve görseller başka dosyalara götürmez.
 - Kaydedilmemiş bir sekmeyi kapatmak, kaydedilmemiş sekmesi olan bir çalışma alanını
   kaldırmak ya da kaydedilmemiş sekme varken uygulamayı kapatmak önce kaydetmeyi ya da
   atmayı sorar.
@@ -265,7 +290,8 @@ içinde taşır.
   sorma" kutusu vardır. Ayarlar → Terminal'den kapatabilirsiniz.
 - **Tıklanabilir bağlantılar:** terminal çıktısındaki bir dosya yoluna (örn.
   `src/foo.ts:42`, satır numarası dahil) `Ctrl`+tıklayınca görüntüleyicide o satırda
-  açılır; bir `https://` adresine `Ctrl`+tıklayınca tarayıcınızda açılır. Fareyle
+  açılır (çalışma alanı dışındaki bir belge salt okunur açılır, bkz.
+  [Görüntüleyici](#görüntüleyici)); bir `https://` adresine `Ctrl`+tıklayınca tarayıcınızda açılır. Fareyle
   üzerine gelince bir ipucu hangisi olduğunu söyler. Bağlantıya düz tıklamak ise
   seçenekleri gösterir (açmak ya da bağlantıyı veya yolu kopyalamak); terminaldeki program
   fareyi kendisi kullanırken gösterilmez.
@@ -386,9 +412,10 @@ uzun bekleyen üstte):
   kapatılamaz. İzni doğrudan satırda cevaplayın (bkz. [İzin kartı](#izin-kartı)); bulunduğunuz
   çalışma alanından ayrılmazsınız.
 - **Çalışan**: çalışan araç ve hedefi.
-- **Biten, görülmedi**: ajanın son yanıtından bir satır ve değiştirdiği dosya sayısı;
+- **Biten, görülmedi**: ajanın son yanıtından bir satır ve son turda yazdığı dosyaların
+  adları (ikisi, gerisi "+n"). Ada tıklamak dosyayı açar, satır listede kalır;
   dosya adı bildirilmediyse çalıştırdığı komut sayısı (Codex dosyaları çoğu zaman komutla yazar).
-  **İncele**, ajanı bunları listeleyen zaman akışıyla açar.
+  **İncele**, ajanı zaman akışı ve ilk değişen dosyanın farkıyla açar.
 - **Boşta** olanlar tek satırın arkasında kapalı durur; **Göster** açar.
 
 Bir satıra tıklamak o çalışma alanına ve terminal sekmesine geçer; biten iş görülmüş

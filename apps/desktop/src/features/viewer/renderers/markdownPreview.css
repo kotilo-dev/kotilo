@@ -138,3 +138,30 @@
 .md-preview img {
   max-width: 100%;
 }
+
+/* GitHub alerts (`> [!NOTE]`) */
+.md-preview .md-alert {
+  margin: 0 0 1em;
+  padding: 0.6em 1em;
+  border: 1px solid var(--md-alert);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--md-alert) 10%, transparent);
+  --md-alert: var(--accent);
+}
+.md-preview .md-alert[data-alert="tip"] { --md-alert: var(--status-idle); }
+.md-preview .md-alert[data-alert="warning"] { --md-alert: var(--status-working); }
+.md-preview .md-alert[data-alert="caution"] { --md-alert: var(--status-blocked); }
+.md-preview .md-alert > :last-child { margin-bottom: 0; }
+.md-preview .md-alert-title {
+  margin: 0 0 0.25em;
+  font-weight: 600;
+}
+
+.md-preview .md-mermaid {
+  margin: 0 0 1em;
+  padding: 0.75em;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+.md-preview .md-mermaid img { height: auto; margin: 0 auto; display: block; }

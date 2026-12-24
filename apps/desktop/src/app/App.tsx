@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelHandle } from "react-resizable-panels";
 import { installGlobalKeydownListener, registerCommand } from "./commands";
 import { strings, useStrings } from "./strings";
@@ -27,6 +27,7 @@ import { spawnTerminal } from "../features/terminal/defaultShell";
 import { copyOutputWithToast, currentTerminalTabId, resetWithToast, showTerminalFiles } from "../features/terminal/terminalActions";
 import { TerminalFilesPanel } from "../features/terminal/TerminalFilesPanel";
 import { installQuickCommands } from "../features/quickCommands/quickCommandActions";
+import { leaveWideReading, useViewerUi } from "../features/viewer/viewerUi";
 import { ViewerPanel } from "../features/viewer/ViewerPanel";
 import { TimelineRail } from "../features/timeline/TimelineRail";
 import { ToastHost } from "../features/toast/ToastHost";
@@ -198,6 +199,7 @@ export function App() {
         keybinding: "Ctrl+`",
         run: () => {
           useRouteStore.getState().navigate("workspace");
+          leaveWideReading();
           const workspaceId = useWorkspaceStore.getState().activeId;
           if (!workspaceId) return;
           useLayoutStore.getState().setVisible("terminal", true);
@@ -504,6 +506,7 @@ function MainColumns() {
   useEffect(
     () =>
       registerViewerRoom(() => {
+        if (useViewerUi.getState().wide) return;
         const viewer = refs.viewer.current;
         const el = document.querySelector<HTMLElement>("[data-panel-id=\"viewer\"]");
         if (!viewer || !el || viewer.isCollapsed() || el.offsetWidth <= 0 || el.offsetWidth >= VIEWER_MIN_WIDTH_PX) return;
@@ -513,6 +516,23 @@ function MainColumns() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+
+  // Wide reading: the viewer is laid over the terminal column. The panels keep their sizes, so
+  // the terminal is not resized and its program does not redraw.
+  const wide = useViewerUi((s) => s.wide);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [terminalLeft, setTerminalLeft] = useState(0);
+  useEffect(() => {
+    const root = rootRef.current;
+    const el = root?.querySelector<HTMLElement>('[data-panel-id="terminal"]');
+    if (!wide || !root || !el) return;
+    const measure = () => setTerminalLeft(el.getBoundingClientRect().left - root.getBoundingClientRect().left);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [wide]);
 
   function handleMainLayout(sizes: number[]) {
     const update: Partial<ColumnSizes> = {};
@@ -539,6 +559,7 @@ function MainColumns() {
   const hideIf = (hidden: boolean) => (hidden ? " hidden" : "");
 
   return (
+    <div ref={rootRef} className="relative h-full">
     <PanelGroup direction="horizontal" onLayout={handleMainLayout}>
       <Panel {...panelProps("left")}>
         <LeftColumn />
@@ -547,12 +568,18 @@ function MainColumns() {
         className={VERTICAL_HANDLE_CLASS + hideIf(!visible.left || (!visible.terminal && !visible.viewer))}
       />
       <Panel {...panelProps("terminal")}>
-        <TerminalPanel />
+        {/* `inert`: a terminal nobody sees takes no keys. React 18 has no boolean prop for it. */}
+        <div className="h-full" {...(wide ? { inert: "" } : {})}>
+          <TerminalPanel />
+        </div>
       </Panel>
       <PanelResizeHandle className={VERTICAL_HANDLE_CLASS + hideIf(!visible.terminal || !visible.viewer)} />
       <Panel {...panelProps("viewer")}>
-        <ViewerPanel />
+        <div data-testid="viewer-column" className={wide ? "absolute inset-y-0 right-0 z-20 bg-bg" : "h-full"} style={wide ? { left: terminalLeft } : undefined}>
+          <ViewerPanel />
+        </div>
       </Panel>
     </PanelGroup>
+    </div>
   );
 }

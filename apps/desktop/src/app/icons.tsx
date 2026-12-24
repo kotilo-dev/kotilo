@@ -16,7 +16,10 @@ export type IconName =
   | "dictation"
   | "settings"
   | "railExpand"
-  | "railCollapse";
+  | "railCollapse"
+  | "outline"
+  | "follow"
+  | "widen";
 
 const PATHS: Record<IconName, JSX.Element> = {
   appMark: (
@@ -88,6 +91,14 @@ const PATHS: Record<IconName, JSX.Element> = {
     </>
   ),
   railExpand: <path d="M6 17l5-5-5-5M13 17l5-5-5-5" />,
+  outline: <path d="M4 6h16M8 12h12M8 18h12" />,
+  follow: (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  widen: <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />,
   railCollapse: <path d="M18 17l-5-5 5-5M11 17l-5-5 5-5" />,
 };
 

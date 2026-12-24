@@ -76,6 +76,8 @@ interface DocumentStore {
   /** `fs_write_text` + `expectedHash`; snapshot semantiği §5.15. */
   save: (workspaceId: string, rel: string) => Promise<AppError | null>;
   reload: (workspaceId: string, rel: string) => Promise<void>;
+  /** Compares with the disk (outside files have no watcher, D-098): a clean document reloads, a dirty one gets the banner. */
+  recheck: (workspaceId: string, rel: string) => Promise<void>;
   /** Dış değişikliği yok sayar, `hash`'i disk hash'ine günceller — bir sonraki kayıt üzerine yazar. */
   keepMine: (workspaceId: string, rel: string) => void;
   /** O belgeyi gösteren son sekme kapanınca çağrılır (ViewerPanel); son referansta bellekten atar. */
@@ -186,6 +188,8 @@ export const useDocumentStore = create<DocumentStore>((set, get) => ({
       });
     }
   },
+
+  recheck: (workspaceId, rel) => recheckExternal(get, set, workspaceId, rel),
 
   keepMine: (workspaceId, rel) => {
     const key = docKey(workspaceId, rel);

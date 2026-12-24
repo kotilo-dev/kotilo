@@ -21,6 +21,7 @@ export const composerTr: typeof composerEn = {
   gotIt: "Anladım",
   sendFailed: (message: string) => `Gönderilemedi: ${message}`,
   attachFiles: "Dosya ekle (@)",
+  insertNotes: "İnceleme notlarını mesaja ekle",
   pickFilesTitle: "Mesaja dosya ekle",
   savedPrompts: "Kayıtlı istemler",
   savePrompt: "Mesajı istem olarak kaydet",

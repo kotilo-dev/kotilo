@@ -39,10 +39,12 @@ describe("getRenderer", () => {
     expect(getRenderer("REPORT.PDF")).toBe("pdf");
     expect(getRenderer("Icon.SVG")).toBe("svg");
     expect(getRenderer("Clip.MP4")).toBe("video");
+    expect(getRenderer("Data.CSV")).toBe("csv");
+    expect(getRenderer("//C:/Users/a/data.tsv")).toBe("csv");
   });
 
   it("maps known code/text extensions to text", () => {
-    for (const ext of ["json", "xml", "txt", "yaml", "yml", "ini", "csv", "log", "js", "ts", "css", "sql", "ps1", "bat"]) {
+    for (const ext of ["json", "xml", "txt", "yaml", "yml", "ini", "log", "js", "ts", "css", "sql", "ps1", "bat"]) {
       expect(getRenderer(`file.${ext}`)).toBe("text");
     }
   });

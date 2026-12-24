@@ -4,6 +4,7 @@
  *
  * Sözleşme kaynağı: `tasks/faz2-spec.md` §2–4 + §8 (Revizyon bölümü bağlayıcı).
  */
+import { isOutsideRel, outsidePathOf } from "./outsidePath";
 import { Channel, invoke as tauriInvoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { logWarn } from "./logging";
@@ -257,7 +258,10 @@ export type ErrorCode =
   | "invalid_argument"
   | "hub_unavailable"
   /** 0.7: `.kotilo/docs.toml` is not valid TOML; it is never rewritten. */
-  | "invalid_config";
+  | "invalid_config"
+  /** D-098: the path looks like a credential store / the type does not open from outside. */
+  | "outside_denied"
+  | "outside_type";
 
 /** Tüm command'ların reddettiği hata şekli — Tauri, invoke'u bu objenin kendisiyle reddeder. */
 export interface AppError {
@@ -477,7 +481,7 @@ export interface TextFile {
   readOnlyReason: ReadOnlyReason | null;
 }
 
-export type ReadOnlyReason = "too_large" | "lossy_encoding";
+export type ReadOnlyReason = "too_large" | "lossy_encoding" | "outside_workspace";
 
 /** §5.4: `hash` her zaman dolu (boyut sınırı yok — Faz 2'deki gibi `null` değil). */
 export interface FileStat {
@@ -493,6 +497,7 @@ export interface WriteResult {
 
 /** Binary → `binary_file`; > 50 MB → `too_large`; > 5 MB veya lossy decode → `readOnly=true` (+ `readOnlyReason`). */
 export async function fsReadText(workspaceId: string, rel: string): Promise<TextFile> {
+  if (isOutsideRel(rel)) return invoke<TextFile>("fs_outside_read_text", { path: outsidePathOf(rel) });
   return invoke<TextFile>("fs_read_text", { workspaceId, rel });
 }
 
@@ -508,15 +513,18 @@ export async function fsWriteText(
   eol: Eol,
   expectedHash: string | null,
 ): Promise<WriteResult> {
+  if (isOutsideRel(rel)) return invoke<WriteResult>("fs_outside_write_text", { path: outsidePathOf(rel), text, encoding, eol, expectedHash });
   return invoke<WriteResult>("fs_write_text", { workspaceId, rel, text, encoding, eol, expectedHash });
 }
 
 export async function fsStat(workspaceId: string, rel: string): Promise<FileStat> {
+  if (isOutsideRel(rel)) return invoke<FileStat>("fs_outside_stat", { path: outsidePathOf(rel) });
   return invoke<FileStat>("fs_stat", { workspaceId, rel });
 }
 
 /** `tauri::ipc::Response` (ham byte, JSON değil) → doğrudan `ArrayBuffer`; > 100 MB → `too_large`. */
 export async function fsReadBytes(workspaceId: string, rel: string): Promise<ArrayBuffer> {
+  if (isOutsideRel(rel)) return invoke<ArrayBuffer>("fs_outside_read_bytes", { path: outsidePathOf(rel) });
   return invoke<ArrayBuffer>("fs_read_bytes", { workspaceId, rel });
 }
 
@@ -527,7 +535,21 @@ export async function fsOpenDefault(workspaceId: string, rel: string): Promise<v
 
 /** `true` yalnızca var olan bir **dosya** için (dizin ya da eksik → `false`). */
 export async function fsExists(workspaceId: string, rel: string): Promise<boolean> {
+  if (isOutsideRel(rel)) return invoke<boolean>("fs_outside_exists", { path: outsidePathOf(rel) });
   return invoke<boolean>("fs_exists", { workspaceId, rel });
+}
+
+/**
+ * D-098: the user clicked a file outside the workspace. Allows this one file (read-only at
+ * first) and returns its real path; `outside_denied` / `outside_type` when it may not open.
+ */
+export async function fsOutsideOpen(path: string): Promise<{ path: string }> {
+  return invoke<{ path: string }>("fs_outside_open", { path });
+}
+
+/** Editing of one opened outside file, until the app closes. */
+export async function fsOutsideSetEditing(path: string, editing: boolean): Promise<void> {
+  await invoke<void>("fs_outside_set_editing", { path, editing });
 }
 
 /** Klasör seçici (Add workspace) — sahipsiz diyalog, bkz. `commands/dialog.rs`. İptal → `[]`. */
@@ -560,6 +582,7 @@ export function adfsOrigin(platform: string = platformId()): string {
  * §5.20); the `/` separators stay.
  */
 export function adfsUrl(workspaceId: string, rel: string, platform: string = platformId()): string {
+  if (isOutsideRel(rel)) return adfsUrl("@outside", outsidePathOf(rel).replace(/^\/+/, ""), platform);
   const segments = rel === "" ? [] : rel.split("/").map((segment) => encodeURIComponent(segment));
   return `${adfsOrigin(platform)}/${encodeURIComponent(workspaceId)}/${segments.join("/")}`;
 }
@@ -569,6 +592,8 @@ export function adfsUrl(workspaceId: string, rel: string, platform: string = pla
 // ---------------------------------------------------------------------------
 
 export interface ResolvedLink {
+  /** D-098: absolute path of a file outside the workspace that may open (`rel` is then `""`). */
+  outside?: string;
   rel: string;
   line: number | null;
   column: number | null;

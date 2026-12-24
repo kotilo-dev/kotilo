@@ -1,15 +1,17 @@
 /**
  * "Files in this terminal": the existing workspace files the open tab's output mentions, newest
  * first. The candidates come from the same extractor as the Ctrl+click links; only files that
- * resolve under the workspace are listed. Buffer text stays in the webview (rule 5).
+ * resolve are listed, those outside the workspace only when a click may open them (D-098). Buffer text stays in the webview (rule 5).
  */
 import type { ResolvedLink } from "../../lib/ipc";
+import { outsideRel } from "../../lib/outsidePath";
 import { extractLinkCandidates } from "./linkCandidates";
 
 /** At most this many distinct candidates are resolved, so a long scrollback stays quick. */
 export const MAX_CANDIDATES = 200;
 
 export interface TerminalFile {
+  /** Workspace-relative, or an outside `rel` (`lib/outsidePath`). */
   rel: string;
   /** Line (and column) of the newest mention that carried one; `null` when none did. */
   line: number | null;
@@ -44,8 +46,9 @@ export async function resolveTerminalFiles(
   const byRel = new Map<string, TerminalFile>();
   for (const link of resolved) {
     if (!link) continue;
-    const row = byRel.get(link.rel);
-    if (!row) byRel.set(link.rel, { rel: link.rel, line: link.line, column: link.column });
+    const rel = link.outside ? outsideRel(link.outside) : link.rel;
+    const row = byRel.get(rel);
+    if (!row) byRel.set(rel, { rel, line: link.line, column: link.column });
     else if (row.line === null && link.line !== null) {
       row.line = link.line;
       row.column = link.column;

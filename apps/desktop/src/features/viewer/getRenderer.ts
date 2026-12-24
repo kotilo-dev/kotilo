@@ -7,9 +7,10 @@
  * file doesn't model that fallback, it is only the static extension map).
  */
 
-export type RenderKind = "markdown" | "text" | "html" | "pdf" | "image" | "svg" | "audio" | "video" | "unsupported";
+export type RenderKind = "markdown" | "text" | "html" | "pdf" | "image" | "svg" | "audio" | "video" | "csv" | "unsupported";
 
 const MARKDOWN_EXTENSIONS = new Set(["md", "markdown"]);
+const CSV_EXTENSIONS = new Set(["csv", "tsv"]);
 const HTML_EXTENSIONS = new Set(["html", "htm"]);
 const PDF_EXTENSIONS = new Set(["pdf"]);
 const SVG_EXTENSIONS = new Set(["svg"]);
@@ -30,6 +31,7 @@ function extensionOf(rel: string): string {
 export function getRenderer(rel: string): RenderKind {
   const ext = extensionOf(rel);
   if (MARKDOWN_EXTENSIONS.has(ext)) return "markdown";
+  if (CSV_EXTENSIONS.has(ext)) return "csv";
   if (HTML_EXTENSIONS.has(ext)) return "html";
   if (PDF_EXTENSIONS.has(ext)) return "pdf";
   if (SVG_EXTENSIONS.has(ext)) return "svg";

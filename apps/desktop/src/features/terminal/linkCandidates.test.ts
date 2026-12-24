@@ -80,4 +80,8 @@ describe("extractLinkCandidates", () => {
       line: null,
     });
   });
+
+  it("keeps the leading ~ of a path in the home folder", () => {
+    expect(extractLinkCandidates("Plan: ~/.claude/plans/flow.md:4 written").map((c) => c.pathPart)).toEqual(["~/.claude/plans/flow.md"]);
+  });
 });

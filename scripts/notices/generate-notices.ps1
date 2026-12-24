@@ -68,10 +68,10 @@ Write-Host 'Rust: cargo about ...'
 $cargoJson = Join-Path $work 'cargo.json'
 & cargo about generate --format json --workspace --frozen -c (Join-Path $here 'about.toml') `
     -m (Join-Path $repo 'Cargo.toml') -o $cargoJson 2>&1 |
-    Where-Object { "$_" -notmatch "agenthub(-hook|-docs|-proto)? 0\.|\[WARN\].*agenthub" } | ForEach-Object { Write-Host "  $_" }
+    Where-Object { "$_" -notmatch "agenthub(-hook|-docs|-cli|-proto)? 0\.|\[WARN\].*agenthub" } | ForEach-Object { Write-Host "  $_" }
 if ($LASTEXITCODE -ne 0) { throw 'cargo about failed (install: cargo install cargo-about --locked --features cli)' }
 $cargo = Get-Content $cargoJson -Raw | ConvertFrom-Json
-$ownCrates = @('agenthub', 'agenthub-hook', 'agenthub-docs', 'agenthub-proto')
+$ownCrates = @('agenthub', 'agenthub-hook', 'agenthub-docs', 'agenthub-cli', 'agenthub-proto')
 $crates = @($cargo.crates | Where-Object { $ownCrates -notcontains $_.package.name } |
         Sort-Object { $_.package.name }, { $_.package.version })
 # The license(s) cargo-about elected per crate = the license entries whose text it attached to it.

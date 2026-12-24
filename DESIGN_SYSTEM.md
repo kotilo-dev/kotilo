@@ -135,7 +135,7 @@ Avatar · proje + "ajan · branch · model" · **durum etiketi** · boşluk · c
 Terminalin üstünde ya da altında **durmaz** (D-094). Üç yerde aynı bileşen (`PermissionActions`): gelen kutusunda bekleyen satırın altında, Overview'daki oturum kartında ve bölme başlığındaki durum etiketine tıklayınca açılan pencerede (en çok 380px; `Esc` ya da dışarı tıklama kapatır, cevap göndermez). İçerik: tek satır komut / dosya yolu (terminal zemini, Mono), izleme kuralı ve **risk etiketi** (örn. "Writes to a database"), **Details**, **Allow** (birincil, Enter), **Deny** (kırmızı kenarlı, Esc). Details aşağı açılır: tam komut, çalışma dizini, izleme kuralı, ajan sunuyorsa kalıcı izin. İzleme kuralına takılan istekte Allow ikincil düğmedir, `Enter` kapalıdır ve kart nedenini yazar (D-095); risk etiketi yalnızca görseldir. Odak yalnızca hiçbir yerdeyken en uzun bekleyen satıra gelir; terminalden ve giriş kutularından alınmaz. Sonuç satırda yazar: gönderildi, doğrulandı ya da "ajan kabul etmedi" + terminale git. Soru soran satır yalnızca terminale götürür.
 
 ### 7.6 Giriş kutusu – composer (1)
-`❯` işareti · tek satır girdi (çok satıra genişler) · eklenen bağlam rozetleri (`@approval.ts`) · mikrofon (dikte) · gönder (accent). Terminale yazmayı engellemez.
+`❯` işareti · tek satır girdi (çok satıra genişler) · eklenen bağlam rozetleri (`@approval.ts`) · bekleyen inceleme notu sayısı ("1 note", tıklayınca mesaja eklenir) · mikrofon (dikte) · gönder (accent). Terminale yazmayı engellemez.
 
 ### 7.7 Zaman akışı (1, sağ)
 "Plan" bölümü: ilerleme çubuğu + todo satırları (bitti: üstü çizili, aktif: amber çerçeve). "Activity": araç kare ikonu + hedef + "araç · sonuç · zaman". "Changed files": dosya + `+n −m` (yeşil/kırmızı), tıklayınca diff.
@@ -144,7 +144,10 @@ Terminalin üstünde ya da altında **durmaz** (D-094). Üç yerde aynı bileşe
 Başlık (avatar, proje, ajan · çalışma alanı, durum etiketi + süre) · canlı terminal önizlemesi (5 satır, Geist Mono 11.5) · izin bekliyorsa ortak izin bileşeni · alt meta (context, maliyet) ve **Open** / **Review**. Bekleyen kart önce gelir, kırmızı kenar + hale taşır. Kotilo dışındaki oturumda önizleme ve cevap düğmesi yoktur.
 
 ### 7.8a Gelen kutusu satırı (D-096)
-Sol sütunun üstünde. Bölümler: **Needs you** (kapatılamaz), **Working**, **Done, not seen**, boşta olanlar (kapalı gelir, kesik çizgili "n idle sessions · Show"). Satır iki satırlıdır: proje; altında tek satır bilgi (bekleyende ajan · branch, çalışanda araç · hedef, bitende son yanıt, hatada neden). Sağda süre ve durum simgesi. Bekleyen satırın kenarı kırmızı, odaktaki satırınki accent rengindedir. Kotilo dışındaki oturum "kendi terminalinde cevapla" der, düğme taşımaz.
+Sol sütunun üstünde. Bölümler: **Needs you** (kapatılamaz), **Working**, **Done, not seen**, boşta olanlar (kapalı gelir, kesik çizgili "n idle sessions · Show"). Satır iki satırlıdır: proje; altında tek satır bilgi (bekleyende ajan · branch, çalışanda araç · hedef, bitende son yanıt, hatada neden). Sağda süre ve durum simgesi. Bekleyen satırın kenarı kırmızı, odaktaki satırınki accent rengindedir. Kotilo dışındaki oturum "kendi terminalinde cevapla" der, düğme taşımaz. Biten satırın altında turun dosyaları ad düğmesi olarak durur (Mono, en çok iki ad ve "+n") ve **Review** gelir; sığmayan alt satıra geçer, ad kısaltılmaz (D-098).
+
+### 7.8b Görüntüleyici (D-098)
+İki satır: sekmeler; altında kip düğmeleri (Edit / Preview / Split ya da Table / Source) ve sağda üç ikon düğmesi: anahat, ajanı izle, geniş oku. Açık olan accent kenar ve `--accent-soft` zemin alır. Çalışma alanı dışındaki dosyanın sekmesinde working renkli rozet, içeriğin üstünde şerit durur: salt okunurken working zemin ve **Enable editing**, düzenleme açıkken `--accent-soft` zemin ve **Lock again**. Geniş okumada görüntüleyici terminal sütununun üstüne biner, terminal yeniden boyutlanmaz. Markdown uyarı kutuları: note ve important accent, tip idle, warning working, caution blocked.
 
 ### 7.9 Limit göstergesi (1, 3)
 Etiket + değer (Mono) · 5–6px çubuk · not ("resets 14:00"). Renk: <70% accent, 70–90% working, >90% blocked.

@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS } from "../stores/settingsStore";
 import * as fx from "./fixtures";
 import * as agentFx from "./agentFixtures";
 import * as composerFx from "./composerFixtures";
+import * as filesFx from "./agentFilesFixtures";
 import * as timelineFx from "./timelineFixtures";
 import * as watchFx from "./watchFixtures";
 import * as assistantFx from "./assistantFixtures";
@@ -64,7 +65,9 @@ const appearance = colorTheme ? { darkTheme: colorTheme, lightTheme: colorTheme 
 const aiLocal = params.get("ai") === "local";
 // `watch=1`: a force-push hit on the waiting Codex permission and on Claude timeline entries.
 const watchHits = params.get("watch") === "1";
-const hubSessions = watchFx.withWatchSessions(fx.sessions, watchHits);
+// `files=done`: the Claude session finished a turn that wrote files (D-098).
+const filesDone = params.get("files") === "done";
+const hubSessions = watchFx.withWatchSessions(filesDone ? filesFx.finished(fx.sessions) : fx.sessions, watchHits);
 // `deck=connected`: the Kotilo Deck client reports a connected deck 1.0.1 (D-072).
 const deckConnected = params.get("deck") === "connected";
 // `restore=agent`: the workspace comes back with a restored (not yet started) Claude tab.
@@ -185,7 +188,7 @@ function hubRoute(method: string, path: string, body?: unknown): unknown {
     case "/v1/pricing":
       return { path: "pricing.json", error: null, models: {} };
     default:
-      if (p.startsWith("/v1/sessions/") && p.endsWith("/activity")) return watchFx.withWatchActivity(timelineFx.activityFor(p), watchHits);
+      if (p.startsWith("/v1/sessions/") && p.endsWith("/activity")) return watchFx.withWatchActivity((filesDone ? filesFx.activityFor(p) : null) ?? timelineFx.activityFor(p), watchHits);
       if (p.startsWith("/v1/reports/daily-summaries/")) return { summary: fx.summaries[0] ?? null, input: { date: "2026-10-03", activeMinutes: 312, sessions: 7, tokens: 1_610_000, costUsd: 6.41, waitMinutes: 22, hasActivity: true } };
       return null;
   }
@@ -230,6 +233,7 @@ let nextRid = 1000;
 mockIPC(
   (cmd, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
+    if (cmd.startsWith("fs_outside_")) return filesFx.outsideCommand(cmd, args);
     switch (cmd) {
       case "load_state":
         return { ui: { language }, layout: {}, ...(restoreAgent ? { terminals: restoredTerminals } : {}) };
@@ -316,7 +320,7 @@ mockIPC(
       case "git_show_head":
         return worktreeFx.showHead(String(args.path ?? ""), typeof args.rev === "string" ? args.rev : null) ?? docsFx.showHead(String(args.path ?? ""), typeof args.rev === "string" ? args.rev : null) ?? timelineFx.showHead(String(args.path ?? ""));
       case "fs_resolve_link":
-        return terminalFileLink(String(args.candidate ?? ""));
+        return terminalFileLink(String(args.candidate ?? "")) ?? filesFx.outsideLink(String(args.candidate ?? ""));
       case "fs_stat":
         return TERMINAL_DEMO_FILES[String(args.rel ?? "")] !== undefined ? { size: 200, mtimeMs: 0, hash: "demo" } : null;
       case "fs_read_text":
@@ -324,7 +328,7 @@ mockIPC(
           const text = TERMINAL_DEMO_FILES[String(args.rel ?? "")]!;
           return { text, encoding: "utf8", eol: "lf", mixedEol: false, hash: "demo", mtimeMs: 0, size: text.length, readOnly: false, readOnlyReason: null };
         }
-        return worktreeFx.readText(String(args.rel ?? "")) ?? docsFx.readText(String(args.rel ?? "")) ?? contextFx.readText(String(args.rel ?? "")) ?? timelineFx.readText(String(args.rel ?? ""));
+        return filesFx.readText(String(args.rel ?? "")) ?? worktreeFx.readText(String(args.rel ?? "")) ?? docsFx.readText(String(args.rel ?? "")) ?? contextFx.readText(String(args.rel ?? "")) ?? timelineFx.readText(String(args.rel ?? ""));
       case "worktree_list":
         return worktreeFx.list();
       case "worktree_create":

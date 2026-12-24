@@ -16,6 +16,7 @@ pub mod gitignore_tree;
 pub mod hub;
 pub mod ipc_server;
 pub mod logging;
+pub mod outside;
 pub mod persistence;
 pub mod platform;
 pub mod pty;
@@ -121,6 +122,7 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .manage(commands::update::PendingUpdate::default())
         .manage(pty::PtyRegistry::default())
+        .manage(outside::OutsideGrants::default())
         .manage(cli_server::PendingReplies::default())
         .manage(WatcherRegistry::default())
         .manage(agents::AgentTracker::new())
@@ -264,6 +266,13 @@ pub fn run() {
             commands::clipboard::clipboard_write_text,
             commands::clipboard::clipboard_read_text,
             commands::fs::fs_resolve_link,
+            commands::outside::fs_outside_open,
+            commands::outside::fs_outside_set_editing,
+            commands::outside::fs_outside_read_text,
+            commands::outside::fs_outside_write_text,
+            commands::outside::fs_outside_stat,
+            commands::outside::fs_outside_exists,
+            commands::outside::fs_outside_read_bytes,
             commands::settings::settings_get,
             commands::settings::settings_set,
             companion::companion_status,

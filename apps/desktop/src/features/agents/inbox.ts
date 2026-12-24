@@ -172,15 +172,3 @@ export function commandCount(entries: readonly ActivityEntry[]): number {
   const turn = entries.slice(entries.map((e) => e.kind).lastIndexOf("turn") + 1);
   return turn.filter((e) => e.kind === "bash" && e.status !== "denied").length;
 }
-
-/** Files the last turn edited or wrote. */
-export function changedFileCount(entries: readonly ActivityEntry[]): number {
-  const files = new Set<string>();
-  for (let i = entries.length - 1; i >= 0; i--) {
-    const entry = entries[i]!;
-    if (entry.kind === "turn") break;
-    if ((entry.kind !== "edit" && entry.kind !== "write") || entry.status === "failed" || entry.status === "denied") continue;
-    for (const path of entry.paths ?? (entry.target ? [entry.target] : [])) files.add(path);
-  }
-  return files.size;
-}

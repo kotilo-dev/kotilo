@@ -454,7 +454,7 @@ Preparation: as for PA-1; start the app outside Kotilo.
 |---|---|---|
 | IN-1 | Claude Code in workspace A and Codex in workspace B; let A ask for permission while B is open; **Allow** from the inbox | The command runs in A, B stays open; the counters in the inbox and the status bar change together |
 | IN-2 | Start Claude Code in Windows Terminal and let it ask for permission | The inbox lists it under Needs you with "Outside Kotilo · answer in its terminal" and no buttons; Overview shows its card without a preview |
-| IN-3 | Let an agent edit two files and finish while another tab is open | Done, not seen: one line of its last answer, "2 files changed", **Review** opens its tab with the timeline; the row leaves the section |
+| IN-3 | Let an agent edit two files and finish while another tab is open | Done, not seen: one line of its last answer, the names of the two files; **Review** opens its tab with the timeline and the first diff; the row leaves the section |
 | IN-4 | The same with Codex | The line is Codex's last message, not its input hint; below it the changed files, or "n commands run" when Codex wrote them with a command, and **Review** |
 | IN-5 | Command palette → "Go to the inbox"; `J`, `K`, then `Enter` on a waiting row, `Esc` on another | Focus moves row by row; Enter allows, Esc denies; with a watch rule hit Enter allows nothing |
 | IN-6 | One request visible in the inbox and on Overview: answer it on Overview, go back | One key is sent; the inbox shows the answer |
@@ -462,3 +462,19 @@ Preparation: as for PA-1; start the app outside Kotilo.
 | IN-8 | `Alt+3`, palette "Mission control", tray "+n more" (more waiting sessions than the menu lists) | Overview opens each time; `Alt+4` … `Alt+9` open the same screens as before |
 | IN-9 | Upgrade from 0.14.0 with a changed left split; restart | The inbox is on top and each part keeps its height share |
 | IN-10 | Close a tab with `×` while its agent waits for permission | The row and the counters go at once, although the agent takes a few seconds to exit; an idle Codex tab closed the same way does not come back as "Outside Kotilo" |
+
+## Files the agent wrote (D-098)
+
+Preparation: as for PA-1; start the app outside Kotilo.
+
+| # | Steps | Expected |
+|---|---|---|
+| AF-1 | Claude Code: "Write a short plan with a mermaid flowchart to docs/plan.md"; look at another tab until it is done; click `plan.md` on the Done row | The preview opens with the diagram; the row stays listed |
+| AF-2 | **Edit**, change a line, `Ctrl+S` | Saved; the file on disk has the change |
+| AF-3 | "Write your notes to notes.md in my user folder"; Ctrl+click the path in the terminal, or its name on the Done row | Opens with "Outside the workspace · read-only"; typing changes nothing |
+| AF-4 | **Enable editing**, change a line, `Ctrl+S`, **Lock again**; restart Kotilo | Saved; locked again; the tab is not restored |
+| AF-5 | Let the agent print the path of a file named `auth.json` that you made in a scratch folder (`{}`) | No link |
+| AF-6 | **Read wide** while the agent works, then `Esc` | The terminal was not redrawn; the next key goes to it |
+| AF-7 | Select a sentence in the preview, add a note, click "1 note" in the message box, send | The agent gets the file, the lines, the quote and the note |
+| AF-8 | **Follow** (eye) and ask for changes in three files | The viewer moves with the agent; opening another tab stops it |
+| AF-9 | The same as AF-1 with Codex | File name or "n commands run"; the path in the terminal opens the file |

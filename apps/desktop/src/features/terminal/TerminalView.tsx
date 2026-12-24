@@ -32,6 +32,7 @@ import { routeKey } from "./keyRouting";
 import { focusTabWhenShown } from "./focusTab";
 import { isMac, isModPressed } from "../../lib/keys";
 import { extractLinkCandidates } from "./linkCandidates";
+import { openOutsideFile } from "../viewer/outsideFiles";
 import { installLinkCacheInvalidation, resolveLinkCached } from "./linkResolve";
 import { buildCellColumnMap, cellRangeFromStringRange } from "./cellColumnMap";
 import { countPastedLines, shouldWarnMultilinePaste } from "./pasteWarning";
@@ -706,6 +707,7 @@ function handleTerminalLocalShortcut(
 async function resolveAndOpenLink(workspaceId: string, baseRel: string, candidate: string): Promise<void> {
   const resolved = await resolveLinkCached(workspaceId, baseRel, candidate);
   if (!resolved) return;
+  if (resolved.outside) return openOutsideFile(workspaceId, resolved.outside, resolved);
   useViewerStore
     .getState()
     .openFile(workspaceId, resolved.rel, { pinned: true, line: resolved.line ?? undefined, column: resolved.column });

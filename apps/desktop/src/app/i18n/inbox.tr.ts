@@ -16,10 +16,10 @@ export const inboxTr: typeof inboxEn = {
   outsideAnswer: `${APP_NAME} dışında · kendi terminalinde cevapla`,
   answerInItsTerminal: "Kendi terminalinde cevapla",
   noPreviewOutside: `Önizleme yok: bu oturum ${APP_NAME} dışındaki bir terminalde çalışıyor.`,
-  filesChanged: (n: number) => `${n} dosya değişti`,
+  openFile: (path: string) => `Aç: ${path}`,
   commandsRun: (n: number) => `${n} komut çalıştı`,
   review: "İncele",
-  reviewHint: "Ajanı zaman akışıyla aç",
+  reviewHint: "Ajanı zaman akışı ve ilk diff ile aç",
   open: "Aç",
   markSeen: "Görüldü say",
   errors: {

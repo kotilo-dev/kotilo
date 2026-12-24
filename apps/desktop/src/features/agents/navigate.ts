@@ -10,10 +10,12 @@ import { useLayoutStore } from "../../stores/layoutStore";
 import { useRouteStore } from "../../stores/routeStore";
 import { useTerminalStore } from "../../stores/terminalStore";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
+import { leaveWideReading } from "../viewer/viewerUi";
 import { focusTabWhenShown } from "../terminal/focusTab";
 
 export function navigateToAgent(agent: Agent, opts?: { ack?: boolean }): void {
   useRouteStore.getState().navigate("workspace");
+  leaveWideReading();
   void useWorkspaceStore.getState().setActive(agent.workspaceId);
   useLayoutStore.getState().setVisible("terminal", true);
 

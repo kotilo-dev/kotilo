@@ -6,7 +6,9 @@ import { codeAt, reanchor, type ReviewNote } from "./reviewNotes";
 
 interface ReviewStore {
   notes: ReviewNote[];
-  add: (workspaceId: string, rel: string, lines: readonly string[], startLine: number, endLine: number, text: string) => string;
+  add: (workspaceId: string, rel: string, lines: readonly string[], startLine: number, endLine: number, text: string, selection?: string) => string;
+  /** The notes went into a message box: the composer stops counting them. */
+  setHanded: (ids: readonly string[]) => void;
   edit: (id: string, text: string) => void;
   remove: (id: string) => void;
   setResolved: (id: string, resolved: boolean) => void;
@@ -23,17 +25,18 @@ function newId(): string {
 
 export const useReviewStore = create<ReviewStore>((set) => ({
   notes: [],
-  add: (workspaceId, rel, lines, startLine, endLine, text) => {
+  add: (workspaceId, rel, lines, startLine, endLine, text, selection) => {
     const id = newId();
     const start = Math.min(startLine, endLine);
     const end = Math.max(startLine, endLine);
-    const note: ReviewNote = { id, workspaceId, rel, startLine: start, endLine: end, code: codeAt(lines, start, end), text, resolved: false, outdated: false };
+    const note: ReviewNote = { id, workspaceId, rel, startLine: start, endLine: end, code: codeAt(lines, start, end), text, ...(selection ? { selection } : {}), resolved: false, outdated: false };
     set((s) => ({ notes: [...s.notes, note] }));
     return id;
   },
-  edit: (id, text) => set((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, text } : n)) })),
+  edit: (id, text) => set((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, text, handed: false } : n)) })),
+  setHanded: (ids) => set((s) => ({ notes: s.notes.map((n) => (ids.includes(n.id) ? { ...n, handed: true } : n)) })),
   remove: (id) => set((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
-  setResolved: (id, resolved) => set((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, resolved } : n)) })),
+  setResolved: (id, resolved) => set((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, resolved, handed: false } : n)) })),
   reanchorFile: (workspaceId, rel, lines) =>
     set((s) => {
       let changed = false;

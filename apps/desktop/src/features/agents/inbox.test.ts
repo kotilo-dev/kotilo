@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ActivityEntry, SessionDto } from "../../lib/hubTypes";
 import type { Agent } from "../../lib/ipc";
 import { builtinDefinitions } from "../../test/builtinDefinitions";
-import { buildInbox, changedFileCount, commandCount, countInbox, latestTool, nextWaitingAgent, outputLine, sortInbox, type InboxInput } from "./inbox";
+import { buildInbox, commandCount, countInbox, latestTool, nextWaitingAgent, outputLine, sortInbox, type InboxInput } from "./inbox";
 
 const T0 = Date.parse("2026-12-24T10:00:00Z");
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -118,20 +118,6 @@ describe("row text", () => {
 
   const call = (id: number, partial: object): ActivityEntry => ({ id, kind: "edit", tool: "Edit", startedAt: iso(T0), status: "ok", ...partial }) as ActivityEntry;
   const turn = (id: number): ActivityEntry => ({ id, kind: "turn", at: iso(T0) });
-
-  it("changedFileCount counts the last turn's edited files once, without failed or denied calls", () => {
-    const entries = [
-      call(1, { target: "old.ts" }),
-      turn(2),
-      call(3, { target: "a.ts" }),
-      call(4, { target: "a.ts", kind: "write" }),
-      call(5, { target: "x", paths: ["b.ts", "c.ts"] }),
-      call(6, { target: "d.ts", status: "denied" }),
-      call(7, { target: "e.ts", kind: "read" }),
-    ];
-    expect(changedFileCount(entries)).toBe(3);
-    expect(changedFileCount([])).toBe(0);
-  });
 
   it("commandCount counts the last turn's shell commands that were not denied", () => {
     expect(commandCount([call(1, { kind: "bash" }), turn(2), call(3, { kind: "bash" }), call(4, { kind: "bash", status: "denied" }), call(5, { target: "a.ts" })])).toBe(1);

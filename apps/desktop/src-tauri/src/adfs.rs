@@ -24,6 +24,7 @@ use tauri::http::{header, Request, Response, StatusCode};
 use tauri::{AppHandle, Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 
 use crate::fsguard;
+use crate::outside::OutsideGrants;
 use crate::workspace::WorkspaceStore;
 
 /// Spec §5.13, widened by review finding #9: every `adfs://` response gets this header,
@@ -184,16 +185,30 @@ fn content_type(mime: &str, bytes: &[u8]) -> String {
     }
 }
 
+/// Stands in for the workspace id of a file outside every workspace (D-098); workspace ids are
+/// UUIDs. Only files the user opened are served ([`OutsideGrants::resolve`]).
+const OUTSIDE_ID: &str = "@outside";
+
+/// The absolute path behind the segments after [`OUTSIDE_ID`]: `C:/x` as is, else under `/`.
+fn outside_path(rel: &str) -> String {
+    let drive = rel.as_bytes().get(1) == Some(&b':');
+    if drive { rel.to_string() } else { format!("/{rel}") }
+}
+
 fn handle<R: Runtime>(app: &AppHandle<R>, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     let Some((workspace_id, rel)) = decode_request_path(request.uri().path()) else {
         return not_found();
     };
 
-    let store = app.state::<WorkspaceStore>();
-    let Ok(root) = store.find_path(&workspace_id) else {
-        return not_found();
+    let target = if workspace_id == OUTSIDE_ID {
+        let path = outside_path(&rel);
+        app.state::<OutsideGrants>().resolve(&path).map(|(target, _)| target)
+    } else {
+        app.state::<WorkspaceStore>()
+            .find_path(&workspace_id)
+            .and_then(|root| fsguard::resolve(Path::new(&root), &rel))
     };
-    let Ok(target) = fsguard::resolve(Path::new(&root), &rel) else {
+    let Ok(target) = target else {
         return not_found();
     };
     let Ok(meta) = std::fs::metadata(&target) else {
@@ -251,6 +266,13 @@ mod tests {
         let (ws, rel) = decode_request_path("/ws-1/src/a%20b.txt").unwrap();
         assert_eq!(ws, "ws-1");
         assert_eq!(rel, "src/a b.txt");
+    }
+
+    #[test]
+    fn outside_paths_get_their_root_back() {
+        let (id, rel) = decode_request_path("/%40outside/C%3A/Users/a/n.png").unwrap();
+        assert_eq!((id.as_str(), outside_path(&rel).as_str()), (OUTSIDE_ID, "C:/Users/a/n.png"));
+        assert_eq!(outside_path("home/a/n.png"), "/home/a/n.png");
     }
 
     #[test]

@@ -93,6 +93,7 @@ Inline rename/create boxes: `Enter` submits, `Esc` cancels.
 | `Shift+Alt+F` | Editor-local (Monaco) | Format the document (JSON: Monaco's built-in formatter; XML: Kotilo's XML formatter) |
 | `Ctrl+F` | PDF viewer only | Open in-document search |
 | `Esc` | PDF search box | Close search |
+| `Esc` | Wide reading | Back to the terminal (unless the editor or a search box uses the key) |
 
 Monaco's own default shortcuts (its built-in find/replace, multi-cursor, code
 folding, etc.) work as usual inside the text editor — only `Ctrl+S`/`Ctrl+W`/

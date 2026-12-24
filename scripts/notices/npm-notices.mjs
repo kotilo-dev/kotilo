@@ -52,7 +52,7 @@ function repoOf(pkg) {
   return url || pkg.homepage || "";
 }
 
-const LICENSE_FILE = /^(licen[sc]e|copying|notice|ofl)([.-].*)?$/i;
+const LICENSE_FILE = /^(licen[sc]e|copying|notice|third[-_]party[-_]notices|ofl)([.-].*)?$/i;
 
 const root = path.resolve(appDir);
 const rootPkg = readJson(path.join(root, "package.json"));

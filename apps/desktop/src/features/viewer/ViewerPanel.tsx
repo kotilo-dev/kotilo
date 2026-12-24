@@ -12,10 +12,18 @@ import { registerCommand } from "../../app/commands";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 import { isFileTab, useViewerStore, type ViewerMode, type ViewerTab } from "../../stores/viewerStore";
 import { docKey, useDocument, useDocumentStore } from "../../stores/documentStore";
+import { useLayoutStore } from "../../stores/layoutStore";
+import { isOutsideRel } from "../../lib/outsidePath";
+import { isOtherModalOpen } from "../../app/modalStack";
+import { focusTerminal } from "../terminal/terminalRegistry";
+import { useTerminalStore } from "../../stores/terminalStore";
 import { useToastStore } from "../../stores/toastStore";
 import { getRenderer, type RenderKind } from "./getRenderer";
 import { ViewerTabStrip } from "./ViewerTabStrip";
 import { ExternalChangeBanner } from "./ExternalChangeBanner";
+import { OutsideBanner } from "./OutsideBanner";
+import { useFollowAgent } from "./followAgent";
+import { leaveWideReading, useViewerUi } from "./viewerUi";
 import { UnsavedChangesModal } from "./UnsavedChangesModal";
 import { TextEditor } from "./renderers/TextEditor";
 import { diffLoadedTabs, type LoadedTabEntry } from "./documentLifecycle";
@@ -26,12 +34,13 @@ const HtmlView = lazy(() => import("./renderers/HtmlView").then((m) => ({ defaul
 const ImageView = lazy(() => import("./renderers/ImageView").then((m) => ({ default: m.ImageView })));
 const PdfView = lazy(() => import("./renderers/PdfView").then((m) => ({ default: m.PdfView })));
 const DiffView = lazy(() => import("./renderers/DiffView").then((m) => ({ default: m.DiffView })));
+const CsvView = lazy(() => import("./renderers/CsvView").then((m) => ({ default: m.CsvView })));
 const DocsView = lazy(() => import("../docs/DocsView").then((m) => ({ default: m.DocsView })));
 const ContextView = lazy(() => import("../context/ContextView").then((m) => ({ default: m.ContextView })));
 import { MediaView } from "./renderers/MediaView";
 import { UnsupportedView } from "./renderers/UnsupportedView";
 
-const TEXTUAL_KINDS = new Set<RenderKind>(["text", "markdown", "html", "svg"]);
+const TEXTUAL_KINDS = new Set<RenderKind>(["text", "markdown", "html", "svg", "csv"]);
 
 interface PendingClose {
   workspaceId: string;
@@ -111,6 +120,8 @@ function ActiveTabBody({ workspaceId, tab, kind }: { workspaceId: string; tab: V
       return <HtmlView workspaceId={workspaceId} rel={tab.rel} mode={tab.mode ?? "preview"} />;
     case "svg":
       return <ImageView workspaceId={workspaceId} rel={tab.rel} mode={tab.mode ?? "preview"} />;
+    case "csv":
+      return <CsvView workspaceId={workspaceId} rel={tab.rel} mode={tab.mode ?? "preview"} />;
     case "image":
       return <ImageView workspaceId={workspaceId} rel={tab.rel} />;
     case "pdf":
@@ -175,6 +186,31 @@ async function saveActiveTab() {
   useToastStore.getState().show(strings.errors.forCode(err.code));
 }
 
+/** Esc leaves wide reading unless something in the viewer used it; it ends by itself without a file to read. */
+function useWideReading(hasTab: boolean) {
+  const wide = useViewerUi((s) => s.wide);
+  const viewerVisible = useLayoutStore((s) => s.layout.viewerVisible);
+  useEffect(() => {
+    if (!wide) return;
+    if (!hasTab || !viewerVisible) {
+      leaveWideReading();
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || isOtherModalOpen()) return;
+      leaveWideReading();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      // Back at the terminal: the next key goes there, as before.
+      const workspaceId = useWorkspaceStore.getState().activeId;
+      const tabId = workspaceId ? useTerminalStore.getState().byWorkspace[workspaceId]?.activeTabId : null;
+      if (tabId) requestAnimationFrame(() => focusTerminal(tabId));
+    };
+  }, [wide, hasTab, viewerVisible]);
+}
+
 export function ViewerPanel() {
   const strings = useStrings();
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeId);
@@ -193,6 +229,8 @@ export function ViewerPanel() {
   }, [initViewer]);
 
   useDocumentLifecycle(byWorkspace);
+  useFollowAgent(activeWorkspaceId);
+  useWideReading(activeTab !== undefined);
 
   // Starting to edit turns a preview tab into a pinned tab (faz3-spec §2).
   useEffect(() => {
@@ -274,6 +312,14 @@ export function ViewerPanel() {
             onRequestClose={(tabId) => requestCloseTab(activeWorkspaceId, tabId, setPendingClose)}
             onSetMode={(tabId, mode) => useViewerStore.getState().setMode(activeWorkspaceId, tabId, mode)}
           />
+          {activeTab && isFileTab(activeTab) && isOutsideRel(activeTab.rel) && (
+            <OutsideBanner
+              key={activeTab.rel}
+              workspaceId={activeWorkspaceId}
+              rel={activeTab.rel}
+              onEditing={() => useViewerStore.getState().setMode(activeWorkspaceId, activeTab.id, "edit")}
+            />
+          )}
           {activeTab && isFileTab(activeTab) && TEXTUAL_KINDS.has(getRenderer(activeTab.rel)) && (
             <ExternalChangeBanner workspaceId={activeWorkspaceId} rel={activeTab.rel} />
           )}

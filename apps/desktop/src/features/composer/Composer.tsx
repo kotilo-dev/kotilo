@@ -28,6 +28,8 @@ import { PasteWarningModal } from "../terminal/PasteWarningModal";
 import { shouldWarnMultilinePaste } from "../terminal/pasteWarning";
 import { bracketedPasteMode, focusTerminal } from "../terminal/terminalRegistry";
 import { useComposerInbox } from "./composerInbox";
+import { buildReviewPrompt } from "../review/reviewNotes";
+import { openNotes, useReviewStore } from "../review/reviewStore";
 import { sendToPane } from "./sendToPane";
 import { quickCommandsFor } from "../quickCommands/quickCommandLogic";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
@@ -140,6 +142,9 @@ export function Composer({ workspaceId, tabId, paneId, agentName }: ComposerProp
   const [promptFilter, setPromptFilter] = useState("");
   const [pendingConfirm, setPendingConfirm] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+
+  const allNotes = useReviewStore((st) => st.notes);
+  const notes = useMemo(() => openNotes(allNotes, workspaceId).filter((n) => !n.handed), [allNotes, workspaceId]);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -416,6 +421,12 @@ export function Composer({ workspaceId, tabId, paneId, agentName }: ComposerProp
     useSettingsStore.getState().update({ composer: { savedPrompts: removeSavedPrompt(savedPrompts, id) } });
   }
 
+  /** Quotes the waiting review notes in the field; the user reads and sends them. */
+  function insertNotes() {
+    useComposerInbox.getState().deliver(paneId, buildReviewPrompt(notes));
+    useReviewStore.getState().setHanded(notes.map((n) => n.id));
+  }
+
   function applyPrompt(prompt: SavedPrompt) {
     const el = inputRef.current;
     const next = insertText(text, el?.selectionStart ?? text.length, el?.selectionEnd ?? text.length, prompt.text);
@@ -536,8 +547,18 @@ export function Composer({ workspaceId, tabId, paneId, agentName }: ComposerProp
           ❯
         </span>
         <div className="flex min-w-[140px] flex-1 flex-col justify-center gap-1 self-center py-1">
-          {attachments.length > 0 && (
+          {(attachments.length > 0 || notes.length > 0) && (
             <div className="flex flex-wrap gap-1.5">
+              {notes.length > 0 && (
+                <button
+                  type="button"
+                  title={c.insertNotes}
+                  onClick={insertNotes}
+                  className="rounded-control border border-accent bg-surface-5 px-2 py-[2px] font-mono text-meta text-text"
+                >
+                  {s.review.count(notes.length)}
+                </button>
+              )}
               {attachments.map((rel) => (
                 <span key={rel} className="flex items-center gap-1 rounded-control bg-surface-5 px-2 py-[3px] font-mono text-meta text-text-3">
                   @{rel.split("/").pop()}

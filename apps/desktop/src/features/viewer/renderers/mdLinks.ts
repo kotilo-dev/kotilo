@@ -5,6 +5,7 @@
  * `openExternalUrl` (http/https). Links escaping the workspace root return `"disabled"`.
  */
 import type { ReactNode } from "react";
+import { isOutsideRel } from "../../../lib/outsidePath";
 import { parentRel } from "../../workspaces/paths";
 
 function normalizeSlashes(path: string): string {
@@ -71,6 +72,7 @@ export function classifyImageSrc(currentRel: string, src: string): ImageSrcClass
   if (src.startsWith("data:")) return { kind: "data", src };
   if (HTTP_RE.test(src)) return { kind: "remote", src };
   if (SCHEME_RE.test(src) && !DRIVE_LETTER_RE.test(src)) return { kind: "disabled" };
+  if (isOutsideRel(currentRel)) return { kind: "disabled" }; // D-098: access is for the clicked file only
   const { path } = splitPathFragment(src);
   const rel = resolveWorkspacePath(parentRel(currentRel), path);
   return rel === null ? { kind: "disabled" } : { kind: "workspace", rel };
@@ -92,6 +94,7 @@ export function classifyLink(currentRel: string, href: string): LinkClass {
   if (SCHEME_RE.test(href) && !DRIVE_LETTER_RE.test(href)) return { kind: "disabled" }; // mailto:, javascript:, vbscript:, data: etc.
   const { path, hash } = splitPathFragment(href);
   if (path === "") return hash ? { kind: "anchor", id: decodeSegment(hash) } : { kind: "disabled" };
+  if (isOutsideRel(currentRel)) return { kind: "disabled" }; // D-098: access is for the clicked file only
   const rel = resolveWorkspacePath(parentRel(currentRel), path);
   return rel === null ? { kind: "disabled" } : { kind: "file", rel, hash: decodeSegment(hash) };
 }

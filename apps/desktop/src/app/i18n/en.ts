@@ -45,6 +45,8 @@ const errorMessages: Record<ErrorCode, string> = {
   invalid_argument: "Invalid value",
   hub_unavailable: `The ${APP_NAME} background service is not running`,
   invalid_config: "The docs config (.kotilo/docs.toml) is invalid – it was left untouched",
+  outside_denied: "This file may hold logins or keys, so it is never opened",
+  outside_type: "This file type can't be opened outside the workspace",
 };
 
 export const en = {
@@ -758,7 +760,7 @@ export const en = {
     selectedFile: (workspaceName: string, rel: string) => `${workspaceName} — ${rel || "/"}`,
     noWorkspace: "No active workspace",
     noTabs: "Select a file to view it here.",
-    readOnlyNotice: (reason: "too_large" | "lossy_encoding" | null): string =>
+    readOnlyNotice: (reason: "too_large" | "lossy_encoding" | "outside_workspace" | null): string =>
       reason === "lossy_encoding"
         ? "Encoding could not be decoded losslessly — opened read-only"
         : "File is larger than 5 MB — opened read-only",
@@ -775,6 +777,29 @@ export const en = {
     modeSource: "Source",
     modePreview: "Preview",
     modeSplit: "Split",
+    modeTable: "Table",
+    tools: {
+      outline: "Outline",
+      follow: (agent: string) => `Follow ${agent}: show the file it edits`,
+      followNone: "No agent to follow in this workspace",
+      following: (agent: string) => `Following ${agent}`,
+      stopFollowing: "Stop following",
+      wide: "Read wide (over the terminal)",
+      backToTerminal: "Back to terminal · Esc",
+    },
+    /** D-098: a file outside the workspace. */
+    outside: {
+      tag: "Outside",
+      tagReadOnly: "Outside workspace · read-only",
+      readOnly: "Outside the workspace · read-only",
+      editing: `Editing is on until ${APP_NAME} closes`,
+      enable: "Enable editing",
+      lock: "Lock again",
+      lockDirty: "Save or undo your changes first",
+    },
+    csv: {
+      empty: "This file has no rows.",
+    },
     externalChange: {
       message: "The version on disk has changed.",
       reload: "Reload",
@@ -821,6 +846,10 @@ export const en = {
     markdown: {
       disabledLinkTitle: "This link is disabled (it points outside the workspace or uses an unsupported scheme)",
       remoteImage: (label: string) => `🖼 Remote image: ${label}`,
+      outline: "Outline",
+      alerts: { note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Caution" },
+      mermaidAlt: "Diagram",
+      mermaidFailed: "This diagram can't be drawn; its source is shown.",
     },
     html: {
       enableScripts: "Enable scripts",
@@ -903,6 +932,7 @@ export const en = {
     filesLoading: "Looking for files…",
     filesEmpty: "No existing workspace files are mentioned in this terminal yet.",
     filesNoMatch: "No matching files",
+    filesOutside: "Outside the workspace. Open it in the viewer to read it.",
     filesNoTerminal: "Open a terminal first.",
     filesCount: (count: number) => `${count} ${count === 1 ? "file" : "files"}`,
     filesOpenInViewer: "Open in viewer",
