@@ -4,7 +4,7 @@ import { startAtFixtureTime } from "./clock";
 
 startAtFixtureTime(test);
 
-// Mission control (M4, DESIGN_SYSTEM §7.8) against the fake hub: two agent panes in the app
+// Live sessions on Overview (D-096, DESIGN_SYSTEM §7.8) against the fake hub: two agent panes in the app
 // (Claude working, Codex waiting for permission) with invented terminal output, plus the
 // docs-site session that runs outside the app (metadata preview only).
 const DEMO_OUTPUT: Record<string, string> = {
@@ -61,10 +61,12 @@ for (const { theme, lang } of [
   { theme: "light", lang: "en" },
   { theme: "dark", lang: "tr" },
 ] as const) {
-  test(`mission control · ${theme} · ${lang}`, async ({ page }) => {
+  test(`overview live sessions · ${theme} · ${lang}`, async ({ page }) => {
     const errors = await openWithPanes(page, theme, lang);
-    await page.getByRole("button", { name: lang === "tr" ? "Görev kontrol" : "Mission control" }).click();
-    await expect(page.getByRole("heading", { name: lang === "tr" ? "Görev kontrol" : "Mission control" })).toBeVisible();
+    // The former Mission control shortcut leads to Overview.
+    await page.keyboard.press("Alt+3");
+    await expect(page.getByRole("heading", { name: lang === "tr" ? "Genel bakış" : "Overview" })).toBeVisible();
+    await page.locator("[data-session-card]").first().scrollIntoViewIfNeeded();
     // The preview is read about once a second.
     await expect(page.getByText("✻ Running the full suite…")).toBeVisible({ timeout: 4000 });
     await expect(page.getByText("› 1. Yes  2. Always  3. No")).toBeVisible();
@@ -76,11 +78,11 @@ for (const { theme, lang } of [
       await expect(page.getByText("✻ Running the full suite…")).toHaveCount(0);
       await page.screenshot({ path: `test-results/screens/mission-needs-you-${theme}.png` });
 
-      // Tile click goes to the workspace and its pane.
+      // Card click goes to the workspace and its pane.
       await page.getByRole("radio", { name: "All" }).click();
-      await page.getByRole("button", { name: /^orders-service · / }).click();
+      await page.locator('[data-session-card="pane-claude"]').getByRole("button", { name: "Open" }).click();
       await page.waitForTimeout(400);
-      await expect(page.getByRole("heading", { name: "Mission control" })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Overview" })).toHaveCount(0);
     }
     expect(errors, errors.join("\n")).toEqual([]);
   });

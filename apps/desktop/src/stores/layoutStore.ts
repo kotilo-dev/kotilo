@@ -47,8 +47,10 @@ export interface LayoutSlice {
   timelineSplitSizes: TimelineSplitSizes;
   /** D-080: ids of collapsed workspace groups (view state, so it lives here, not in Rust). */
   collapsedWorkspaceGroups: string[];
-  /** D-080: collapsed state sections of the Agents panel. */
+  /** D-080: collapsed state sections of the inbox (`blocked` and `idle` are ignored, D-096). */
   collapsedAgentGroups: AgentState[];
+  /** D-096: the inbox lists idle agents too (closed by default). */
+  idleAgentsShown: boolean;
   /** Nav rail with text labels beside the icons (off = icons only). */
   navExpanded: boolean;
 }
@@ -58,12 +60,13 @@ export const DEFAULT_LAYOUT: LayoutSlice = {
   terminalVisible: true,
   viewerVisible: true,
   columnSizes: { left: 22, terminal: 46, viewer: 32 },
-  leftSplitSizes: { workspaces: 55, agents: 45 },
+  leftSplitSizes: { workspaces: 45, agents: 55 },
   timelineVisible: true,
   timelineWidth: 300,
   timelineSplitSizes: { activity: 60, changes: 40 },
   collapsedWorkspaceGroups: [],
   collapsedAgentGroups: [],
+  idleAgentsShown: false,
   navExpanded: false,
 };
 
@@ -134,6 +137,7 @@ export function mergeWithDefaults(partial: unknown): LayoutSlice {
     timelineSplitSizes,
     collapsedWorkspaceGroups: stringList(p.collapsedWorkspaceGroups),
     collapsedAgentGroups: stringList(p.collapsedAgentGroups).filter((x): x is AgentState => AGENT_STATES.includes(x as AgentState)),
+    idleAgentsShown: typeof p.idleAgentsShown === "boolean" ? p.idleAgentsShown : DEFAULT_LAYOUT.idleAgentsShown,
     navExpanded: typeof p.navExpanded === "boolean" ? p.navExpanded : DEFAULT_LAYOUT.navExpanded,
   };
 }
@@ -161,9 +165,10 @@ interface LayoutStore {
   toggleTimeline: () => void;
   /** Clamped to `TIMELINE_MIN_WIDTH`…`TIMELINE_MAX_WIDTH`. */
   setTimelineWidth: (width: number) => void;
-  /** D-080: collapse/expand a workspace group or an Agents panel state section. */
+  /** D-080: collapse/expand a workspace group or an inbox state section. */
   setWorkspaceGroupCollapsed: (groupId: string, collapsed: boolean) => void;
   setAgentGroupCollapsed: (state: AgentState, collapsed: boolean) => void;
+  setIdleAgentsShown: (shown: boolean) => void;
   toggleNavExpanded: () => void;
 }
 
@@ -245,6 +250,13 @@ export const useLayoutStore = create<LayoutStore>((set, get) => ({
 
   toggleNavExpanded: () => {
     const layout = { ...get().layout, navExpanded: !get().layout.navExpanded };
+    set({ layout });
+    scheduleSave(layout);
+  },
+
+  setIdleAgentsShown: (idleAgentsShown) => {
+    if (get().layout.idleAgentsShown === idleAgentsShown) return;
+    const layout = { ...get().layout, idleAgentsShown };
     set({ layout });
     scheduleSave(layout);
   },

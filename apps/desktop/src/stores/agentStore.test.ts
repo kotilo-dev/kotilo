@@ -45,6 +45,7 @@ let terminalState: {
   byWorkspace: Record<string, { activeTabId: string | null; tabs: { id: string; paneId?: string; title: string }[] }>;
 };
 vi.mock("./terminalStore", () => ({
+  isPaneClosed: () => false,
   useTerminalStore: {
     getState: () => ({
       byWorkspace: terminalState.byWorkspace,

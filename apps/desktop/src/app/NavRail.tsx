@@ -30,14 +30,14 @@ function railButtonClass(expanded: boolean, active: boolean): string {
   );
 }
 
-function RailButton({ def, index, expanded }: { def: RouteDef; index: number; expanded: boolean }) {
+function RailButton({ def, expanded }: { def: RouteDef; expanded: boolean }) {
   const s = useStrings();
   const active = useRouteStore((st) => st.route === def.id);
   const navigate = useRouteStore((st) => st.navigate);
   const badge = useTaskBadge(def.id === "tasks");
   const name = s.nav[def.label];
   const label = badge ? `${name} (${badge.text})` : name;
-  const shortcut = routeShortcut(index);
+  const shortcut = routeShortcut(def);
   return (
     <button
       type="button"
@@ -75,7 +75,7 @@ export function NavRail() {
   const s = useStrings();
   const expanded = useLayoutStore((st) => st.layout.navExpanded);
   const toggle = useLayoutStore((st) => st.toggleNavExpanded);
-  const indexed = visibleRoutes().map((def, index) => ({ def, index }));
+  const routes = visibleRoutes();
   const toggleLabel = expanded ? s.nav.collapse : s.nav.expand;
   return (
     <nav
@@ -90,16 +90,16 @@ export function NavRail() {
           <Icon name="appMark" size={15} strokeWidth={2.5} />
         </div>
       </div>
-      {indexed
-        .filter(({ def }) => !def.bottom)
-        .map(({ def, index }) => (
-          <RailButton key={def.id} def={def} index={index} expanded={expanded} />
+      {routes
+        .filter((def) => !def.bottom)
+        .map((def) => (
+          <RailButton key={def.id} def={def} expanded={expanded} />
         ))}
       <div className="flex-1" />
-      {indexed
-        .filter(({ def }) => def.bottom)
-        .map(({ def, index }) => (
-          <RailButton key={def.id} def={def} index={index} expanded={expanded} />
+      {routes
+        .filter((def) => def.bottom)
+        .map((def) => (
+          <RailButton key={def.id} def={def} expanded={expanded} />
         ))}
       <button
         type="button"

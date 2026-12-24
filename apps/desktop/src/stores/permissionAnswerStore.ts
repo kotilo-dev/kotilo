@@ -1,5 +1,5 @@
 /**
- * Answers sent to agent permission prompts (D-016 keys), from any surface: the Agents panel row,
+ * Answers sent to agent permission prompts (D-016 keys), from any surface: the inbox row,
  * the pane header's popover or Kotilo Deck (D-072). All go through `answerPermission`, which
  * sends one answer per request. What became of an answer is followed by `agents/answerWatch.ts`.
  * In memory only; old entries are pruned.

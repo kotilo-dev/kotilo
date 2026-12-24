@@ -12,7 +12,7 @@ import { useAgentStore } from "../../stores/agentStore";
 import { observeHubNotifications, useHubStore } from "../../stores/hubStore";
 import { useRouteStore } from "../../stores/routeStore";
 import { navigateToAgent } from "../agents/navigate";
-import { goToSession } from "../mission/MissionControlPage";
+import { goToSession } from "../agents/openAgent";
 import { useSettingsPageStore } from "../settings/SettingsPage";
 import { useMascotSettingsStore } from "../settings/mascotSettings";
 import { parseTimeSpan } from "../settings/hubSettings";
@@ -49,8 +49,7 @@ export function useMascotBridge(): void {
 
 function goToEntry(entry: MascotEntry): void {
   if (entry.agent) navigateToAgent(entry.agent);
-  else if (entry.session?.paneId) goToSession(entry.session);
-  else useRouteStore.getState().navigate("mission");
+  else if (!entry.session || !goToSession(entry.session)) useRouteStore.getState().navigate("overview");
 }
 
 /** Installs every listener and timer; returns the cleanup. */

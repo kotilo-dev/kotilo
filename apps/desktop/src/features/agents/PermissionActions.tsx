@@ -1,5 +1,5 @@
 /**
- * DESIGN_SYSTEM §7.5 permission actions, shared by the Agents panel row and the pane header's
+ * DESIGN_SYSTEM §7.5 permission actions, shared by the inbox row, the Overview card and the pane header's
  * popover: the command, Allow / Deny, and Details (full command, directory, watch rule, the
  * agent's own "always" option). Never placed over a terminal by itself (D-094). Buttons send the
  * agent's own prompt keys (D-016). A request without details (a prompt found on screen, or a hook
@@ -126,6 +126,7 @@ export function PermissionActions(p: PermissionActionsProps) {
         {!detailless && (
           <button
             ref={enterAllows ? undefined : safeRef}
+            data-inbox-focus={enterAllows ? undefined : ""}
             type="button"
             aria-expanded={details}
             onClick={() => setDetails((open) => !open)}
@@ -135,7 +136,7 @@ export function PermissionActions(p: PermissionActionsProps) {
           </button>
         )}
         {(!p.keys || detailless) && (
-          <button ref={detailless ? safeRef : undefined} type="button" onClick={p.onAnswerInTerminal} className={`${SMALL_BUTTON} ${SECONDARY}`}>
+          <button ref={detailless ? safeRef : undefined} data-inbox-focus={detailless ? "" : undefined} type="button" onClick={p.onAnswerInTerminal} className={`${SMALL_BUTTON} ${SECONDARY}`}>
             {s.permission.answerInTerminal}
           </button>
         )}
@@ -143,6 +144,7 @@ export function PermissionActions(p: PermissionActionsProps) {
           <div className="ml-auto flex items-center gap-2">
             <button
               ref={allowRef}
+              data-inbox-focus={enterAllows ? "" : undefined}
               type="button"
               data-allows
               onClick={() => p.onDecide("allow", p.keys!.allowOnce)}

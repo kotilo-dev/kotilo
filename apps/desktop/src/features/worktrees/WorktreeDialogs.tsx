@@ -1,7 +1,7 @@
 /**
  * 0.6 worktree dialogs (create + start an agent, compare, merge, remove), mounted once in the
  * app and opened through `useWorktreeStore.openDialog` from the workspace menu, the palette,
- * the terminal panel's "New agent" menu and Mission control.
+ * the terminal panel's "New agent" menu and the Worktrees tab.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useStrings } from "../../app/i18n";

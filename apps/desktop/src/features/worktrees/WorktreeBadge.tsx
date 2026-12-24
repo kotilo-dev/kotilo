@@ -1,6 +1,6 @@
 /**
- * 0.6: worktree/branch badge for terminal tabs, the agent header strip and Mission control
- * tiles, derived from the tab's cwd and the workspace's worktree list.
+ * 0.6: worktree/branch badge for terminal tabs, the agent header strip and the Overview
+ * cards, derived from the tab's cwd and the workspace's worktree list.
  */
 import { useEffect, useMemo } from "react";
 import { useStrings } from "../../app/i18n";

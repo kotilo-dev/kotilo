@@ -30,7 +30,7 @@ contrast, are **global** and always open, even with a terminal focused.
 | `Ctrl+Shift+U` | Toggle the Viewer column |
 | `` Ctrl+` `` | Focus the active workspace's terminal (creates one if none exists) |
 | `Ctrl+1` … `Ctrl+9` | Switch to the Nth workspace |
-| `Alt+1` … `Alt+9` | Go to Workspace, Overview, Mission control, Usage, Reports, Projects, Tasks, Sessions, Dictation (nav rail order) — global, works from a terminal too |
+| `Alt+1` … `Alt+9` | Go to Workspace (1), Overview (2 and 3), Usage (4), Reports (5), Projects (6), Tasks (7), Sessions (8), Dictation (9); the numbers are fixed — global, works from a terminal too |
 | `Ctrl+Shift+A` | Jump to the next blocked agent (after the currently focused pane, wrapping around) |
 | `Ctrl+Tab` | Next viewer tab (active workspace) |
 | `Ctrl+Shift+Tab` | Previous viewer tab (active workspace) |
@@ -129,11 +129,13 @@ terminal.
 | Shortcut | Action |
 |---|---|
 | `Ctrl+Shift+A` | Jump to the next blocked agent (global — see above) |
-| Click an agent row | Jump to that workspace/tab (turns a `done` row into `idle`) |
+| Click an inbox row | Jump to that workspace/tab (finished work counts as seen) |
+| `J` / `K` (or `↓` / `↑`) in the inbox | Next / previous row; a waiting row puts the focus on its buttons |
+| Palette: **Agents: Go to the inbox** | Focus the inbox (from a terminal too) |
 
 ### Permission card
 
-Shown under a waiting agent in the Agents panel. These keys act only while focus is inside
+Shown under a waiting agent in the inbox. These keys act only while focus is inside
 the card; the terminal keeps its own `Esc`. The card takes the focus only when nothing else
 has it.
 

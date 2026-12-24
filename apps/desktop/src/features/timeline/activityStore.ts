@@ -21,7 +21,8 @@ interface ActivityStore {
   applyFrame: (frame: ActivityFrame) => void;
 }
 
-const MAX_TRACKED = 16;
+/** The timeline rail plus the inbox rows that name a tool or count files. */
+const MAX_TRACKED = 48;
 
 /** Keys with a fetch in flight → whether a stream frame arrived meanwhile. */
 const inFlight = new Map<string, { frameSeen: boolean }>();

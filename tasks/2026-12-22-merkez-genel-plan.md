@@ -1,6 +1,6 @@
 # Merkez: ajan gelen kutusu, izin, ajan dosyaları, modüller ve panel ayrımı (genel plan)
 
-**Durum:** DEVAM EDİYOR (adım 1 tamamlandı, sırada İP1)
+**Durum:** DEVAM EDİYOR (adım 1 ve 2 tamamlandı, sırada İP3)
 **Tarih:** 2026-12-22 (son güncelleme: 2026-12-23)
 **Etkilenen yer:** `apps/desktop` (arayüz ve Rust tarafı), `hub` (ayar anahtarları). `crates/hook`, PTY katmanı ve adaptör şeması değişmez. SAP'a yazma yok.
 
@@ -36,7 +36,7 @@ Kapsam dışı (bu işte yapılmaz):
 
 ### Plan
 - [x] 1. İP2: izin kartı kalkar, ortak izin bileşeni yazılır.
-- [ ] 2. İP1: Agents paneli gelen kutusuna dönüşür, Mission control Overview ile birleşir.
+- [x] 2. İP1: Agents paneli gelen kutusuna dönüşür, Mission control Overview ile birleşir.
 - [ ] 3. İP3: ajanın ürettiği dosyalar Kotilo içinde açılır, okunur, düzenlenir.
 - [ ] 4. İP4: Ayarlar › Modüller.
 - [ ] 5. İP5: panel ayrımı, varsayılan yerleşim, kısayollar (diğerleriyle paralel yürüyebilir).
@@ -73,7 +73,7 @@ Kapsam dışı (bu işte yapılmaz):
 | # | Karar / eylem | Neden gerekli | İşi durduruyor mu? (Evet/Hayır) | Cevap |
 |---|---|---|---|---|
 | 1 | `Ctrl+B` ve `Ctrl+J` değişikliğini onayla: terminal odaktayken kabuğa gider, terminal dışında bugünkü gibi çalışır; her yerde çalışan yeni kısayollar `Ctrl+Shift+B` (sol sütun) ve `Ctrl+Shift+J` (terminal sütunu) | 2026-09-27 tarihli kendi kararını değiştiriyor ("VS Code düzeni, ikisi de global"). Gerekçe: tmux ön eki ve Claude Code'un yeni satır tuşu bugün Kotilo terminalinde çalışmıyor | İP5 madde 9 için Evet | |
-| 2 | `Alt+numara` sabit kalsın mı? Öneri: evet. Mission control kalkınca `Alt+3` Overview'u açar, `Alt+4…9` yerinde kalır; kapalı modülün numarası boş kalır | D-067 "kısayollar ekranlarını korur" diyor. Mockup'ın 7. ekranı ilk halinde numaraları kaydırıyordu; 22 Aralık'ta D-067'ye göre düzeltildi | İP1 madde 5 için Evet | |
+| 2 | `Alt+numara` sabit kalsın mı? Öneri: evet. Mission control kalkınca `Alt+3` Overview'u açar, `Alt+4…9` yerinde kalır; kapalı modülün numarası boş kalır | D-067 "kısayollar ekranlarını korur" diyor. Mockup'ın 7. ekranı ilk halinde numaraları kaydırıyordu; 22 Aralık'ta D-067'ye göre düzeltildi | İP1 madde 10 için Evet | Evet, sabit kalsın (2026-12-24) |
 | 3 | Görsel önizleme önerisi yapılsın mı? (Done satırında küçük resim, terminalde görsel yolunun üstünde önizleme) | Mockup'ta öneri olarak duruyor; onaylanmadı | Hayır (varsayılan: yapılmaz) | |
 | 4 | Çalışma alanı dışındaki dosyalar için ret listesi ve açılabilir tür listesini onayla | Kural 3; liste İP3 dosyasında | İP3 için Evet | |
 | 5 | Adım 1 ve 2 sonunda Claude Code ve Codex ile izin akışını canlı dene | Kural 6: testler gerçek masaüstüne tuş gönderemez | Adımın kapanması için Evet | |

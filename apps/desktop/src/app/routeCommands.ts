@@ -6,13 +6,22 @@ import { useRouteStore } from "../stores/routeStore";
 
 /** Registers one command per route; returns the unregister functions. */
 export function registerRouteCommands(): Array<() => void> {
-  return visibleRoutes().map((def, index) =>
+  const routes = visibleRoutes().map((def) =>
     registerCommand({
       id: `navigate.${def.id}`,
       title: () => strings.nav[def.label],
       category: () => strings.commandCategories.navigate,
-      keybinding: routeShortcut(index),
+      keybinding: routeShortcut(def),
       run: () => useRouteStore.getState().navigate(def.id),
     }),
   );
+  // D-096: Mission control moved into Overview; its shortcut and palette entry lead there.
+  const mission = registerCommand({
+    id: "navigate.mission",
+    title: () => strings.nav.mission,
+    category: () => strings.commandCategories.navigate,
+    keybinding: "Alt+3",
+    run: () => useRouteStore.getState().navigate("overview"),
+  });
+  return [...routes, mission];
 }

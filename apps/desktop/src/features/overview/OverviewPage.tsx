@@ -1,15 +1,12 @@
 /**
  * Overview (M2, CCC spec §12.1): active 5-hour block, today / this week, plan limits for every
- * agent, a session summary that links to Mission control (M4: the session tiles live there),
- * recent project progress.
+ * agent, the live session cards (D-096, `SessionGrid`), recent project progress.
  * Live data comes from the hub stream (`hubStore`); projects are loaded once per visit.
  */
 import { useStrings, formatNumber } from "../../app/i18n";
-import { Icon } from "../../app/icons";
 import {
   AgentAvatar,
   Button,
-  StatusPill,
   Card,
   EmptyState,
   LimitMeter,
@@ -22,17 +19,17 @@ import {
   formatCost,
   formatDuration,
   formatPercent100,
-  secondsSince,
   formatTokenCount,
   useHubQuery,
   useNow,
 } from "../../app/ui";
-import type { LimitDto, ProjectDto, SessionDto, SessionState, UsageCurrent } from "../../lib/hubTypes";
+import type { LimitDto, ProjectDto, UsageCurrent } from "../../lib/hubTypes";
 import { useHubStore } from "../../stores/hubStore";
 import { useRouteStore } from "../../stores/routeStore";
-import { useTerminalStore } from "../../stores/terminalStore";
-import { canGoToSession, goToSession } from "../mission/MissionControlPage";
-import { blockProgress, countWorking, recentProjects, splitSessions } from "./overviewLogic";
+import { countInbox } from "../agents/inbox";
+import { useInbox } from "../agents/useInbox";
+import { SessionGrid } from "../mission/SessionGrid";
+import { blockProgress, recentProjects } from "./overviewLogic";
 
 export function OverviewPage() {
   const s = useStrings();
@@ -43,15 +40,15 @@ export function OverviewPage() {
   const projects = useHubQuery<ProjectDto[]>("/v1/projects");
   const now = useNow(1000);
 
-  const { attention, others } = splitSessions(sessions);
-  const live = attention.length + others.length;
+  const items = useInbox();
+  const counts = countInbox(items);
   const unavailable = !connected && usage === null && sessions.length === 0;
 
   return (
-    <Page>
+    <Page wide>
       <PageHeader
         title={s.nav.overview}
-        subtitle={unavailable ? undefined : s.overview.subtitle(live, attention.length, countWorking(sessions))}
+        subtitle={unavailable ? undefined : s.mission.summary(items.length, counts.blocked, counts.working, counts.done)}
       />
 
       {unavailable ? (
@@ -63,7 +60,7 @@ export function OverviewPage() {
           <UsageRow usage={usage} now={now} />
           <LimitStrip limits={limits} />
 
-          <WaitingList waiting={attention} live={live} now={now} />
+          <SessionGrid items={items} now={now} />
 
           <ProjectsCard projects={projects.data} loading={projects.loading} />
         </>
@@ -151,8 +148,8 @@ function TotalsRow({ label, value, detail, border = false }: { label: string; va
   );
 }
 
-/** Plan limits per agent (§7.9); also shown on Mission control. */
-export function LimitStrip({ limits }: { limits: LimitDto[] }) {
+/** Plan limits per agent (§7.9). */
+function LimitStrip({ limits }: { limits: LimitDto[] }) {
   const s = useStrings();
   if (limits.length === 0) {
     return <p className="m-0 text-small text-muted">{s.overview.noLimits}</p>;
@@ -172,55 +169,6 @@ export function LimitStrip({ limits }: { limits: LimitDto[] }) {
         ))}
       </div>
     </div>
-  );
-}
-
-/** Up to three agents waiting for the user, plus the way to Mission control. */
-const MAX_WAITING = 3;
-
-function WaitingList({ waiting, live, now }: { waiting: SessionDto[]; live: number; now: number }) {
-  const s = useStrings();
-  const navigate = useRouteStore((st) => st.navigate);
-  const shown = waiting.slice(0, MAX_WAITING);
-  const hidden = waiting.length - shown.length;
-  const byWorkspace = useTerminalStore((st) => st.byWorkspace);
-  return (
-    <Card
-      title={s.overview.waitingTitle}
-      labelledBy="overview-waiting"
-      actions={
-        <Button className="h-7 text-small" onClick={() => navigate("mission")}>
-          {s.mission.open}
-        </Button>
-      }
-    >
-      {shown.length === 0 ? (
-        <EmptyState icon={<Icon name="mission" size={20} />} title={live === 0 ? s.overview.noSessions : s.overview.noAttention} />
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-          {shown.map((w) => (
-            <li key={`${w.agent}/${w.sessionId}`} className="flex items-center gap-3">
-              <AgentAvatar agent={w.agent} size={28} />
-              <span className="min-w-0 flex-1 truncate font-medium text-text">{w.projectName}</span>
-              <StatusPill state={w.state as SessionState} />
-              <span className="hidden w-28 text-right text-small text-muted sm:block">
-                {s.overview.waitingFor(formatDuration(secondsSince(w.stateSince, now)))}
-              </span>
-              <Button disabled={!canGoToSession(w, byWorkspace)} title={canGoToSession(w, byWorkspace) ? undefined : s.sessions.runningElsewhere} onClick={() => goToSession(w)}>
-                {s.sessions.goTo}
-              </Button>
-            </li>
-          ))}
-          {hidden > 0 && (
-            <li>
-              <Button className="h-7 text-small" onClick={() => navigate("mission")}>
-                {s.overview.moreWaiting(hidden)}
-              </Button>
-            </li>
-          )}
-        </ul>
-      )}
-    </Card>
   );
 }
 

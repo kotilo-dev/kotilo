@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Agent } from "../../lib/ipc";
-import { bindPanelessSessions, boundPanes, matchSession, paneProjectName, paneVisualState, statusFamily } from "./paneSession";
+import { bindPanelessSessions, boundPanes, keepClosedPanes, matchSession, paneProjectName, paneVisualState, rememberPanes, statusFamily, type LastPanes } from "./paneSession";
 import { makeSession } from "./sessionFixture";
 
 function agent(partial: Partial<Agent>): Agent {
@@ -217,5 +217,30 @@ describe("paneVisualState", () => {
     expect(statusFamily("permission")).toBe("blocked");
     expect(statusFamily("input")).toBe("blocked");
     expect(statusFamily("done")).toBe("done");
+  });
+});
+
+describe("keepClosedPanes (Codex session of a closed tab)", () => {
+  const codex = (turnStartedAt: string | null) => makeSession({ sessionId: "cx", agent: "codex", turnStartedAt });
+  const step = (s: ReturnType<typeof codex>, last: LastPanes, agents: Agent[], closed: boolean) => {
+    const bound = bindPanelessSessions(keepClosedPanes([s], last, () => closed), agents, [{ id: "w1", path: "C:/src/app" }]);
+    rememberPanes([s], bound, last);
+    return bound[0]?.paneId ?? null;
+  };
+  const pane = (paneId: string) => agent({ id: paneId, paneId, kind: "codex", adapterId: "codex", sessionId: null });
+
+  it("keeps the closed pane, never takes a new tab, and is freed by a new turn", () => {
+    const last: LastPanes = new Map();
+    expect(step(codex("t1"), last, [pane("p1")], false)).toBe("p1");
+    expect(step(codex("t1"), last, [], true)).toBe("p1");
+    expect(step(codex(null), last, [pane("p2")], true)).toBe("p1");
+    expect(step(codex("t2"), last, [], true)).toBeNull();
+    expect(step(codex(null), last, [], true)).toBeNull();
+  });
+
+  it("forgets sessions the hub no longer reports", () => {
+    const last: LastPanes = new Map([["old", { paneId: "p1", turn: null }]]);
+    rememberPanes([], [], last);
+    expect(last.size).toBe(0);
   });
 });

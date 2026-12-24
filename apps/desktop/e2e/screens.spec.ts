@@ -4,8 +4,9 @@ import { startAtFixtureTime } from "./clock";
 
 startAtFixtureTime(test);
 
-// Every route (order = src/app/routes.ts; Alt+1…9 reach the first nine, Settings opens with Ctrl+,) in dark/light × EN/TR against the fake hub; fails on uncaught page errors.
-const ROUTES = ["workspace", "overview", "mission", "usage", "reports", "projects", "tasks", "sessions", "dictation", "settings"] as const;
+// Every route (Alt+numbers as in src/app/routes.ts, Settings opens with Ctrl+,) in dark/light × EN/TR against the fake hub; fails on uncaught page errors.
+const ROUTES = ["workspace", "overview", "usage", "reports", "projects", "tasks", "sessions", "dictation", "settings"] as const;
+const KEYS = { workspace: "Alt+1", overview: "Alt+2", usage: "Alt+4", reports: "Alt+5", projects: "Alt+6", tasks: "Alt+7", sessions: "Alt+8", dictation: "Alt+9", settings: "Control+," } as const;
 const VARIANTS = [
   { theme: "dark", lang: "en" },
   { theme: "light", lang: "en" },
@@ -27,8 +28,8 @@ async function openApp(page: Page, theme: string, lang: string): Promise<string[
 for (const { theme, lang } of VARIANTS) {
   test(`all screens · ${theme} · ${lang}`, async ({ page }) => {
     const errors = await openApp(page, theme, lang);
-    for (const [i, route] of ROUTES.entries()) {
-      await page.keyboard.press(route === "settings" ? "Control+," : `Alt+${i + 1}`);
+    for (const route of ROUTES) {
+      await page.keyboard.press(KEYS[route]);
       await page.waitForTimeout(700);
       await page.screenshot({ path: `test-results/screens/${route}-${theme}-${lang}.png` });
     }

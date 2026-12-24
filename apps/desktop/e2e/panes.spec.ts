@@ -197,6 +197,7 @@ for (const theme of ["dark", "light"] as const) {
         { id: "a4", paneId: "pane-x4", workspaceId: "ws-demo", kind: "other", adapterId: null, state: "idle", sinceMs: now - 600_000, source: "heuristic", sessionId: null },
       ]);
     });
+    await page.getByTestId("agents-section-idle").getByRole("button", { name: /idle session/ }).click();
     for (const name of ["Working", "Needs permission", "Done", "Idle"]) {
       await expect(page.getByRole("img", { name, exact: true }).first()).toBeVisible();
     }

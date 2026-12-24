@@ -15,6 +15,7 @@ import { watchTr } from "./watch.tr";
 import { reviewTr } from "./review.tr";
 import { quickCommandsTr } from "./quickCommands.tr";
 import { sessionsTr } from "./sessions.tr";
+import { inboxTr } from "./inbox.tr";
 import { missionTr } from "./mission.tr";
 import { worktreesTr } from "./worktrees.tr";
 import { docsTr } from "./docs.tr";
@@ -57,7 +58,7 @@ export const tr: Strings = {
     collapse: "Etiketleri gizle",
     workspace: "Çalışma alanı",
     overview: "Genel bakış",
-    mission: "Görev kontrol",
+    mission: "Görev kontrol (Genel bakış)",
     usage: "Kullanım",
     reports: "Raporlar",
     sessions: "Oturumlar",
@@ -496,14 +497,9 @@ export const tr: Strings = {
   },
 
   overview: {
-    subtitle: (total: number, attention: number, working: number) =>
-      `${total} oturum · ${attention} sizi bekliyor · ${working} çalışıyor`,
     activeBlock: "Bu blokta kullanım (tahmin)",
     blockElapsed: (elapsed: string, total: string) => `${total} sürenin ${elapsed} kadarı geçti`,
     blockEstimateNote: "Ajanlarınızın kayıtlarından yerel tahmin; resmi bir limit değildir. Plan limitleriniz aşağıda.",
-    waitingTitle: "Sizi bekleyenler",
-    waitingFor: (duration: string) => `${duration} bekliyor`,
-    moreWaiting: (n: number) => `Görev kontrolünde ${n} tane daha`,
     noActiveBlock: "Şu an aktif blok yok",
     remaining: (duration: string) => `${duration} kaldı`,
     tokens: "token",
@@ -516,11 +512,6 @@ export const tr: Strings = {
     usageDetails: "Kullanım ayrıntıları",
     limits: "Plan limitleri",
     noLimits: "Ajanlarınızdan henüz limit verisi yok",
-    attention: "Sizi bekleyenler",
-    sessions: "Oturumlar",
-    noSessions: "Henüz ajan oturumu yok",
-    noAttention: "Sizi bekleyen ajan yok.",
-    noSessionsBody: "Bir terminalde ajan başlatın. Entegrasyonu kuruluysa oturumlar burada görünür (Ayarlar).",
     projects: "Proje ilerlemesi",
     noProjects: "Henüz todo dosyası olan proje yok",
     allProjects: "Tüm projeler",
@@ -647,6 +638,7 @@ export const tr: Strings = {
   quickCommands: quickCommandsTr,
   sessions: sessionsTr,
   mission: missionTr,
+  inbox: inboxTr,
   worktrees: worktreesTr,
   docs: docsTr,
   agentContext: contextTr,
@@ -696,7 +688,8 @@ export const tr: Strings = {
   panels: {
     workspaces: "ALANLAR",
     files: "DOSYALAR",
-    agents: "AJANLAR",
+    agents: "GELEN KUTUSU",
+    worktrees: "WORKTREES",
     terminal: "TERMİNAL",
     viewer: "GÖRÜNTÜLEYİCİ",
   },
@@ -947,7 +940,7 @@ export const tr: Strings = {
       idle: "Boşta",
     },
     noTab: "—",
-    sectionLabel: { blocked: "Bekleyen", working: "Çalışan", done: "Biten", idle: "Boşta" },
+    sectionLabel: { blocked: "Sizi bekliyor", working: "Çalışan", done: "Biten, görülmedi", idle: "Boşta" },
     menu: {
       title: "Claude Code entegrasyonu",
       install: "Claude Code entegrasyonunu kur",
@@ -1255,6 +1248,7 @@ export const tr: Strings = {
     toggleTerminalPanel: "Terminal panelini aç/kapat",
     toggleViewerPanel: "Görüntüleyici panelini aç/kapat",
     focusTerminal: "Terminale odaklan",
+    focusInbox: "Gelen kutusuna git",
     nextBlockedAgent: "Sıradaki bekleyen ajana git",
     switchToWorkspace: (n: number) => `${n}. çalışma alanına geç`,
     terminalNew: "Yeni terminal",
@@ -1290,7 +1284,7 @@ export const tr: Strings = {
     limit: (agent: string, window: string, percent: string) => `${agent} · ${window} ${percent}`,
     waiting: "Sizi bekliyor",
     waitingCount: (n: number) => `${n} ajan bekliyor`,
-    moreWaiting: (n: number) => `+${n} tane daha – Görev kontrolü açın`,
+    moreWaiting: (n: number) => `+${n} tane daha – Genel bakışı açın`,
   },
 
   mascot: {

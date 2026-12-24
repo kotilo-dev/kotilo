@@ -13,6 +13,7 @@ import { WorkspaceList } from "./WorkspaceList";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { blockedElsewhereCount } from "./panelLogic";
 import { openDocsCheck } from "../docs/docsActions";
+import { WorktreesPanel } from "../worktrees/WorktreesPanel";
 
 const SEARCH_DEBOUNCE_MS = 150;
 const SEARCH_LIMIT = 50;
@@ -71,12 +72,15 @@ function TabButton({
   tab,
   current,
   disabled,
+  title,
   onSelect,
   children,
 }: {
   tab: PanelTab;
   current: PanelTab;
   disabled?: boolean;
+  /** Full name: a narrow column cuts the label. */
+  title: string;
   onSelect: (tab: PanelTab) => void;
   children: React.ReactNode;
 }) {
@@ -89,9 +93,10 @@ function TabButton({
       aria-selected={selected}
       aria-controls="workspace-panel-body"
       disabled={disabled}
+      title={title}
       onClick={() => onSelect(tab)}
-      className={`flex min-w-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-2 text-label font-semibold disabled:cursor-default disabled:opacity-40 ${
-        selected ? "border-accent text-text" : "border-transparent text-muted hover:text-text-2"
+      className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-1.5 text-label font-semibold disabled:cursor-default disabled:opacity-40 ${
+        selected ? "shrink-0 border-accent text-text" : "min-w-0 border-transparent text-muted hover:text-text-2"
       }`}
     >
       {children}
@@ -196,6 +201,7 @@ export function WorkspacesPanel() {
     if (workspaces.length === 0) {
       return <div className="flex-1 overflow-auto p-3 text-xs text-muted">{strings.empty.workspaces}</div>;
     }
+    if (tab === "worktrees") return <WorktreesPanel />;
     if (tab === "workspaces" || !activeWorkspace) return <WorkspaceList />;
     return (
       <>
@@ -269,7 +275,7 @@ export function WorkspacesPanel() {
     <div className="relative flex h-full flex-col overflow-hidden">
       <div className="flex h-[34px] shrink-0 items-stretch justify-between border-b border-border bg-surface-3 pl-1 pr-2 uppercase">
         <div role="tablist" data-testid="workspace-panel-tabs" aria-label={strings.workspaces.tabsLabel} className="flex min-w-0 items-stretch">
-          <TabButton tab="workspaces" current={tab} onSelect={setTab}>
+          <TabButton tab="workspaces" title={strings.panels.workspaces} current={tab} onSelect={setTab}>
             <span className="truncate">{strings.panels.workspaces}</span>
             {alertCount > 0 && (
               <span
@@ -282,8 +288,11 @@ export function WorkspacesPanel() {
               </span>
             )}
           </TabButton>
-          <TabButton tab="files" current={tab} disabled={activeWorkspace === null} onSelect={setTab}>
-            {strings.panels.files}
+          <TabButton tab="files" title={strings.panels.files} current={tab} disabled={activeWorkspace === null} onSelect={setTab}>
+            <span className="truncate">{strings.panels.files}</span>
+          </TabButton>
+          <TabButton tab="worktrees" title={strings.panels.worktrees} current={tab} onSelect={setTab}>
+            <span className="truncate">{strings.panels.worktrees}</span>
           </TabButton>
         </div>
         <div className="flex items-center gap-1">

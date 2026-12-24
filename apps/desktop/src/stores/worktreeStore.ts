@@ -1,9 +1,9 @@
 /**
  * 0.6: git worktrees per workspace (`worktree_list`). Loaded on demand (`ensure`, used by the
- * terminal tab badges) or while a view watches the workspace (Mission control's panel), which
+ * terminal tab badges) or while a view watches the workspace (the Worktrees tab), which
  * also refreshes it on `fs:changed` / `fs:rescan`, debounced: a list call runs git status per
  * worktree, so a burst of agent edits becomes one call. Actions refresh it afterwards. The
- * open worktree dialog lives here too, so the workspace menu, the palette and Mission control
+ * open worktree dialog lives here too, so the workspace menu, the palette and the Worktrees tab
  * can all open it. Nothing is persisted.
  */
 import { create } from "zustand";

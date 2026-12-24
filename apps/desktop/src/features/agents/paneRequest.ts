@@ -1,6 +1,6 @@
 /**
- * What an agent pane waits for and what became of the last answer: the one source of the Agents
- * panel row, the pane header with its popover, and the answer watch.
+ * What an agent pane waits for and what became of the last answer: the one source of the inbox
+ * row, the pane header with its popover, and the answer watch.
  */
 import { useEffect, useState } from "react";
 import type { SessionDto } from "../../lib/hubTypes";
@@ -67,7 +67,7 @@ export function paneRequest(
   return { paneId, session, adapterId, definition, pending, answer, open: pending !== null && (answer === null || answer.status === "failed"), answeredInTerminal, visual };
 }
 
-/** The Agents panel section of a pane: a wait known only to the hub counts as "Waiting" too. */
+/** The inbox section of a pane: a wait known only to the hub counts as needing the user too. */
 export function sectionState(agent: Agent, request: PaneRequest): AgentState {
   if (request.visual === "permission" || request.visual === "input") return "blocked";
   if (request.answer?.status === "confirmed" && agent.state === "blocked") return request.answer.decision === "deny" ? "idle" : "working";

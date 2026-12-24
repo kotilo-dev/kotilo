@@ -318,6 +318,9 @@ describe("pty:exit after a user-initiated kill is a no-op (§4.7)", () => {
     ptyExitHandler!({ paneId: "pane-leak", exitCode: 0 });
 
     expect(store.earlyExitsSizeForTest()).toBe(0);
+    // The hub reports the session for some seconds more: the inbox must still know the tab is closed.
+    expect(store.isPaneClosed("pane-leak")).toBe(true);
+    expect(store.isPaneClosed("pane-other")).toBe(false);
   });
 });
 

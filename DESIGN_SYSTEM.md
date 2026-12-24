@@ -132,7 +132,7 @@ Avatar · proje + "ajan · branch · model" · **durum etiketi** · boşluk · c
 Çalışırken `1px rgba(working,0.28)` + 4px hale; izin beklerken `1px rgba(blocked,0.55)` + hale + yumuşak parıltı; boşta nötr `--border`.
 
 ### 7.5 İzin kartı
-Terminalin üstünde ya da altında **durmaz** (D-094). İki yerde aynı bileşen (`PermissionActions`): Agents panelinde bekleyen satırın altında ve bölme başlığındaki durum etiketine tıklayınca açılan pencerede (en çok 380px; `Esc` ya da dışarı tıklama kapatır, cevap göndermez). İçerik: tek satır komut / dosya yolu (terminal zemini, Mono), izleme kuralı ve **risk etiketi** (örn. "Writes to a database"), **Details**, **Allow** (birincil, Enter), **Deny** (kırmızı kenarlı, Esc). Details aşağı açılır: tam komut, çalışma dizini, izleme kuralı, ajan sunuyorsa kalıcı izin. İzleme kuralına takılan istekte Allow ikincil düğmedir, `Enter` kapalıdır ve kart nedenini yazar (D-095); risk etiketi yalnızca görseldir. Odak yalnızca hiçbir yerdeyken en uzun bekleyen satıra gelir; terminalden ve giriş kutularından alınmaz. Sonuç satırda yazar: gönderildi, doğrulandı ya da "ajan kabul etmedi" + terminale git. Soru soran satır yalnızca terminale götürür.
+Terminalin üstünde ya da altında **durmaz** (D-094). Üç yerde aynı bileşen (`PermissionActions`): gelen kutusunda bekleyen satırın altında, Overview'daki oturum kartında ve bölme başlığındaki durum etiketine tıklayınca açılan pencerede (en çok 380px; `Esc` ya da dışarı tıklama kapatır, cevap göndermez). İçerik: tek satır komut / dosya yolu (terminal zemini, Mono), izleme kuralı ve **risk etiketi** (örn. "Writes to a database"), **Details**, **Allow** (birincil, Enter), **Deny** (kırmızı kenarlı, Esc). Details aşağı açılır: tam komut, çalışma dizini, izleme kuralı, ajan sunuyorsa kalıcı izin. İzleme kuralına takılan istekte Allow ikincil düğmedir, `Enter` kapalıdır ve kart nedenini yazar (D-095); risk etiketi yalnızca görseldir. Odak yalnızca hiçbir yerdeyken en uzun bekleyen satıra gelir; terminalden ve giriş kutularından alınmaz. Sonuç satırda yazar: gönderildi, doğrulandı ya da "ajan kabul etmedi" + terminale git. Soru soran satır yalnızca terminale götürür.
 
 ### 7.6 Giriş kutusu – composer (1)
 `❯` işareti · tek satır girdi (çok satıra genişler) · eklenen bağlam rozetleri (`@approval.ts`) · mikrofon (dikte) · gönder (accent). Terminale yazmayı engellemez.
@@ -140,8 +140,11 @@ Terminalin üstünde ya da altında **durmaz** (D-094). İki yerde aynı bileşe
 ### 7.7 Zaman akışı (1, sağ)
 "Plan" bölümü: ilerleme çubuğu + todo satırları (bitti: üstü çizili, aktif: amber çerçeve). "Activity": araç kare ikonu + hedef + "araç · sonuç · zaman". "Changed files": dosya + `+n −m` (yeşil/kırmızı), tıklayınca diff.
 
-### 7.8 Görev kontrol kartı (3)
-Başlık (avatar, proje, ajan · branch, durum etiketi) · canlı terminal önizlemesi (132px, 5 satır, Geist Mono 11.5) · alt meta (bekleme süresi / context, maliyet). Dikkat isteyen kart kırmızı kenar + hale. Tüm kart bağlantıdır (klavyeyle odaklanabilir).
+### 7.8 Canlı oturum kartı (Overview, D-096)
+Başlık (avatar, proje, ajan · çalışma alanı, durum etiketi + süre) · canlı terminal önizlemesi (5 satır, Geist Mono 11.5) · izin bekliyorsa ortak izin bileşeni · alt meta (context, maliyet) ve **Open** / **Review**. Bekleyen kart önce gelir, kırmızı kenar + hale taşır. Kotilo dışındaki oturumda önizleme ve cevap düğmesi yoktur.
+
+### 7.8a Gelen kutusu satırı (D-096)
+Sol sütunun üstünde. Bölümler: **Needs you** (kapatılamaz), **Working**, **Done, not seen**, boşta olanlar (kapalı gelir, kesik çizgili "n idle sessions · Show"). Satır iki satırlıdır: proje; altında tek satır bilgi (bekleyende ajan · branch, çalışanda araç · hedef, bitende son yanıt, hatada neden). Sağda süre ve durum simgesi. Bekleyen satırın kenarı kırmızı, odaktaki satırınki accent rengindedir. Kotilo dışındaki oturum "kendi terminalinde cevapla" der, düğme taşımaz.
 
 ### 7.9 Limit göstergesi (1, 3)
 Etiket + değer (Mono) · 5–6px çubuk · not ("resets 14:00"). Renk: <70% accent, 70–90% working, >90% blocked.

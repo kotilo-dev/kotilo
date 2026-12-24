@@ -21,7 +21,7 @@ kurulumda yine de eksik kalabilir.
 
 ## Arka plan servisi çalışmıyor
 
-Uygulama arka plan servisine ulaşamadığında Genel bakış, Görev kontrol, Kullanım, Raporlar,
+Uygulama arka plan servisine ulaşamadığında Genel bakış, Kullanım, Raporlar,
 Projeler, Görevler, Dikte ve Ayarlar'ın servis bölümleri **Arka plan servisi
 çalışmıyor** gösterir. Uygulama açılırken servisi başlatır ve durursa kısa bir
 beklemeden sonra yeniden başlatır; bu yüzden açılıştan hemen sonra kısa süre görünen
@@ -135,7 +135,7 @@ dosyasıdır:
 5. **İlgili ajan** ve sürümü (`claude --version`, `codex --version`); uygulama/işletim
    sistemi/WebView2 tarafı tanılama zip'inde zaten vardır.
 6. Sorunun olduğu anın **ekran görüntüsü ya da kısa bir ekran kaydı**; ajanın başlık
-   şeridi, Ajanlar paneli ve terminalin son satırları özellikle işe yarar.
+   şeridi, gelen kutusu ve terminalin son satırları özellikle işe yarar.
 
 Soruna göre ek dosyalar (bkz. [Günlükler ve durum nerede](#günlükler-ve-durum-nerede)):
 - Arka plan servisi sorunları (kullanım, bildirimler, entegrasyonlar, izin kartı):

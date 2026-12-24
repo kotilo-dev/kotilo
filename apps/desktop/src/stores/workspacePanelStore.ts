@@ -4,7 +4,7 @@
  */
 import { create } from "zustand";
 
-export type PanelTab = "files" | "workspaces";
+export type PanelTab = "workspaces" | "files" | "worktrees";
 
 interface WorkspacePanelStore {
   /** The user's explicit choice; `null` = the default for the current state. */
@@ -25,8 +25,8 @@ export const useWorkspacePanelStore = create<WorkspacePanelStore>((set) => ({
   clearNewGroup: () => set({ newGroupPending: false }),
 }));
 
-/** Files by default; Workspaces when there is nothing to show files of. */
+/** Files by default; Workspaces when there is nothing to show files of (Worktrees lists them all). */
 export function effectivePanelTab(tab: PanelTab | null, hasActiveWorkspace: boolean): PanelTab {
-  if (!hasActiveWorkspace) return "workspaces";
+  if (!hasActiveWorkspace) return tab === "worktrees" ? tab : "workspaces";
   return tab ?? "files";
 }

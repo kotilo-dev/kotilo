@@ -32,7 +32,7 @@ import {
 import { strings } from "../app/strings";
 import { useToastStore } from "./toastStore";
 import { useWorkspaceStore } from "./workspaceStore";
-import { useTerminalStore } from "./terminalStore";
+import { isPaneClosed, useTerminalStore } from "./terminalStore";
 import { useLayoutStore } from "./layoutStore";
 import { useRouteStore } from "./routeStore";
 import {
@@ -43,7 +43,7 @@ import {
 } from "../features/agents/agentLogic";
 import { notifyAgent, notifyFromHub } from "../features/agents/notifications";
 import { rebindHubSessions, setHubNotificationHandler, setHubSessionBinder, useHubStore } from "./hubStore";
-import { bindPanelessSessions, boundPanes } from "../features/workspace/paneSession";
+import { bindPanelessSessions, boundPanes, keepClosedPanes, rememberPanes, type LastPanes } from "../features/workspace/paneSession";
 
 const FOCUS_DEBOUNCE_MS = 100;
 
@@ -249,9 +249,11 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
       // Codex sessions arrive without a pane id; the pane records here name the pane. A binding
       // made once is kept while its pane still waits for that agent (D-093).
       let previous = new Map<string, string>();
+      const last: LastPanes = new Map();
       setHubSessionBinder((sessions) => {
-        const bound = bindPanelessSessions(sessions, get().agents, useWorkspaceStore.getState().workspaces, get().paneCwds, previous);
+        const bound = bindPanelessSessions(keepClosedPanes(sessions, last, isPaneClosed), get().agents, useWorkspaceStore.getState().workspaces, get().paneCwds, previous);
         previous = boundPanes(sessions, bound);
+        rememberPanes(sessions, bound, last);
         return bound;
       });
       // A tab's directory after a `cd` decides which tab a paneless session belongs to (D-090).

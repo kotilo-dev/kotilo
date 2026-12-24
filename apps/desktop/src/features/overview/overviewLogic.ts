@@ -1,22 +1,5 @@
 /** Pure helpers for the Overview screen (unit-tested). */
-import type { ProjectDto, SessionDto, SessionState } from "../../lib/hubTypes";
-
-const ATTENTION: readonly SessionState[] = ["WaitingPermission", "WaitingInput", "Error"];
-
-export function needsAttention(state: SessionState): boolean {
-  return ATTENTION.includes(state);
-}
-
-/** Attention first (hub order kept), then the other live sessions; ended ones are left out. */
-export function splitSessions(sessions: readonly SessionDto[]): { attention: SessionDto[]; others: SessionDto[] } {
-  const attention = sessions.filter((s) => needsAttention(s.state));
-  const others = sessions.filter((s) => !needsAttention(s.state) && s.state !== "Ended" && s.state !== "Unknown");
-  return { attention, others };
-}
-
-export function countWorking(sessions: readonly SessionDto[]): number {
-  return sessions.filter((s) => s.state === "Working").length;
-}
+import type { ProjectDto } from "../../lib/hubTypes";
 
 /** The most recently active projects that have todo items. */
 export function recentProjects(projects: readonly ProjectDto[], limit = 5): ProjectDto[] {

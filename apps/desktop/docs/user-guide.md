@@ -96,8 +96,8 @@ focused):
 | Shortcut | Screen | What it's for |
 |---|---|---|
 | `Alt+1` | Workspace | Files, terminals, agents, viewer — see [Layout and panels](#layout-and-panels) |
-| `Alt+2` | Overview | The active block, today and this week, limits, a session summary, project progress |
-| `Alt+3` | Mission control | Every live agent session as a tile with its latest output — see [Mission control](#mission-control) |
+| `Alt+2` | Overview | The active block, today and this week, limits, every live session with its latest output, project progress — see [Overview](#overview) |
+| `Alt+3` | Overview | Opened Mission control before it became part of Overview |
 | `Alt+4` | Usage | Daily tokens/cost, 5-hour blocks, breakdowns |
 | `Alt+5` | Reports | Daily summary, waits, cost reports with export |
 | `Alt+6` | Projects | Todo-file progress, git state, display names and customers |
@@ -119,12 +119,13 @@ token (stored in its data folder).
 
 ## Layout and panels
 
-The Workspace screen is split into three main columns — **Workspaces**/**Agents**
+The Workspace screen is split into three main columns — **Inbox**/**Workspaces**
 (left), **Terminal** (middle), **Viewer** (right) — plus a status bar at the bottom.
-The left column itself splits vertically into Workspaces (top) and Agents (bottom).
+The left column itself splits vertically into the agent [inbox](#the-agent-inbox) (top) and
+Workspaces | Files | Worktrees (bottom).
 On the far right sits the [Timeline](#timeline) rail.
 
-- Drag the thin dividers between columns (or between Workspaces/Agents) to resize.
+- Drag the thin dividers between columns (or between the inbox and Workspaces) to resize.
   Sizes persist across restarts.
 - Toggle a whole column: `Ctrl+B` (left column), `Ctrl+J` (Terminal), `Ctrl+Shift+U`
   (Viewer). A hidden column keeps running in the background (a hidden terminal keeps
@@ -363,20 +364,34 @@ agent's integration (see below).
 
 **Done** also covers sessions started outside Kotilo: the background service remembers
 when you last looked at each session, also across restarts. Work counts as seen when you
-open the agent's tab, click its tile in [Mission control](#mission-control), or send it a
-new prompt.
+open the agent's tab, click its row in the [inbox](#the-agent-inbox), or send it a new
+prompt.
 
-### The Agents panel
+### The agent inbox
 
-The **Agents** panel (bottom of the left column) lists every detected agent process
-with its state, in sections: **Waiting**, **Working**, **Done**, **Idle** (empty
-sections are hidden; inside a section the oldest state comes first). Click a section
-header to collapse it; the choice is remembered. Clicking a
-row jumps to that workspace and terminal tab (and turns a `done` row into `idle`).
-The active workspace's root shows a small dot for its most urgent agent state, each
-terminal tab shows a matching dot, and the status bar shows a count per state (idle
-agents aren't counted there). `Ctrl+Shift+A` jumps to the next blocked agent (after
-whichever pane you're focused on, wrapping around).
+The **Inbox** (top of the left column) lists every agent once: those in Kotilo's terminals,
+in all workspaces, and sessions started elsewhere. The line under the title counts them;
+the status bar shows the same numbers. Sections, the longest wait first:
+
+- **Needs you**: waits for permission or an answer, or stopped with an error. This section
+  cannot be closed. Answer a permission right in the row (see
+  [Permission card](#permission-card)); you stay in the workspace you are in.
+- **Working**: the running tool and its target.
+- **Done, not seen**: one line of the agent's last answer and how many files it changed, or
+  how many commands it ran when it names no file (Codex often writes files with a command).
+  **Review** opens the agent with the [Timeline](#timeline), which lists them.
+- **Idle** agents are closed behind one line; **Show** opens them.
+
+Click a row to jump to that workspace and terminal tab; finished work then counts as seen.
+A session **outside Kotilo** has no answer buttons: answer it in its own terminal. Clicking
+its Done row marks it as seen. **Filter** finds agents by project, agent, tab name, branch
+or command. The preview line is read from the terminal on screen and is never logged or
+stored.
+
+Keyboard: the palette command **Agents: Go to the inbox** moves the focus there, then `J` /
+`K` go through the rows, `Enter` allows and `Esc` denies the focused request.
+`Ctrl+Shift+A` jumps to the next agent that needs you. Each terminal tab and the workspace
+list show a matching state dot.
 
 **How agents are tracked:**
 - An agent with its integration installed (see [Supported agents](#supported-agents))
@@ -485,7 +500,7 @@ Open **Settings → Agents → Agent integrations**. Each agent has a card with 
 avatar, whether its program is on `PATH`, its state (not installed, installed and up
 to date, needs an update, settings file can't be read), the path of its settings file,
 and **Install** / **Repair** / **Uninstall**. Claude Code's integration can also be
-installed from the Agents panel's **⋯** menu, the banner at the top of that panel, and
+installed from the inbox's **⋯** menu, the banner at the top of that panel, and
 the command palette. **Reload definitions** re-reads every agent definition, after you
 edited a custom agent's file by hand.
 
@@ -513,7 +528,7 @@ agent the installer:
 
 The hook helper always exits silently and never prints anything, so it can't break
 an agent. It reports to the background service; sessions started outside Kotilo
-show up too (Mission control marks them **Running outside Kotilo**). Prompt and response
+show up too (the inbox marks them **Outside Kotilo**). Prompt and response
 text is removed before anything is sent; only its length is kept.
 
 ### Supported agents
@@ -754,40 +769,30 @@ come from running `git` read-only in the workspace, so they need `git` on `PATH`
 
 ## Overview
 
-The Overview screen shows the numbers at a glance: a summary line (sessions, how many
-need you, how many are working), the active 5-hour block with its remaining time, burn
-rate and projection, today and this week, plan limits, a session summary with
-**Open mission control** (the session tiles live on [Mission control](#mission-control)),
-and project progress from todo files.
+The Overview screen (`Alt+2`, also `Alt+3`) shows the numbers at a glance: a summary line
+(agents, how many need you, are working or are done), the active 5-hour block with its
+remaining time, burn rate and projection, today and this week, plan limits, the live
+sessions, and project progress from todo files.
 
 Costs are local estimates from the price table (Settings → Usage & costs), not
 official figures. Limits are the agent's own most recent report, shown as a local
 estimate.
 
-## Mission control
+### Live sessions
 
-Mission control (`Alt+3`) shows every live agent session as a tile, so you can watch
-several agents at once. The header counts the agents and how many need you, are working
-or are done; the filter next to it shows **All**, **Needs you** (waiting for permission
-or for your answer, or ended with an error), **Working** or **Done** (finished work you
-haven't looked at yet). Sessions the background service considers stale, and idle ones you
-have already seen, appear only under **All**. **Mark all as seen** in the header (shown
-while there is unseen work) clears every Done at once. The plan limits strip is the same as
-on the Overview.
+Every agent of the [inbox](#the-agent-inbox) as a card, those that need you first. This was
+the Mission control screen before. The filter shows **All**, **Needs you**, **Working** or
+**Done**; **Mark all as seen** (shown while there is unseen work) clears every Done at once.
 
-Each tile shows the project, agent and workspace (or model), the state and how long it
-has lasted, and a preview: the last five non-empty lines of that agent's terminal,
-refreshed about once a second while Mission control is open and the window is visible.
-The preview is read from the terminal on screen and is never logged or stored. The
-footer shows how long it has been waiting (or the context use, or the running tool),
-active subagents, and the cost (or tokens, when the model has no price). Tiles that need
-you are outlined.
+Each card shows the project, agent and workspace, the state and how long it has lasted, and
+a preview: the last five non-empty lines of that agent's terminal, refreshed about once a
+second while the screen is open and the window is visible. The preview is read from the
+terminal on screen and is never logged or stored. A waiting card has the same Allow / Deny
+buttons as the inbox. **Open** goes to the agent's tab.
 
-Click a tile to jump to that agent's workspace and terminal tab (this also marks its
-finished work as seen). Sessions started outside Kotilo are marked **Running outside
-Kotilo**; they have no preview and can't be opened — their tile shows what the background
-service knows instead (a pending permission, the agent's last notification or its current
-tool). Clicking a Done tile of such a session marks it as seen.
+Sessions started outside Kotilo have no preview and no answer buttons; their card shows what
+the background service knows (a pending permission, the agent's last notification or its
+current tool).
 
 ## Worktrees
 
@@ -796,17 +801,17 @@ Each agent gets its own git worktree – a second checkout of the repository on 
 branch – and you compare, merge and clean up from Kotilo. It works with every agent.
 
 **Start one:** **New agent in worktree…** in the workspace's right-click menu, the
-**New agent** menu of the terminal, the command palette or the Worktrees panel in Mission
-control. Give it a name and pick the agent. Kotilo creates `.kotilo/worktrees/<name>` on
+**New agent** menu of the terminal, the command palette or the **Worktrees** tab in the left
+column. Give it a name and pick the agent. Kotilo creates `.kotilo/worktrees/<name>` on
 the branch `kotilo/<name>` (the prefix is in Settings → Terminal), starting from the main
 checkout's current commit, and opens a terminal tab there running the agent. The tab, the
-agent header and the Mission control tile show the branch as a badge. Kotilo hides
+agent header and the session's card on Overview show the branch as a badge. Kotilo hides
 `.kotilo/` from git through the repository's own `info/exclude` file, except
 `.kotilo/docs.toml` (see [Docs check](#docs-check)); your `.gitignore` is not changed. Worktree files stay out of the file tree and quick open.
 
 Worktrees need the workspace to be the repository's top folder and at least one commit.
 
-**Worktrees panel** (Mission control, under the tiles): one row per worktree with its
+**Worktrees tab** (left column, beside Workspaces and Files): one row per worktree with its
 branch, the agents running in it, uncommitted files, commits ahead of and behind the base
 branch, and changed lines. Worktrees created by other tools inside the workspace (for
 example `.claude/worktrees/`) are listed for terminals and compare only.

@@ -69,8 +69,8 @@ Preparation: `npm --prefix apps/desktop run tauri dev`; Claude Code and Codex in
 | M4-9 | Timeline with a live Claude Code session: ask it to read a few files, edit one, run a command, and keep a to-do list (TodoWrite) | Activity rows appear within about a second, newest first, with read/edit/command letters, running → done with durations; a "New prompt" line per prompt; the plan shows the to-do items with `done / total`; a denied permission shows "denied" |
 | M4-10 | Same session: open Changed files; click the edited file; edit a file in another editor; `git commit` from an external terminal | Edited file listed under the agent's group with `+n −m`, a Bash-made change under "Other changes"; the diff tab shows HEAD ↔ working copy read-only; the external edit appears after ~1 s; after the external commit the list empties after the next file event or the refresh button |
 | M4-11 | Restart the background service (kill `Hub.Service`) during a session | The timeline starts empty and fills again with the next tool call; no activity text in `%LOCALAPPDATA%\kotilo\hub\logs` or `hub.db` |
-| M4-12 | Mission control (`Alt+3`) with two in-app agents and one agent started in an external terminal; switch filters; click a tile; minimise the window for a while | Tiles show the last 5 lines of each pane, updating about once a second; the external session says "Running outside Kotilo" with metadata only and is not clickable; filter counts match; a click opens the right workspace and tab with the terminal focused; no CPU use from previews while minimised |
-| M4-13 | `Alt+1` … `Alt+9` with focus in a terminal, in the composer and on Settings; `Ctrl+,` | Alt+3 opens Mission control, Alt+9 and `Ctrl+,` open Settings; the rail tooltips show the same numbers; nothing reaches the agent |
+| M4-12 | Overview (`Alt+2` or `Alt+3`), Live sessions, with two in-app agents and one agent started in an external terminal; switch filters; click a card; minimise the window for a while | Cards show the last 5 lines of each pane, updating about once a second; the external session says it has no preview and has no answer buttons; filter counts match; a click opens the right workspace and tab with the terminal focused; no CPU use from previews while minimised |
+| M4-13 | `Alt+1` … `Alt+9` with focus in a terminal, in the composer and on Settings; `Ctrl+,` | Alt+2 and Alt+3 open Overview, Alt+9 Dictation, `Ctrl+,` Settings; the rail tooltips show the same numbers; nothing reaches the agent |
 
 ## Mascot (M6, `apps/desktop/src/features/mascot/`, `src-tauri/src/platform/mascot/`)
 
@@ -123,10 +123,10 @@ Preparation: stop any running dev app, `dotnet build hub/AgentHub.sln`, then `np
 
 | # | Steps | Expected |
 |---|---|---|
-| U-1 | Run a Claude Code turn in Windows Terminal (outside Kotilo) and let it finish; look at Kotilo without clicking | Mission control: the tile turns blue **Done** and shows under the **Done** filter; the Kotilo taskbar button shows a blue badge with 1 |
-| U-2 | Click that outside session's tile | Tile becomes Idle (green), leaves the **Done** filter; the badge disappears |
-| U-3 | Let two outside turns finish; click **Mark all as seen** in the Mission control header | Both tiles Idle, badge gone, the button hides; after a hub restart they stay seen |
-| U-4 | Run an agent in a Kotilo pane, switch to another tab and let it finish; then open that tab | Blue Done and badge 1 while away from the tab; opening it clears the badge, and the hub session is Idle in Mission control too |
+| U-1 | Run a Claude Code turn in Windows Terminal (outside Kotilo) and let it finish; look at Kotilo without clicking | Inbox and Overview: the session turns blue **Done** and shows under the **Done** filter; the Kotilo taskbar button shows a blue badge with 1 |
+| U-2 | Click that outside session's inbox row | It becomes Idle, leaves the **Done** filter; the badge disappears |
+| U-3 | Let two outside turns finish; click **Mark all as seen** on Overview | Both sessions Idle, badge gone, the button hides; after a hub restart they stay seen |
+| U-4 | Run an agent in a Kotilo pane, switch to another tab and let it finish; then open that tab | Blue Done and badge 1 while away from the tab; opening it clears the badge, and the hub session is Idle on Overview too |
 | U-5 | One finished unseen turn plus a pending permission; answer the permission; open the finished one; check with a light and a dark Windows taskbar | Orange badge 2 while the permission waits → blue 1 when only finished work is left → no badge at 0; digits readable on both taskbars (10+ shows 9+); a screen reader reads e.g. "1 finished, 1 needs attention" |
 | U-6 | Settings → Agents: **Summary when I'm back** on, minutes 1. Let a turn finish, leave mouse and keyboard alone > 1 min, then move the mouse | Exactly one toast "While you were away: 1 finished" (plus the usual "completed" toast while away); repeat with nothing pending → no toast; repeat with Do not disturb on → no toast |
 | U-7 | Settings → Notifications: **Remind me about finished work I haven't looked at** on, 1 minute, Save; let a turn finish and don't look at it; restart the hub after the reminder | One toast "<project>: Finished work waiting for you" about a minute after the turn; no second one for the same turn, also after the restart; a new turn left unseen reminds again |
@@ -144,7 +144,7 @@ Preparation: a build that contains the fixes (0.3.1 installer, or `npm --prefix 
 | # | Steps | Expected |
 |---|---|---|
 | F-1 | Profile with `Set-Location ~`: open a **New terminal** (PowerShell 7, then Windows PowerShell via the shell menu); run `pwd` | The prompt is in the workspace folder, not the home folder; the rest of the profile (prompt, aliases) still loaded |
-| F-2 | Same profile: **New agent ▶** → claude; in Claude ask "which folder are you in?" (or watch the header/project) | Claude starts in the workspace folder; the session shows under the right project in Mission control |
+| F-2 | Same profile: **New agent ▶** → claude; in Claude ask "which folder are you in?" (or watch the header/project) | Claude starts in the workspace folder; the session shows under the right project in the inbox |
 | F-3 | Workspace whose path contains a space and an apostrophe (e.g. `C:\tmp\o'neil test`): New terminal and New agent | Both open in that folder; no PowerShell parse error |
 | F-4 | Start Claude in a tab, close Kotilo while it runs, open Kotilo again; click **Start claude** on the restored tab; repeat with **Start shell only** | The buttons react at once: Claude (or the plain shell) starts in the tab |
 | F-5 | Let a terminal exit (`exit`), then use the **Restart** and **Close** buttons on the bar at the top; open search with `Ctrl+Shift+F` and use its arrows/× | All buttons react to the mouse |
@@ -208,7 +208,7 @@ The `.app.tar.gz` and `.sig` files are for automatic updates and are not needed.
 | MAC-2 | Start Kotilo from the Dock or Finder (not from a terminal); open a terminal tab | The terminal opens with your login shell and your normal PATH (`which claude`, `which git` find them); no "install command line developer tools" dialog appears |
 | MAC-3 | Settings → Agents → Agent integrations: install the Claude Code integration | Shows installed; Claude Code is listed as detected |
 | MAC-4 | Start Claude Code in a tab and give it a small task that needs a permission (e.g. run a shell command) | The pane goes Working → Needs permission (permission card) → Done; **Allow** on the card answers Claude in the terminal |
-| MAC-5 | Mission control and Usage pages after MAC-4 | The session appears with its project; usage/cost numbers are filled in |
+| MAC-5 | Overview and Usage pages after MAC-4 | The session appears with its project; usage/cost numbers are filled in |
 | MAC-6 | Quit with ⌘Q, start Kotilo again | Quits within a few seconds; Activity Monitor shows no leftover `kotilo-hub`, `claude` or `node` from Kotilo; the app reopens normally |
 
 **Full checklist:**
@@ -289,8 +289,8 @@ Preparation: stop the dev app, `dotnet build hub/AgentHub.sln` (the hub has a ne
 | # | Steps | Expected |
 |---|---|---|
 | W-1 | Start "New agent in worktree…", name `try one`, pick Claude Code | `.kotilo/worktrees/try-one` and branch `kotilo/try-one` exist (`git worktree list`); a new tab runs Claude there and shows a worktree badge; `.kotilo/` does not appear in `git status`; `.gitignore` unchanged |
-| W-2 | Start a second worktree agent (`try two`, Codex or another agent) and let both change files | Each agent changes only its own folder; the file tree and Ctrl+P do not list files from `.kotilo/worktrees`; Mission Control's Worktrees panel shows both with dirty counts |
-| W-3 | Check the agent header, Mission Control and the Sessions page for the worktree agents | Project = the main repo, branch = the worktree's branch; usage counts under the main project |
+| W-2 | Start a second worktree agent (`try two`, Codex or another agent) and let both change files | Each agent changes only its own folder; the file tree and Ctrl+P do not list files from `.kotilo/worktrees`; the Worktrees tab (left column) shows both with dirty counts |
+| W-3 | Check the agent header, Overview and the Sessions page for the worktree agents | Project = the main repo, branch = the worktree's branch; usage counts under the main project |
 | W-4 | Let one agent commit, then **Compare** | Changed files show (committed and uncommitted); a diff opens with the merge base on the left; editing a file in the worktree reloads the open diff |
 | W-5 | **Merge** while the worktree still has uncommitted changes | Refused with "commit in the worktree first"; nothing changes in the main checkout |
 | W-6 | Commit everything in the worktree, **Merge** (normal) | Merge commit on the base branch in the main checkout; cleanup is offered |
@@ -359,7 +359,7 @@ Preparation: a real Claude Pro or Max login (API-key users get no limit data), K
 |---|---|---|
 | PL-1 | Settings → Agents → Claude Code | A "Show plan limits (status line)" switch, off |
 | PL-2 | Without your own `statusLine`: turn it on, start `claude`, send one prompt | `settings.json` has `statusLine.command` pointing at `kotilo-statusline.exe` in `%LOCALAPPDATA%\kotilo\hub\bin`; under the prompt a line like `5h 42% (2h10m) · wk 18% · ctx 37%` |
-| PL-3 | Overview, Mission control, the Claude pane's header strip, tray menu | "Claude Code · 5-hour" and "Weekly" meters with the same percentages (within one render) |
+| PL-3 | Overview, the Claude pane's header strip, tray menu | "Claude Code · 5-hour" and "Weekly" meters with the same percentages (within one render) |
 | PL-4 | Turn the switch off | The `statusLine` key is gone, the line under the prompt is empty again; the other settings are untouched |
 | PL-5 | With your own `statusLine` (for example `{"type":"command","command":"bash ~/sl.sh","padding":1}`): turn it on | An info line shows your command; Claude's line is yours followed by `· 5h … · wk … · cache …`; limits show in Kotilo; `padding` is kept |
 | PL-6 | Turn it off again | Your original command is back in `settings.json`, `padding` included |
@@ -379,8 +379,8 @@ Preparation: at least four workspaces, two agents in different states (one waiti
 | WG-4 | Click the "Work" header; restart Kotilo | The group collapses and is still collapsed after the restart |
 | WG-5 | With "Work" collapsed, let an agent in it wait for permission | A red count on the header |
 | WG-6 | Keyboard on the list: ↑/↓, Enter/Space/←/→ on a header, F2 and Delete on a header | The cursor never lands on a hidden row; F2 renames the group, Delete on a header does nothing (groups are deleted from the header menu; its workspaces become ungrouped) |
-| WG-7 | `Ctrl+1`…`Ctrl+4`, quick switcher in the Files header, Mission control | All follow the grouped order |
-| WG-8 | Agents panel with agents in several states; collapse "Working"; restart | Sections Waiting, Working, Done, Idle with counts, empty ones hidden; "Working" stays collapsed |
+| WG-7 | `Ctrl+1`…`Ctrl+4`, quick switcher in the Files header, Worktrees tab | All follow the grouped order |
+| WG-8 | Inbox with agents in several states; collapse "Working"; restart | Sections Needs you, Working, Done and the idle line with counts, empty ones hidden; Needs you has no toggle; "Working" stays collapsed |
 
 ## Interface scale and font (D-081)
 
@@ -436,12 +436,29 @@ Preparation: `npm --prefix apps/desktop run tauri dev` (no hub change), started 
 
 | # | Steps | Expected |
 |---|---|---|
-| PA-1 | Claude Code: ask for a command that needs permission; **Allow** in the Agents panel row | The command runs; the row says "Allow sent", then "Allowed, confirmed"; the terminal is neither covered nor redrawn |
+| PA-1 | Claude Code: ask for a command that needs permission; **Allow** in the inbox row | The command runs; the row says "Allow sent", then "Allowed, confirmed"; the terminal is neither covered nor redrawn |
 | PA-2 | Same with a command that takes a minute (e.g. a test suite) | "Allowed, confirmed" within about a second; "did not accept" never shows while the command runs |
-| PA-3 | Again, with **Deny** in the row | Claude stops at its prompt; the row leaves "Waiting" |
+| PA-3 | Again, with **Deny** in the row | Claude stops at its prompt; the row leaves "Needs you" |
 | PA-4 | Hide the left column (`Ctrl+B`), ask again, click the "Needs permission" pill, **Allow** | Nothing opens before the click; the answer works |
 | PA-5 | Ask again with a command that takes a minute and answer in the terminal itself | The card disappears within about a second, while the command still runs |
 | PA-6 | PA-1 and PA-3 with Codex | As with Claude Code |
 | PA-7 | Codex or Claude: a command a watch rule matches (e.g. `git push --force` in a scratch repository without a remote); press `Enter` in the card, then click **Allow** | `Enter` allows nothing, the card says why; the click allows |
 | PA-8 | An agent asks in workspace A while workspace B is open; **Allow** from the row | Answered and confirmed; workspace B stays open |
 | PA-9 | Answer one request from Kotilo Deck | One key is sent; the row shows the answer |
+
+## Agent inbox and Overview (D-096)
+
+Preparation: as for PA-1; start the app outside Kotilo.
+
+| # | Steps | Expected |
+|---|---|---|
+| IN-1 | Claude Code in workspace A and Codex in workspace B; let A ask for permission while B is open; **Allow** from the inbox | The command runs in A, B stays open; the counters in the inbox and the status bar change together |
+| IN-2 | Start Claude Code in Windows Terminal and let it ask for permission | The inbox lists it under Needs you with "Outside Kotilo · answer in its terminal" and no buttons; Overview shows its card without a preview |
+| IN-3 | Let an agent edit two files and finish while another tab is open | Done, not seen: one line of its last answer, "2 files changed", **Review** opens its tab with the timeline; the row leaves the section |
+| IN-4 | The same with Codex | The line is Codex's last message, not its input hint; below it the changed files, or "n commands run" when Codex wrote them with a command, and **Review** |
+| IN-5 | Command palette → "Go to the inbox"; `J`, `K`, then `Enter` on a waiting row, `Esc` on another | Focus moves row by row; Enter allows, Esc denies; with a watch rule hit Enter allows nothing |
+| IN-6 | One request visible in the inbox and on Overview: answer it on Overview, go back | One key is sent; the inbox shows the answer |
+| IN-7 | Two agents wait; `Ctrl+Shift+A` twice from a terminal | Jumps to the longest wait, then to the other |
+| IN-8 | `Alt+3`, palette "Mission control", tray "+n more" (more waiting sessions than the menu lists) | Overview opens each time; `Alt+4` … `Alt+9` open the same screens as before |
+| IN-9 | Upgrade from 0.14.0 with a changed left split; restart | The inbox is on top and each part keeps its height share |
+| IN-10 | Close a tab with `×` while its agent waits for permission | The row and the counters go at once, although the agent takes a few seconds to exit; an idle Codex tab closed the same way does not come back as "Outside Kotilo" |

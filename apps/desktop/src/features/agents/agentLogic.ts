@@ -24,26 +24,10 @@ export function sortAgents(agents: Agent[]): Agent[] {
 }
 
 /**
- * D-080: section order of the Agents panel (waiting first, then working). Only the panel uses
+ * D-080: section order of the inbox (waiting first, then working). Only the inbox uses
  * it; urgency (`STATE_PRIORITY`, workspace pill, Ctrl+Shift+A) keeps done before working.
  */
 export const AGENT_GROUP_ORDER: readonly AgentState[] = ["blocked", "working", "done", "idle"];
-
-export interface AgentGroup {
-  state: AgentState;
-  agents: Agent[];
-}
-
-/**
- * Non-empty state sections in `AGENT_GROUP_ORDER`; inside each, `sortAgents` order. `stateOf`:
- * the section of an agent when it is not its record's own state (a wait only the hub knows).
- */
-export function groupAgents(agents: Agent[], stateOf: (agent: Agent) => AgentState = (a) => a.state): AgentGroup[] {
-  const sorted = sortAgents(agents);
-  return AGENT_GROUP_ORDER.map((state) => ({ state, agents: sorted.filter((a) => stateOf(a) === state) })).filter(
-    (g) => g.agents.length > 0,
-  );
-}
 
 export interface NestedAgents {
   /** Agents shown as top-level rows (grouped by state). */
@@ -87,14 +71,6 @@ export function urgentStateForWorkspace(agents: Agent[], workspaceId: string): A
 /** Belirli bir pane'in agent durumu (yoksa `null`). */
 export function stateForPane(agents: Agent[], paneId: string): AgentState | null {
   return agents.find((a) => a.paneId === paneId)?.state ?? null;
-}
-
-export type AgentCounts = Record<AgentState, number>;
-
-export function countsByState(agents: Agent[]): AgentCounts {
-  const counts: AgentCounts = { blocked: 0, working: 0, done: 0, idle: 0 };
-  for (const a of agents) counts[a.state]++;
-  return counts;
 }
 
 /**

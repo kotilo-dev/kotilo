@@ -115,12 +115,14 @@ test("Agents panel nests helpers under their parent and names programs by their 
   await page.waitForTimeout(600);
 
   const idle = page.getByTestId("agents-section-idle");
-  await expect(idle.locator("[role=button]")).toHaveCount(2);
+  await idle.getByRole("button", { name: /idle session/ }).click();
+  await expect(idle.locator("[data-inbox-row]")).toHaveCount(2);
   const nested = idle.locator("[data-helper-depth]");
   await expect(nested).toHaveCount(1);
   await expect(nested).toContainText("reviewer");
   // The helper is working but stays under the idle parent: no "working" section of its own.
-  await expect(page.getByTestId("agents-section-working")).toHaveCount(0);
+  // (The fixture hub's sessions outside Kotilo have rows of their own.)
+  await expect(page.locator('[data-testid="agents-section-working"] [data-inbox-row^="pane-"]')).toHaveCount(0);
   await expect(page.getByTestId("agents-section-blocked")).toContainText("nightly-backup");
 
   await page.screenshot({ path: "test-results/screens/helpers-agents.png" });

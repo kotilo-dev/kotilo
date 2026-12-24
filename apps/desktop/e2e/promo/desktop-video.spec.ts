@@ -147,14 +147,21 @@ test("desktop promo video", async ({ browser }) => {
   await page.waitForTimeout(700);
   await page.getByRole("button", { name: "Hide viewer" }).click(); // wider terminals until scene 5
   await page.waitForTimeout(500);
-  const setSessions = (codexWaiting: boolean) =>
-    page.evaluate(async (waiting) => {
+  /** `next`: a new request with its own start; the fixture's one counts as answered after scene 3. */
+  const setSessions = (codexWaiting: boolean, next?: string) =>
+    page.evaluate(async ([waiting, command]) => {
       const fx = await import("/src/e2e/fixtures.ts");
       const data = fx.sessions.map((s) =>
-        s.sessionId === "demo-codex-1" && !waiting ? { ...s, state: "Working", pendingPermission: null } : s,
+        s.sessionId !== "demo-codex-1"
+          ? s
+          : !waiting
+            ? { ...s, state: "Working", pendingPermission: null }
+            : command && s.pendingPermission
+              ? { ...s, stateSince: new Date().toISOString(), pendingPermission: { ...s.pendingPermission, command, risk: null, since: new Date().toISOString() } }
+              : s,
       );
       await window.__e2e.emit("sessions", data);
-    }, codexWaiting);
+    }, [codexWaiting, next] as const);
   const setAgents = (codexState: string) =>
     page.evaluate(async (state) => {
       const { emit } = await import("/node_modules/@tauri-apps/api/event.js");
@@ -225,16 +232,16 @@ test("desktop promo video", async ({ browser }) => {
   await write("pane-codex", "\x1b[1;32m✓\x1b[0m Migration applied, running the gateway tests…");
   await at(24.6);
 
-  // 4 · mission control (25–36 s)
+  // 4 · overview with the live sessions (25–36 s)
   mark("4");
   await caption(page, null);
   await at(25.1);
   await write("pane-codex", "\x1b[1;35m•\x1b[0m Next: run the gateway tests.\r\n  Allow command? \x1b[1mdotnet test Gateway.Tests\x1b[0m\r\n  › 1. Yes  2. Always  3. No");
   await setAgents("blocked"); // a second request, so the "Needs you" filter has something to show
-  await setSessions(true);
+  await setSessions(true, "dotnet test Gateway.Tests");
   await caption(page, "Every session at a glance.");
-  await clickWithPointer(page, page.locator('[data-route="mission"]'));
-  await expect(page.getByRole("heading", { name: "Mission control" })).toBeVisible();
+  await clickWithPointer(page, page.locator('[data-route="overview"]'));
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   // Stay on "All": the full grid reads better than the one-card "Needs you" filter.
   await at(29);
   await moveTo(page, page.getByText("Needs permission").filter({ visible: true }).first());

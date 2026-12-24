@@ -4,7 +4,7 @@ import { NavRail } from "./NavRail";
 import { RoutePage } from "./RoutePage";
 import { ROUTES } from "./routes";
 import { registerRouteCommands } from "./routeCommands";
-import { clearCommands, installGlobalKeydownListener } from "./commands";
+import { clearCommands, getCommand, installGlobalKeydownListener } from "./commands";
 import { installThemeSync } from "./theme/themeSync";
 import { agentIdentity } from "./agentIdentity";
 import { useRouteStore } from "../stores/routeStore";
@@ -61,7 +61,17 @@ describe("nav rail", () => {
     act(() => {
       fireEvent.keyDown(window, { key: "3", altKey: true });
     });
-    expect(useRouteStore.getState().route).toBe(ROUTES[2]!.id);
+    // D-096: Mission control is part of Overview; the later screens keep their numbers.
+    expect(useRouteStore.getState().route).toBe("overview");
+    for (const [key, id] of [["4", "usage"], ["7", "tasks"], ["8", "sessions"], ["2", "overview"]] as const) {
+      act(() => {
+        fireEvent.keyDown(window, { key, altKey: true });
+      });
+      expect(useRouteStore.getState().route).toBe(id);
+    }
+    expect(getCommand("navigate.mission")?.keybinding).toBe("Alt+3");
+    expect(getCommand("navigate.dictation")?.keybinding).toBe("Alt+9");
+    expect(getCommand("navigate.settings")?.keybinding).toBeUndefined();
     act(() => {
       fireEvent.keyDown(window, { key: "1", altKey: true });
     });
@@ -86,10 +96,10 @@ describe("nav rail", () => {
     render(<Shell />);
     const nav = screen.getByRole("navigation", { name: en.nav.label });
     expect(nav).not.toHaveAttribute("data-expanded");
-    expect(screen.queryByText(en.nav.mission)).not.toBeInTheDocument();
+    expect(screen.queryByText(en.nav.overview)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: en.nav.expand }));
     expect(nav).toHaveAttribute("data-expanded", "true");
-    expect(screen.getByText(en.nav.mission)).toBeInTheDocument();
+    expect(screen.getByText(en.nav.overview)).toBeInTheDocument();
     expect(useLayoutStore.getState().layout.navExpanded).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: en.nav.collapse }));
     expect(useLayoutStore.getState().layout.navExpanded).toBe(false);

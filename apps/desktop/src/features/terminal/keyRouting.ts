@@ -54,7 +54,7 @@ const GLOBAL_BINDINGS: readonly string[] = [
   // a terminal. WebView2 has no F1 default of its own to fight with.
   "F1",
   ...Array.from({ length: 9 }, (_, i) => `Mod+${i + 1}`),
-  // M2 shell: Alt+1…Alt+9 switch app routes (Overview, Mission control, …) from anywhere.
+  // M2 shell: Alt+1…Alt+9 switch app routes (Overview, Usage, …) from anywhere.
   ...Array.from({ length: 9 }, (_, i) => `Alt+${i + 1}`),
 ];
 

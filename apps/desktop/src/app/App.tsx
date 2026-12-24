@@ -20,7 +20,7 @@ import { openHelpFromF1, useHelpStore } from "../features/help/helpStore";
 import { WorkspacesPanel } from "../features/workspaces/WorkspacesPanel";
 import { openAddWorkspaceDialog } from "../features/workspaces/addWorkspaceDialog";
 import { displayOrder } from "../features/workspaces/groups";
-import { AgentsPanel } from "../features/agents/AgentsPanel";
+import { AgentsPanel, focusInbox } from "../features/agents/AgentsPanel";
 import { TerminalPanel } from "../features/terminal/TerminalPanel";
 import { focusTerminal } from "../features/terminal/terminalRegistry";
 import { spawnTerminal } from "../features/terminal/defaultShell";
@@ -44,7 +44,8 @@ import { useTerminalStore } from "../stores/terminalStore";
 import { useAgentStore } from "../stores/agentStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useQuickPickStore } from "../stores/quickPickStore";
-import { nextBlockedTarget, sortAgents } from "../features/agents/agentLogic";
+import { nextWaitingAgent } from "../features/agents/inbox";
+import { readInbox } from "../features/agents/useInbox";
 import { navigateToAgent } from "../features/agents/navigate";
 import { installLaunchCommands } from "../features/agents/launch";
 import { installCliBridge } from "../features/helpers/cliBridge";
@@ -75,17 +76,17 @@ function LeftColumn() {
     <PanelGroup
       direction="vertical"
       onLayout={(sizes) => {
-        const [workspaces, agents] = sizes;
+        const [agents, workspaces] = sizes;
         if (workspaces === undefined || agents === undefined) return;
         setLeftSplitSizes({ workspaces, agents });
       }}
     >
-      <Panel id="workspaces" defaultSize={leftSplitSizes.workspaces} minSize={10}>
-        <WorkspacesPanel />
-      </Panel>
-      <PanelResizeHandle className={HORIZONTAL_HANDLE_CLASS} />
       <Panel id="agents" defaultSize={leftSplitSizes.agents} minSize={10}>
         <AgentsPanel />
+      </Panel>
+      <PanelResizeHandle className={HORIZONTAL_HANDLE_CLASS} />
+      <Panel id="workspaces" defaultSize={leftSplitSizes.workspaces} minSize={10}>
+        <WorkspacesPanel />
       </Panel>
     </PanelGroup>
   );
@@ -221,15 +222,20 @@ export function App() {
         category: () => strings.commandCategories.agents,
         keybinding: "Mod+Shift+A",
         run: () => {
-          const sorted = sortAgents(useAgentStore.getState().agents);
           const activeWorkspaceId = useWorkspaceStore.getState().activeId;
           const activeTab = activeWorkspaceId
             ? useTerminalStore.getState().byWorkspace[activeWorkspaceId]
             : undefined;
           const focusedPaneId = activeTab?.tabs.find((t) => t.id === activeTab.activeTabId)?.paneId ?? null;
-          const target = nextBlockedTarget(sorted, focusedPaneId);
+          const target = nextWaitingAgent(readInbox(), focusedPaneId);
           if (target) navigateToAgent(target);
         },
+      }),
+      registerCommand({
+        id: "agents.focusInbox",
+        title: () => strings.commandTitles.focusInbox,
+        category: () => strings.commandCategories.agents,
+        run: focusInbox,
       }),
       // Ctrl+1..9 → switch to the Nth workspace (faz2-spec §6, §8.16: only this is global,
       // tree-specific keys live in Tree.tsx's own onKeyDown).

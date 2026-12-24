@@ -42,6 +42,7 @@ describe("mergeWithDefaults", () => {
       timelineSplitSizes: DEFAULT_LAYOUT.timelineSplitSizes,
       collapsedWorkspaceGroups: [],
       collapsedAgentGroups: [],
+      idleAgentsShown: false,
       navExpanded: false,
     });
     expect(mergeWithDefaults({ navExpanded: true }).navExpanded).toBe(true);

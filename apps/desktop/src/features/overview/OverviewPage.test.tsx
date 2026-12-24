@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 
 const hubRequest = vi.fn();
 vi.mock("../../lib/ipc", async (importOriginal) => ({
@@ -9,10 +9,9 @@ vi.mock("../../lib/ipc", async (importOriginal) => ({
 
 import { OverviewPage } from "./OverviewPage";
 import { useHubStore } from "../../stores/hubStore";
-import { useRouteStore } from "../../stores/routeStore";
 import { useI18nStore } from "../../app/i18n";
 import type { SessionDto } from "../../lib/hubTypes";
-import { recentProjects, splitSessions, blockProgress } from "./overviewLogic";
+import { recentProjects, blockProgress } from "./overviewLogic";
 
 function session(partial: Partial<SessionDto>): SessionDto {
   return {
@@ -55,7 +54,7 @@ describe("OverviewPage", () => {
     expect(screen.getByText("Background service not running")).toBeInTheDocument();
   });
 
-  it("summarises sessions, shows the limit strip and links to mission control", async () => {
+  it("summarises sessions, shows the limit strip and every live session", async () => {
     useHubStore.setState({
       sessions: [
         session({ sessionId: "a", projectName: "payments-gateway", agent: "codex", state: "WaitingPermission" }),
@@ -63,23 +62,14 @@ describe("OverviewPage", () => {
       ],
       limits: [{ agent: "codex", window: "weekly", usedPercent: 31, resetsAt: new Date().toISOString() }],
     });
-    useRouteStore.setState({ route: "overview" });
     render(<OverviewPage />);
-    expect(screen.getByText("Waiting for you")).toBeInTheDocument();
-    // Only the waiting agent is listed (project, state, wait time); the working one is not.
-    expect(screen.getByText("payments-gateway")).toBeInTheDocument();
-    expect(screen.queryByText("orders-service")).not.toBeInTheDocument();
-    expect(screen.getByText(/^waiting /)).toBeInTheDocument();
+    expect(screen.getByText("2 agents · 1 need you · 1 working · 0 done")).toBeInTheDocument();
+    expect(screen.getAllByText(/^(payments-gateway|orders-service)$/).map((el) => el.textContent)).toEqual(["payments-gateway", "orders-service"]);
     expect(screen.getByRole("meter", { name: "Codex CLI · Weekly" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Open mission control" }));
-    expect(useRouteStore.getState().route).toBe("mission");
     await waitFor(() => expect(hubRequest).toHaveBeenCalledWith("GET", "/v1/projects"));
   });
 
-  it("logic: split, recent projects, block progress", () => {
-    const { attention, others } = splitSessions([session({ state: "Ended" }), session({ state: "Error" }), session({ state: "Idle" })]);
-    expect(attention.map((s) => s.state)).toEqual(["Error"]);
-    expect(others.map((s) => s.state)).toEqual(["Idle"]);
+  it("logic: recent projects, block progress", () => {
     expect(blockProgress("2026-10-04T10:00:00Z", "2026-10-04T15:00:00Z", Date.parse("2026-10-04T12:30:00Z"))).toBe(0.5);
     const p = (name: string, last: string, total = 3) =>
       ({ root: name, name, manual: false, hidden: false, lastActivity: last, done: 1, inProgress: 0, total, percent: 33, files: 1, next: null, git: null, customerId: null, alias: null });

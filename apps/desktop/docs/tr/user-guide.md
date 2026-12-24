@@ -96,8 +96,8 @@ kısayolu yazar; `Alt+1` … `Alt+9` her yerden (terminal odaktayken bile) çal�
 | Kısayol | Ekran | Ne işe yarar |
 |---|---|---|
 | `Alt+1` | Çalışma alanı | Dosyalar, terminaller, ajanlar, görüntüleyici; bkz. [Düzen ve paneller](#düzen-ve-paneller) |
-| `Alt+2` | Genel bakış | Etkin blok, bugün ve bu hafta, limitler, oturum özeti, proje ilerlemesi |
-| `Alt+3` | Görev kontrol | Canlı her ajan oturumu son çıktısıyla bir kutucukta; bkz. [Görev kontrol](#görev-kontrol) |
+| `Alt+2` | Genel bakış | Etkin blok, bugün ve bu hafta, limitler, son çıktılarıyla canlı oturumlar, proje ilerlemesi; bkz. [Genel bakış](#genel-bakış) |
+| `Alt+3` | Genel bakış | Görev kontrol Genel bakış'a taşınmadan önce onu açıyordu |
 | `Alt+4` | Kullanım | Günlük token/maliyet, 5 saatlik bloklar, dağılımlar |
 | `Alt+5` | Raporlar | Günlük özet, beklemeler, dışa aktarılabilir maliyet raporları |
 | `Alt+6` | Projeler | Todo dosyası ilerlemesi, git durumu, görünen adlar ve müşteriler |
@@ -119,12 +119,12 @@ yalnızca erişim anahtarını (kendi veri klasöründe durur) taşıyan istekle
 
 ## Düzen ve paneller
 
-Çalışma alanı ekranı üç ana sütuna ayrılır: **Çalışma alanları**/**Ajanlar** (sol),
+Çalışma alanı ekranı üç ana sütuna ayrılır: **Gelen kutusu**/**Çalışma alanları** (sol),
 **Terminal** (orta), **Görüntüleyici** (sağ); altta da bir durum çubuğu vardır. Sol
-sütun kendi içinde dikey olarak Çalışma alanları (üst) ve Ajanlar (alt) olarak
-bölünür. En sağda [Zaman akışı](#zaman-akışı) şeridi durur.
+sütun kendi içinde dikey olarak [gelen kutusu](#gelen-kutusu) (üst) ve
+Alanlar | Dosyalar | Worktrees (alt) olarak bölünür. En sağda [Zaman akışı](#zaman-akışı) şeridi durur.
 
-- Boyutlandırmak için sütunlar (ya da Çalışma alanları/Ajanlar) arasındaki ince
+- Boyutlandırmak için sütunlar (ya da gelen kutusu/Çalışma alanları) arasındaki ince
   ayırıcıları sürükleyin. Boyutlar yeniden açılışta korunur.
 - Bir sütunu tümüyle aç/kapat: `Ctrl+B` (sol sütun), `Ctrl+J` (Terminal),
   `Ctrl+Shift+U` (Görüntüleyici). Gizlenen sütun arka planda çalışmaya devam eder
@@ -372,20 +372,35 @@ entegrasyonu gerekir (aşağıya bakın).
 
 **Bitti** durumu Kotilo dışında başlatılan oturumlarda da çalışır: arka plan servisi her
 oturuma en son ne zaman baktığınızı, yeniden başlatmalardan sonra da hatırlar. Ajanın
-sekmesini açtığınızda, [Görev kontrol](#görev-kontrol)'deki kutucuğuna tıkladığınızda ya da
+sekmesini açtığınızda, [gelen kutusundaki](#gelen-kutusu) satırına tıkladığınızda ya da
 ona yeni bir istem gönderdiğinizde iş görülmüş sayılır.
 
-### Ajanlar paneli
+### Gelen kutusu
 
-**Ajanlar** paneli (sol sütunun altı) algılanan her ajan işlemini durumuyla listeler.
-Ajanlar bölümler halinde gösterilir: **Bekleyen**, **Çalışan**, **Biten**, **Boşta**
-(boş bölüm gizlenir; bölüm içinde en eski durum üstte). Bölüm başlığına tıklayınca
-bölüm kapanır, bu seçim hatırlanır.
-Bir satıra tıklamak o çalışma alanına ve terminal sekmesine geçer (`Bitti` satırını
-`Boşta` yapar). Etkin çalışma alanının kökü en acil ajan durumu için küçük bir nokta,
-her terminal sekmesi de buna uyan bir nokta gösterir; durum çubuğu her durumun
-sayısını gösterir (boştaki ajanlar sayılmaz). `Ctrl+Shift+A` sıradaki bekleyen ajana
-geçer (odaktaki panelden sonrakine, başa dönerek).
+**Gelen kutusu** (sol sütunun üstü) her ajanı bir kez listeler: bütün çalışma
+alanlarındaki Kotilo terminallerinde çalışanları ve başka yerde başlatılan oturumları.
+Başlığın altındaki satır onları sayar; durum çubuğu aynı sayıları gösterir. Bölümler (en
+uzun bekleyen üstte):
+
+- **Sizi bekliyor**: izin ya da cevap bekleyen veya hatayla duran ajanlar. Bu bölüm
+  kapatılamaz. İzni doğrudan satırda cevaplayın (bkz. [İzin kartı](#izin-kartı)); bulunduğunuz
+  çalışma alanından ayrılmazsınız.
+- **Çalışan**: çalışan araç ve hedefi.
+- **Biten, görülmedi**: ajanın son yanıtından bir satır ve değiştirdiği dosya sayısı;
+  dosya adı bildirilmediyse çalıştırdığı komut sayısı (Codex dosyaları çoğu zaman komutla yazar).
+  **İncele**, ajanı bunları listeleyen zaman akışıyla açar.
+- **Boşta** olanlar tek satırın arkasında kapalı durur; **Göster** açar.
+
+Bir satıra tıklamak o çalışma alanına ve terminal sekmesine geçer; biten iş görülmüş
+sayılır. **Kotilo dışındaki** oturumun cevap düğmesi yoktur: onu kendi terminalinde
+cevaplayın. Biten satırına tıklamak onu görüldü sayar. **Süz** kutusu proje, ajan, sekme adı,
+dal ya da komutla arar. Önizleme satırı ekrandaki terminalden okunur; asla günlüğe yazılmaz
+ya da saklanmaz.
+
+Klavye: paletteki **Ajanlar: Gelen kutusuna git** odağı oraya taşır; `J` / `K` satırlar
+arasında gezer, `Enter` odaktaki isteğe izin verir, `Esc` reddeder. `Ctrl+Shift+A` sizi
+bekleyen sıradaki ajana geçer. Her terminal sekmesi ve çalışma alanı listesi buna uyan bir
+durum noktası gösterir.
 
 **Ajanlar nasıl izlenir:**
 - Entegrasyonu kurulu bir ajan (bkz. [Desteklenen ajanlar](#desteklenen-ajanlar))
@@ -490,7 +505,7 @@ bilinen yapıştırma uyarısını gösterir (bkz. [Terminaller](#terminaller)).
 **Ayarlar → Ajanlar → Ajan entegrasyonları**'nı açın. Her ajanın bir kartı vardır:
 avatarı, programının `PATH`'te olup olmadığı, durumu (kurulu değil, kurulu ve güncel,
 güncelleme gerekiyor, ayar dosyası okunamıyor), ayar dosyasının yolu ve **Kur** /
-**Onar** / **Kaldır** düğmeleri. Claude Code entegrasyonu ayrıca Ajanlar panelinin
+**Onar** / **Kaldır** düğmeleri. Claude Code entegrasyonu ayrıca gelen kutusunun
 **⋯** menüsünden, o panelin üstündeki uyarı şeridinden ve komut paletinden
 kurulabilir. **Tanımları yeniden yükle**, bir özel ajanın dosyasını elle
 düzenledikten sonra tüm ajan tanımlarını yeniden okur.
@@ -519,7 +534,7 @@ ajan için kurulum:
 
 Hook yardımcısı her zaman sessizce çıkar ve hiçbir şey yazdırmaz; bu yüzden bir ajanı
 bozamaz. Arka plan servisine bildirir; Kotilo dışında başlatılan oturumlar da
-görünür (Görev kontrol bunları **Kotilo dışında çalışıyor** diye işaretler). Prompt
+görünür (gelen kutusu bunları **Kotilo dışında** diye işaretler). Prompt
 ve yanıt metni gönderilmeden önce silinir; yalnızca uzunluğu kalır.
 
 ### Desteklenen ajanlar
@@ -764,40 +779,30 @@ olması gerekir.
 
 ## Genel bakış
 
-Genel bakış ekranı sayıları bir bakışta gösterir: bir özet satırı (oturumlar, kaçı
-sizi bekliyor, kaçı çalışıyor), kalan süresi, harcama hızı ve tahminiyle etkin 5
-saatlik blok, bugün ve bu hafta, plan limitleri, **Görev kontrolü aç** düğmeli bir
-oturum özeti (oturum kutucukları [Görev kontrol](#görev-kontrol)'de durur) ve todo
+Genel bakış ekranı (`Alt+2`, ayrıca `Alt+3`) sayıları bir bakışta gösterir: bir özet satırı
+(ajanlar; kaçı sizi bekliyor, çalışıyor ya da bitti), kalan süresi, harcama hızı ve
+tahminiyle etkin 5 saatlik blok, bugün ve bu hafta, plan limitleri, canlı oturumlar ve todo
 dosyalarından proje ilerlemesi.
 
 Maliyetler fiyat tablosundan (Ayarlar → Kullanım ve maliyet) yapılan yerel
 tahminlerdir, resmî rakamlar değildir. Limitler ajanın kendi son bildirimidir ve yerel
 tahmin olarak gösterilir.
 
-## Görev kontrol
+### Canlı oturumlar
 
-Görev kontrol (`Alt+3`) canlı her ajan oturumunu bir kutucuk olarak gösterir; böylece
-birkaç ajanı aynı anda izleyebilirsiniz. Başlık ajanları ve kaçının sizi beklediğini,
-çalıştığını ya da bittiğini sayar; yanındaki süzgeç **Tümü**, **Sizi bekliyor** (izin
-ya da cevabınızı bekleyen veya hatayla biten), **Çalışıyor** ya da **Bitti** (bitmiş ama
-henüz bakmadığınız işler) gösterir. Arka plan servisinin bayat saydığı oturumlar ve zaten
-gördüğünüz boştaki oturumlar yalnızca **Tümü** altında görünür. Başlıktaki **Tümünü görüldü
-say** (bakılmamış iş varken görünür) bütün Bitti'leri tek seferde temizler. Plan limitleri
-şeridi Genel bakış'takiyle aynıdır.
+[Gelen kutusundaki](#gelen-kutusu) her ajan bir kartta; sizi bekleyenler önce gelir. Burası
+eskiden Görev kontrol ekranıydı. Süzgeç **Tümü**, **Sizi bekliyor**, **Çalışıyor** ya da
+**Bitti** gösterir; **Tümünü görüldü say** (bakılmamış iş varken görünür) bütün Bitti'leri tek
+seferde temizler.
 
-Her kutucuk projeyi, ajanı ve çalışma alanını (ya da modeli), durumu ve ne kadar
-sürdüğünü, bir de önizleme gösterir: o ajanın terminalinin boş olmayan son beş satırı;
-Görev kontrol açıkken ve pencere görünürken yaklaşık saniyede bir tazelenir. Önizleme
-ekrandaki terminalden okunur; asla günlüğe yazılmaz ya da saklanmaz. Alt satır ne
-kadar süredir beklediğini (ya da context kullanımını veya çalışan aracı), etkin alt
-ajanları ve maliyeti (model fiyatı yoksa token'ları) gösterir. Sizi bekleyen
-kutucukların çerçevesi belirgindir.
+Her kart projeyi, ajanı ve çalışma alanını, durumu ve ne kadar sürdüğünü, bir de önizleme
+gösterir: o ajanın terminalinin boş olmayan son beş satırı; ekran açıkken ve pencere
+görünürken yaklaşık saniyede bir tazelenir. Önizleme ekrandaki terminalden okunur; asla
+günlüğe yazılmaz ya da saklanmaz. Bekleyen kart, gelen kutusundaki İzin ver / Reddet
+düğmelerini taşır. **Aç** ajanın sekmesine götürür.
 
-Bir kutucuğa tıklamak o ajanın çalışma alanına ve terminal sekmesine geçer (biten işini
-de görüldü sayar). Kotilo dışında başlatılan oturumlar **Kotilo dışında çalışıyor** diye
-işaretlenir; önizlemeleri yoktur ve açılamazlar; kutucukları bunun yerine arka plan
-servisinin bildiklerini gösterir (bekleyen bir izin, ajanın son bildirimi ya da çalışan
-aracı). Böyle bir oturumun Bitti kutucuğuna tıklamak onu görüldü sayar.
+Kotilo dışında başlatılan oturumların önizlemesi ve cevap düğmesi yoktur; kartları arka plan
+servisinin bildiklerini gösterir (bekleyen bir izin, ajanın son bildirimi ya da çalışan aracı).
 
 ## Worktree'ler
 
@@ -806,17 +811,17 @@ sağlar. Her ajan kendi git worktree'sini alır – reponun kendi dalında ikinc
 ve karşılaştırma, birleştirme ve temizliği Kotilo'dan yaparsınız. Her ajanla çalışır.
 
 **Başlatmak için:** workspace'in sağ tık menüsünde, terminalin **Yeni ajan** menüsünde, komut
-paletinde ya da Görev kontroldeki Worktree'ler panelinde **Worktree'de yeni ajan…**. Bir ad
+paletinde ya da sol sütundaki **Worktrees** sekmesinde **Worktree'de yeni ajan…**. Bir ad
 verip ajanı seçin. Kotilo, ana kopyanın güncel commit'inden başlayarak `kotilo/<ad>` dalında
 `.kotilo/worktrees/<ad>` klasörünü oluşturur (önek Ayarlar → Terminal'de) ve orada ajanı
-çalıştıran bir terminal sekmesi açar. Sekme, ajan başlığı ve Görev kontrol kutucuğu dalı rozet
+çalıştıran bir terminal sekmesi açar. Sekme, ajan başlığı ve Genel bakış'taki oturum kartı dalı rozet
 olarak gösterir. Kotilo `.kotilo/` klasörünü reponun kendi `info/exclude` dosyasıyla git'ten
 gizler, yalnızca `.kotilo/docs.toml` hariç ([Doküman denetimi](#doküman-denetimi)); `.gitignore` dosyanız değişmez. Worktree dosyaları dosya ağacında ve hızlı açmada
 görünmez.
 
 Worktree'ler için workspace'in reponun en üst klasörü olması ve en az bir commit gerekir.
 
-**Worktree'ler paneli** (Görev kontrol, kutucukların altında): her worktree için bir satır;
+**Worktrees sekmesi** (sol sütun, Alanlar ve Dosyalar'ın yanında): her worktree için bir satır;
 dal, içinde çalışan ajanlar, commit edilmemiş dosyalar, ana dalın önünde/gerisinde olan
 commit'ler ve değişen satırlar. Workspace içinde başka araçların oluşturduğu worktree'ler
 (örneğin `.claude/worktrees/`) yalnızca terminal ve karşılaştırma için listelenir.

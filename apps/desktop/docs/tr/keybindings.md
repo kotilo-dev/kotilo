@@ -30,7 +30,7 @@ odaktayken bile her zaman açılır.
 | `Ctrl+Shift+U` | Görüntüleyici sütununu aç/kapat |
 | `` Ctrl+` `` | Etkin çalışma alanının terminaline odaklan (yoksa bir tane açar) |
 | `Ctrl+1` … `Ctrl+9` | N'inci çalışma alanına geç |
-| `Alt+1` … `Alt+9` | Çalışma alanı, Genel bakış, Görev kontrol, Kullanım, Raporlar, Projeler, Görevler, Oturumlar, Dikte ekranına git (gezinme şeridi sırası); geneldir, terminalden de çalışır |
+| `Alt+1` … `Alt+9` | Çalışma alanı (1), Genel bakış (2 ve 3), Kullanım (4), Raporlar (5), Projeler (6), Görevler (7), Oturumlar (8), Dikte (9) ekranına git; numaralar sabittir; geneldir, terminalden de çalışır |
 | `Ctrl+Shift+A` | Sıradaki bekleyen ajana git (odaktaki panelden sonrakine, başa dönerek) |
 | `Ctrl+Tab` | Sonraki görüntüleyici sekmesi (etkin çalışma alanı) |
 | `Ctrl+Shift+Tab` | Önceki görüntüleyici sekmesi (etkin çalışma alanı) |
@@ -128,11 +128,13 @@ kalan her şey doğrudan terminalde çalışan kabuğa/programa gider.
 | Kısayol | İşlem |
 |---|---|
 | `Ctrl+Shift+A` | Sıradaki bekleyen ajana git (geneldir, yukarıya bakın) |
-| Bir ajan satırına tıklama | O çalışma alanına/sekmeye git (`Bitti` satırını `Boşta` yapar) |
+| Gelen kutusunda bir satıra tıklama | O çalışma alanına/sekmeye git (biten iş görülmüş sayılır) |
+| Gelen kutusunda `J` / `K` (ya da `↓` / `↑`) | Sonraki / önceki satır; bekleyen satırda odak düğmelere geçer |
+| Palet: **Ajanlar: Gelen kutusuna git** | Odağı gelen kutusuna taşı (terminalden de) |
 
 ### İzin kartı
 
-Ajanlar panelinde bekleyen ajanın altında gösterilir. Bu tuşlar yalnızca odak kartın
+Gelen kutusunda bekleyen ajanın altında gösterilir. Bu tuşlar yalnızca odak kartın
 içindeyken çalışır; terminal kendi `Esc` tuşunu korur. Kart odağı yalnızca başka hiçbir
 yerde değilken alır.
 

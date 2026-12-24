@@ -154,6 +154,7 @@ const earlyExits = new Map<string, number>();
  * `earlyExits`'te birikirdi (LOW #6). Eşleşen olay gelince tüketilir (`delete`); olay hiç
  * gelmezse (beklenmez ama savunma amaçlı) boyut sınırlanır.
  */
+/** Kept after the pane's exit too: the hub may report its session for seconds more (`isPaneClosed`). Pane ids are never reused. */
 const killedPanes = new Set<string>();
 const KILLED_PANES_LIMIT = 200;
 
@@ -164,6 +165,11 @@ function markPaneKilled(paneId: string | undefined): void {
     const oldest = killedPanes.values().next().value;
     if (oldest !== undefined) killedPanes.delete(oldest);
   }
+}
+
+/** The user closed this pane's tab (or removed its workspace); the agent in it may take seconds to exit. */
+export function isPaneClosed(paneId: string): boolean {
+  return killedPanes.has(paneId);
 }
 
 function profileNameFor(profiles: ShellProfile[], profileId: ShellKind | null): string {
@@ -318,7 +324,7 @@ function installListeners(get: Getter, set: Setter): void {
   listenersInstalled = true;
 
   void onPtyExit(({ paneId, exitCode }) => {
-    if (killedPanes.delete(paneId)) return; // bilerek öldürüldü — sekme zaten gitti, yok say
+    if (killedPanes.has(paneId)) return; // bilerek öldürüldü — sekme zaten gitti, yok say
     const found = findTabByPaneId(get, paneId);
     if (!found) {
       earlyExits.set(paneId, exitCode);
@@ -505,13 +511,12 @@ export const useTerminalStore = create<TerminalStore>((set, get) => ({
 
     const paneId = tab.paneId;
     if (paneId) useLeftoverStore.getState().clear(paneId);
+    // Before the tab goes: the inbox is rebuilt on that change and must already see the pane as closed.
+    markPaneKilled(paneId);
     registry.disposeTerminal(tabId);
     removeTabFromState(set, workspaceId, tabId);
     schedulePersist(get().byWorkspace);
-    if (paneId) {
-      markPaneKilled(paneId);
-      await ptyKill(paneId).catch(() => {});
-    }
+    if (paneId) await ptyKill(paneId).catch(() => {});
   },
 
   start: async (workspaceId, tabId, opts) => {
@@ -615,7 +620,7 @@ export const useTerminalStore = create<TerminalStore>((set, get) => ({
   },
 
   onExit: (paneId, exitCode) => {
-    if (killedPanes.delete(paneId)) return;
+    if (killedPanes.has(paneId)) return;
     const found = findTabByPaneId(get, paneId);
     if (!found) {
       earlyExits.set(paneId, exitCode);

@@ -1,12 +1,12 @@
 /**
- * 0.6 Mission control: the worktrees of each workspace, one compact row per worktree (branch,
+ * 0.6, D-096: the Worktrees tab of the left column. Each workspace with one compact row per worktree (branch,
  * agents running in it with their state, uncommitted files, ahead/behind the base, +/− lines)
  * with Open terminal / Compare / Merge / Remove. Unmanaged worktrees (made by another tool
  * inside the workspace) get no Merge/Remove. Lists refresh on file events while shown.
  */
 import { useEffect, useMemo } from "react";
 import { useStrings } from "../../app/i18n";
-import { AgentAvatar, Button, SectionLabel } from "../../app/ui";
+import { AgentAvatar, Button } from "../../app/ui";
 import { EmptyState } from "../../app/ui/EmptyState";
 import { Icon } from "../../app/icons";
 import type { Agent, Workspace, WorktreeInfo } from "../../lib/ipc";
@@ -31,8 +31,7 @@ export function WorktreesPanel() {
   const workspaces = useMemo(() => displayOrder(rawWorkspaces, groups), [rawWorkspaces, groups]);
   if (workspaces.length === 0) return null;
   return (
-    <section aria-labelledby="worktrees-title" className="flex flex-col gap-2.5" data-testid="worktrees-panel">
-      <SectionLabel id="worktrees-title">{s.worktrees.title}</SectionLabel>
+    <section aria-label={s.worktrees.title} className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-2" data-testid="worktrees-panel">
       {workspaces.map((ws) => (
         <WorkspaceWorktrees key={ws.id} workspace={ws} />
       ))}
@@ -55,9 +54,9 @@ function WorkspaceWorktrees({ workspace }: { workspace: Workspace }) {
 
   let body;
   if (!list) {
-    body = <p className="m-0 px-4 py-3 text-body text-muted">{entry?.status === "error" ? t.loadFailed : t.loading}</p>;
+    body = <p className="m-0 px-2.5 py-2 text-small text-muted">{entry?.status === "error" ? t.loadFailed : t.loading}</p>;
   } else if (!list.supported) {
-    body = <p className="m-0 px-4 py-3 text-body text-muted" data-testid="worktrees-unsupported">{unsupportedHint(s, list.reason)}</p>;
+    body = <p className="m-0 px-2.5 py-2 text-small text-muted" data-testid="worktrees-unsupported">{unsupportedHint(s, list.reason)}</p>;
   } else if (list.worktrees.length === 0) {
     body = <EmptyState icon={<Icon name="projects" size={20} />} title={t.empty} />;
   } else {
@@ -73,10 +72,10 @@ function WorkspaceWorktrees({ workspace }: { workspace: Workspace }) {
   return (
     <section
       aria-label={`${t.title} · ${workspace.name}`}
-      className="flex min-w-0 flex-col overflow-hidden rounded-card border border-border-subtle bg-surface-2"
+      className="flex min-w-0 shrink-0 flex-col overflow-hidden rounded-card border border-border-subtle bg-surface-2"
     >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-subtle px-4 py-2.5">
-        <h3 className="m-0 text-title font-semibold text-text">{workspace.name}</h3>
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border-subtle px-2.5 py-1.5">
+        <h3 className="m-0 min-w-0 truncate text-small font-semibold text-text">{workspace.name}</h3>
         {meta && <span className={`text-meta ${list?.mainDirty ? "text-working-ink" : "text-muted"}`}>{meta}</span>}
         <div className="flex-1" />
         <Button variant="secondary" className={ROW_BUTTON} disabled={!supported} onClick={() => openCreateWorktreeDialog(workspace.id)}>
@@ -107,9 +106,9 @@ function WorktreeRow({ workspaceId, wt, tabs }: { workspaceId: string; wt: Workt
       data-testid="worktree-row"
       data-worktree={wt.name}
       aria-label={t.rowLabel(branch)}
-      className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border-subtle px-4 py-2.5 first:border-t-0 xl:grid xl:grid-cols-[minmax(0,1fr)_10rem_24rem_21rem]"
+      className="flex flex-col gap-1.5 border-t border-border-subtle px-2.5 py-2 first:border-t-0"
     >
-      <div className="flex min-w-[14rem] flex-1 items-center gap-2.5 xl:min-w-0">
+      <div className="flex min-w-0 items-center gap-2">
         <span className="text-accent">
           <BranchIcon size={14} />
         </span>
@@ -121,7 +120,7 @@ function WorktreeRow({ workspaceId, wt, tabs }: { workspaceId: string; wt: Workt
         </div>
       </div>
 
-      <div className="flex min-w-[10rem] flex-wrap items-center gap-2 xl:min-w-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {running.length === 0 ? (
           <span className="text-meta text-muted">{t.noAgent}</span>
         ) : (
@@ -140,9 +139,9 @@ function WorktreeRow({ workspaceId, wt, tabs }: { workspaceId: string; wt: Workt
         )}
       </div>
 
-      <div className="flex items-center gap-3.5 font-mono text-small">
-        <span className={`whitespace-nowrap xl:w-[9rem] ${wt.dirty > 0 ? "text-working-ink" : "text-muted"}`}>{wt.dirty > 0 ? t.dirty(wt.dirty) : t.clean}</span>
-        <span className="whitespace-nowrap text-text-3 xl:w-[10rem]">
+      <div className="flex flex-wrap items-center gap-x-3 font-mono text-meta">
+        <span className={`whitespace-nowrap ${wt.dirty > 0 ? "text-working-ink" : "text-muted"}`}>{wt.dirty > 0 ? t.dirty(wt.dirty) : t.clean}</span>
+        <span className="whitespace-nowrap text-text-3">
           {t.ahead(wt.ahead)} · {t.behind(wt.behind)}
         </span>
         <span className="whitespace-nowrap" aria-label={t.linesLabel(wt.added, wt.removed)}>
@@ -150,7 +149,7 @@ function WorktreeRow({ workspaceId, wt, tabs }: { workspaceId: string; wt: Workt
         </span>
       </div>
 
-      <div className="flex items-center gap-1 xl:justify-end">
+      <div className="-ml-2 flex flex-wrap items-center">
         <Button variant="ghost" className={ROW_BUTTON} disabled={wt.prunable} onClick={() => openWorktreeTerminal(workspaceId, wt.rel)}>
           {t.actions.openTerminal}
         </Button>

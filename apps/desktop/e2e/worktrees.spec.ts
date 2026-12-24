@@ -5,7 +5,7 @@ import { startAtFixtureTime } from "./clock";
 startAtFixtureTime(test);
 
 // 0.6 worktrees for parallel agents against the mocked `worktree_*` commands
-// (src/e2e/worktreeFixtures.ts, invented demo data): Mission control panel, create + start an
+// (src/e2e/worktreeFixtures.ts, invented demo data): the Worktrees tab, create + start an
 // agent with its badge, compare against the merge-base, merge (conflict and success), remove.
 const BASE = "4f7d2a91c3e85b06d1a9f2c47e3b8d5a6c0f1e29";
 
@@ -19,8 +19,9 @@ async function open(page: Page, theme: string, extra = ""): Promise<string[]> {
   return errors;
 }
 
-async function toMission(page: Page) {
-  await page.getByRole("button", { name: "Mission control" }).click();
+async function toWorktrees(page: Page) {
+  await page.keyboard.press("Alt+1");
+  await page.getByRole("tab", { name: "Worktrees" }).click();
   await expect(page.getByTestId("worktrees-panel")).toBeVisible();
 }
 
@@ -29,7 +30,7 @@ const row = (page: Page, name: string) => page.locator(`[data-worktree="${name}"
 for (const theme of ["dark", "light"] as const) {
   test(`worktrees · panel, new agent in a worktree with badges · ${theme}`, async ({ page }) => {
     const errors = await open(page, theme);
-    await toMission(page);
+    await toWorktrees(page);
     await expect(page.getByTestId("worktree-row")).toHaveCount(3);
     await expect(row(page, "fix-login")).toContainText("kotilo/fix-login");
     await expect(row(page, "fix-login")).toContainText("2 uncommitted");
@@ -69,15 +70,15 @@ for (const theme of ["dark", "light"] as const) {
     await page.waitForTimeout(300);
     await page.screenshot({ path: `test-results/screens/worktrees-badge-${theme}.png` });
 
-    // Back in Mission control, the row lists the running agent.
-    await toMission(page);
+    // Back on the Worktrees tab, the row lists the running agent.
+    await toWorktrees(page);
     await expect(row(page, "payment-retry")).toContainText("Working");
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
   test(`worktrees · compare against the merge-base, merge conflict, merge and clean up · ${theme}`, async ({ page }) => {
     const errors = await open(page, theme);
-    await toMission(page);
+    await toWorktrees(page);
 
     await row(page, "fix-login").getByRole("button", { name: "Compare" }).click();
     const compare = page.getByRole("dialog", { name: "Changes in kotilo/fix-login" });
@@ -94,7 +95,7 @@ for (const theme of ["dark", "light"] as const) {
     await page.screenshot({ path: `test-results/screens/worktrees-compare-diff-${theme}.png` });
 
     // Squash merge of fix-login conflicts: aborted, files listed.
-    await toMission(page);
+    await toWorktrees(page);
     await row(page, "fix-login").getByRole("button", { name: "Merge" }).click();
     const merge = page.getByRole("dialog", { name: "Merge kotilo/fix-login into main" });
     await merge.getByRole("radio", { name: "Squash" }).click();
@@ -127,12 +128,12 @@ for (const theme of ["dark", "light"] as const) {
 
   test(`worktrees · remove a dirty worktree closes its terminal after confirmation · ${theme}`, async ({ page }) => {
     const errors = await open(page, theme);
-    await toMission(page);
+    await toWorktrees(page);
     await row(page, "fix-login").getByRole("button", { name: "Open terminal" }).click();
     await expect(page.locator("[data-tab-id]")).toHaveCount(1);
     await expect(page.locator("[data-tab-id]").getByTestId("worktree-badge")).toHaveText("kotilo/fix-login");
 
-    await toMission(page);
+    await toWorktrees(page);
     await row(page, "fix-login").getByRole("button", { name: "Remove" }).click();
     const remove = page.getByRole("dialog", { name: "Remove worktree fix-login" });
     await expect(remove).toContainText("1 terminal in this worktree will be closed first.");
@@ -164,7 +165,8 @@ test("worktrees · unsupported workspace shows a hint", async ({ page }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/?theme=dark&lang=tr&worktrees=unsupported");
   await waitForApp(page);
-  await page.getByRole("button", { name: "Görev kontrol" }).click();
+  await page.keyboard.press("Alt+1");
+  await page.getByRole("tab", { name: "Worktrees" }).click();
   await expect(page.getByTestId("worktrees-unsupported")).toHaveText("Worktree için çalışma alanı deponun en üst klasörü olmalı.");
   await expect(page.getByRole("button", { name: "Worktree'de yeni ajan…" })).toBeDisabled();
   await page.getByTestId("worktrees-panel").screenshot({ path: "test-results/screens/worktrees-unsupported-dark-tr.png" });
@@ -201,7 +203,8 @@ test("worktrees · panel in Turkish", async ({ page }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/?theme=light&lang=tr&worktrees=demo");
   await waitForApp(page);
-  await page.getByRole("button", { name: "Görev kontrol" }).click();
+  await page.keyboard.press("Alt+1");
+  await page.getByRole("tab", { name: "Worktrees" }).click();
   await expect(page.locator('[data-worktree="fix-login"]')).toContainText("2 commit edilmemiş");
   await page.getByTestId("worktrees-panel").screenshot({ path: "test-results/screens/worktrees-panel-light-tr.png" });
   expect(errors, errors.join("\n")).toEqual([]);

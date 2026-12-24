@@ -21,7 +21,7 @@ offline install can still end up without it.
 
 ## Background service not running
 
-Overview, Mission control, Usage, Reports, Projects, Tasks, Dictation and the background service
+Overview, Usage, Reports, Projects, Tasks, Dictation and the background service
 sections of Settings show **Background service not running** when the app can't reach
 it. The app starts the service when it opens and restarts it after a short wait if
 it stops, so a brief notice right after startup is normal. If it stays:
@@ -132,7 +132,7 @@ zip:
 5. **The agent involved** with its version (`claude --version`, `codex --version`) —
    already covered for the app/OS/WebView2 side by the diagnostics zip.
 6. **A screenshot or short screen recording** of the moment it happens — the agent's
-   header strip, the Agents panel and the last lines of the terminal are especially
+   header strip, the inbox and the last lines of the terminal are especially
    useful.
 
 Additional files, depending on the problem (see

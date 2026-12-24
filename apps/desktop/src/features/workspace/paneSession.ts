@@ -179,6 +179,33 @@ export function boundPanes(raw: readonly SessionDto[], bound: readonly SessionDt
   return out;
 }
 
+/** The pane a paneless session was last bound to, and the turn it was in then. */
+export type LastPanes = Map<string, { paneId: string; turn: string | null }>;
+
+/**
+ * Codex's app-server outlives the tab, so the hub keeps the session of a closed tab as live. Such
+ * a session keeps the closed pane's id: it is neither listed as running outside Kotilo nor bound
+ * to a new tab in the same folder. A new turn means it was resumed elsewhere and frees it.
+ */
+export function keepClosedPanes(sessions: readonly SessionDto[], last: LastPanes, isClosed: (paneId: string) => boolean): readonly SessionDto[] {
+  return sessions.map((s) => {
+    const known = s.paneId ? undefined : last.get(s.sessionId);
+    if (!known || !isClosed(known.paneId)) return s;
+    if (s.turnStartedAt === null || s.turnStartedAt === known.turn) return { ...s, paneId: known.paneId };
+    last.delete(s.sessionId);
+    return s;
+  });
+}
+
+/** Notes the current binding of every session that came without a pane id. */
+export function rememberPanes(raw: readonly SessionDto[], bound: readonly SessionDto[], last: LastPanes): void {
+  for (const [sessionId, paneId] of boundPanes(raw, bound)) {
+    last.set(sessionId, { paneId, turn: raw.find((s) => s.sessionId === sessionId)?.turnStartedAt ?? null });
+  }
+  const known = new Set(raw.map((s) => s.sessionId));
+  for (const id of last.keys()) if (!known.has(id)) last.delete(id);
+}
+
 /** What the pane frame, header pill and status dots show (DESIGN_SYSTEM §7.3/§7.4, §10). */
 export type PaneVisualState = "working" | "permission" | "input" | "done" | "idle" | "error";
 

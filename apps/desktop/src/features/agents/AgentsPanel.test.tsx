@@ -2,7 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 vi.mock("./navigate", () => ({ navigateToAgent: vi.fn() }));
-const ipc = vi.hoisted(() => ({ paneSendKeys: vi.fn(async () => {}) }));
+const ipc = vi.hoisted(() => ({
+  paneSendKeys: vi.fn(async (..._a: unknown[]) => {}),
+  hubRequest: vi.fn(async (..._a: unknown[]): Promise<unknown> => ({ entries: [], plan: null })),
+  onHubEvent: vi.fn(async () => () => {}),
+  onHubStatus: vi.fn(async () => () => {}),
+  saveStateSlice: vi.fn(async (..._a: unknown[]) => {}),
+  frontendLog: vi.fn(async (..._a: unknown[]) => {}),
+}));
+vi.mock("../workspaces/useGitHead", () => ({ useGitHead: () => ({ kind: "branch", name: "feature/approval-flow" }) }));
 vi.mock("../../lib/ipc", async (original) => ({ ...(await original<typeof import("../../lib/ipc")>()), ...ipc }));
 
 import { AgentsPanel } from "./AgentsPanel";
@@ -14,7 +22,10 @@ import { useDefinitionsStore } from "../../stores/definitionsStore";
 import { useLayoutStore } from "../../stores/layoutStore";
 import { usePermissionAnswerStore } from "../../stores/permissionAnswerStore";
 import { builtinDefinitions } from "../../test/builtinDefinitions";
+import { useTerminalStore } from "../../stores/terminalStore";
+import { resetActivityStoreForTests } from "../timeline/activityStore";
 import { navigateToAgent } from "./navigate";
+import { clearAllEntries, getOrCreateEntry, resetCreateTerminalFactory, setCreateTerminalFactory } from "../terminal/terminalRegistry";
 import type { Agent } from "../../lib/ipc";
 import type { SessionDto } from "../../lib/hubTypes";
 
@@ -63,6 +74,7 @@ const programRecord: Agent = {
 describe("AgentsPanel rows", () => {
   beforeEach(() => {
     useI18nStore.setState({ language: "en" });
+    useLayoutStore.setState((s) => ({ layout: { ...s.layout, idleAgentsShown: true } }));
     useWorkspaceStore.setState({ workspaces: [{ id: "w1", name: "kotilo", path: "C:/dev/kotilo" }] as never });
     useAgentStore.setState({ ready: true, init: async () => {}, agents: [programRecord], paneCwds: {} });
   });
@@ -155,10 +167,11 @@ describe("AgentsPanel permission rows", () => {
     act(() => useLayoutStore.setState((s) => ({ layout: { ...s.layout, leftVisible: true } })));
   });
 
-  it("keeps waiting rows visible in a collapsed section", () => {
+  it("cannot close Needs you, whatever an older layout says", () => {
     useLayoutStore.setState((s) => ({ layout: { ...s.layout, collapsedAgentGroups: ["blocked"] } }));
     render(<AgentsPanel />);
     expect(cards()).toHaveLength(2);
+    expect(within(screen.getByTestId("agents-section-blocked")).queryByRole("button", { name: /Needs you/ })).toBeNull();
   });
 
   it("a question only leads to the terminal", () => {
@@ -170,5 +183,150 @@ describe("AgentsPanel permission rows", () => {
     fireEvent.click(screen.getByRole("button", { name: "Answer in terminal" }));
     expect(navigateToAgent).toHaveBeenCalledTimes(1);
     expect(ipc.paneSendKeys).not.toHaveBeenCalled();
+  });
+});
+
+describe("inbox", () => {
+  const T0 = Date.now() - 60_000;
+  const pane = (n: number, partial: Partial<Agent> = {}): Agent => ({
+    id: `a${n}`, paneId: `p${n}`, workspaceId: "w1", kind: "claude", adapterId: "claude-code", state: "idle", sinceMs: T0 + n, source: "hook", sessionId: `s${n}`, ...partial,
+  });
+  const hub = (n: number, partial: Partial<SessionDto>) => session({ sessionId: `s${n}`, agent: "claude-code", paneId: `p${n}`, projectName: `project-${n}`, ...partial });
+  const permission = (command: string, watch?: object) => ({ tool: "Bash", command, path: null, risk: null, since: new Date(T0).toISOString(), ...(watch ? { watch } : {}) }) as SessionDto["pendingPermission"];
+  const row = (key: string) => document.querySelector<HTMLElement>(`[data-inbox-row="${key}"]`)!;
+  const list = () => document.querySelector<HTMLElement>("[data-inbox-list]")!;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    resetActivityStoreForTests();
+    useI18nStore.setState({ language: "en" });
+    useDefinitionsStore.setState({ loaded: true, definitions: builtinDefinitions() });
+    usePermissionAnswerStore.setState({ answers: {}, gone: {} });
+    useWorkspaceStore.setState({ workspaces: [{ id: "w1", name: "kotilo", path: "C:/dev/kotilo" }] as never });
+    useTerminalStore.setState({ byWorkspace: {} });
+    useLayoutStore.setState((s) => ({ layout: { ...s.layout, leftVisible: true, collapsedAgentGroups: [], idleAgentsShown: false } }));
+    useAgentStore.setState({ ready: true, init: async () => {}, agents: [], paneCwds: {} });
+    useHubStore.setState({ sessions: [] });
+  });
+
+  it("shows sessions outside Kotilo without buttons, and counts them", () => {
+    useAgentStore.setState({ agents: [pane(1, { state: "working" })] });
+    useHubStore.setState({
+      sessions: [hub(1, { state: "Working" }), session({ sessionId: "out", agent: "claude-code", projectName: "payments-api", state: "WaitingPermission", pendingPermission: permission("rm x") })],
+    });
+    render(<AgentsPanel />);
+    const outside = row("s:claude-code:out");
+    expect(outside).toHaveTextContent("payments-api");
+    expect(outside).toHaveTextContent("Outside Kotilo · answer in its terminal");
+    expect(within(outside).queryAllByRole("button")).toHaveLength(0);
+    expect(screen.getByTestId("inbox-counts")).toHaveTextContent("1 need you · 1 working · 0 done");
+  });
+
+  it("names the branch of a waiting agent, the reason of an error and the running tool", async () => {
+    ipc.hubRequest.mockImplementation(async (_m, path) =>
+      String(path).includes("/s3/") ? { entries: [{ id: 1, kind: "edit", tool: "Edit", target: "CHANGELOG.md", startedAt: "", status: "running" }], plan: null } : { entries: [], plan: null },
+    );
+    useAgentStore.setState({ agents: [pane(1, { state: "blocked" }), pane(2), pane(3, { state: "working" })] });
+    useHubStore.setState({
+      sessions: [
+        hub(1, { state: "WaitingPermission", projectRoot: "C:\\dev\\kotilo", pendingPermission: permission("npm test") }),
+        hub(2, { state: "Error", error: { kind: "rateLimited", resetsAt: null } }),
+        hub(3, { state: "Working", currentTool: "Edit" }),
+      ],
+    });
+    render(<AgentsPanel />);
+    expect(within(row("p1")).getByTestId("inbox-detail")).toHaveTextContent("Claude Code · feature/approval-flow");
+    expect(within(row("p2")).getByTestId("inbox-detail")).toHaveTextContent("Error · rate limit reached");
+    expect(await within(row("p3")).findByText("Edit · CHANGELOG.md")).toBeInTheDocument();
+  });
+
+  it("previews finished work from the screen, counts its files, and never sends the text anywhere", async () => {
+    const SECRET = "Mapped the zebra column";
+    const log = [vi.spyOn(console, "log"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+    const storage = vi.spyOn(Storage.prototype, "setItem");
+    const rows = [`● ${SECRET}`, "", "╭──╮", "│ > │"];
+    setCreateTerminalFactory(
+      () => ({ cols: 80, rows: 24, write: vi.fn(), reset: vi.fn(), dispose: vi.fn(), buffer: { active: { length: rows.length, getLine: (y: number) => ({ translateToString: () => rows[y] }) } } }) as never,
+    );
+    getOrCreateEntry("tab-1");
+    useTerminalStore.setState({ byWorkspace: { w1: { tabs: [{ id: "tab-1", title: "claude", cwdRel: "", status: "running", paneId: "p1", titleEdited: false }] as never, activeTabId: "tab-1" } } });
+    ipc.hubRequest.mockImplementation(async () => ({ entries: [{ id: 1, kind: "write", tool: "Write", target: "a.ts", startedAt: "", status: "ok" }], plan: null }));
+    useAgentStore.setState({ agents: [pane(1, { state: "done" })] });
+    useHubStore.setState({ sessions: [hub(1, { unseen: true })] });
+    render(<AgentsPanel />);
+    expect(screen.getByText(SECRET)).toBeInTheDocument();
+    expect(await screen.findByText("1 file changed")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(navigateToAgent).toHaveBeenCalledWith(expect.objectContaining({ paneId: "p1" }), { ack: true });
+    expect(ipc.hubRequest).toHaveBeenCalledWith("POST", "/v1/sessions/claude-code/s1/seen");
+    // Rule 5: the preview stays in the component.
+    const sent = [...Object.values(ipc), ...log, storage].flatMap((f) => (f as ReturnType<typeof vi.fn>).mock.calls);
+    expect(JSON.stringify(sent)).not.toContain("zebra");
+    clearAllEntries();
+    resetCreateTerminalFactory();
+  });
+
+  it("offers Review with the command count when no hook named a changed file (Codex)", async () => {
+    ipc.hubRequest.mockImplementation(async () => ({ entries: [{ id: 1, kind: "bash", tool: "Bash", target: "x", startedAt: "", status: "ok" }], plan: null }));
+    useAgentStore.setState({ agents: [pane(1, { state: "done" })] });
+    useHubStore.setState({ sessions: [hub(1, { unseen: true })] });
+    render(<AgentsPanel />);
+    expect(await screen.findByText("1 command run")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Review" })).toBeInTheDocument();
+  });
+
+  it("a click on outside finished work marks it seen", () => {
+    useHubStore.setState({ sessions: [session({ sessionId: "out", agent: "claude-code", projectName: "docs", unseen: true })] });
+    render(<AgentsPanel />);
+    expect(row("s:claude-code:out")).toHaveTextContent("Claude Code · Outside Kotilo");
+    fireEvent.click(within(row("s:claude-code:out")).getByRole("button"));
+    expect(ipc.hubRequest).toHaveBeenCalledWith("POST", "/v1/sessions/claude-code/out/seen");
+    expect(navigateToAgent).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("agents-section-done")).toBeNull();
+  });
+
+  it("keeps idle agents closed until asked for; a filter finds them anyway", () => {
+    useAgentStore.setState({ agents: [pane(1), pane(2)] });
+    useHubStore.setState({ sessions: [hub(1, {}), hub(2, { projectName: "İşler" })] });
+    render(<AgentsPanel />);
+    expect(row("p1")).toBeNull();
+    const filter = screen.getByRole("textbox", { name: "Filter the inbox" });
+    fireEvent.change(filter, { target: { value: "işler" } });
+    expect(row("p2")).not.toBeNull();
+    expect(row("p1")).toBeNull();
+    fireEvent.change(filter, { target: { value: "nothing" } });
+    expect(screen.getByText("No agent matches the filter")).toBeInTheDocument();
+    fireEvent.keyDown(filter, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: /2 idle sessions/ }));
+    expect(row("p1")).not.toBeNull();
+    expect(useLayoutStore.getState().layout.idleAgentsShown).toBe(true);
+  });
+
+  it("J and K move between rows; Esc denies the focused request, Enter stays off for a watch rule", () => {
+    useAgentStore.setState({ agents: [pane(1, { state: "blocked" }), pane(2, { state: "blocked" }), pane(3, { state: "working" })] });
+    useHubStore.setState({
+      sessions: [
+        hub(1, { state: "WaitingPermission", pendingPermission: permission("npm test") }),
+        hub(2, { state: "WaitingPermission", pendingPermission: { ...permission("git push -f")!, since: new Date(T0 + 5).toISOString(), watch: { id: "user.1", name: "Force push" } } }),
+        hub(3, { state: "Working" }),
+      ],
+    });
+    render(<AgentsPanel />);
+    list().focus();
+    fireEvent.keyDown(list(), { key: "j" });
+    expect(row("p1")).toContainElement(document.activeElement as HTMLElement);
+    expect(document.activeElement).toHaveTextContent("Allow");
+    fireEvent.keyDown(document.activeElement!, { key: "j" });
+    expect(row("p2")).toContainElement(document.activeElement as HTMLElement);
+    expect(document.activeElement).toHaveTextContent("Details");
+    fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+    expect(ipc.paneSendKeys).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.activeElement!, { key: "j" });
+    expect(row("p3")).toContainElement(document.activeElement as HTMLElement);
+    fireEvent.keyDown(document.activeElement!, { key: "k" });
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(ipc.paneSendKeys).toHaveBeenCalledTimes(1);
+    expect(ipc.paneSendKeys.mock.calls[0]![0]).toBe("p2");
   });
 });

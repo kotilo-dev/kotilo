@@ -101,6 +101,15 @@ describe("WorkspacesPanel tabs", () => {
     expect(screen.getByText("No workspaces added yet.")).toBeInTheDocument();
   });
 
+  it("Worktrees is the third tab and also works without an active workspace", async () => {
+    await mount([ws("a", "orders-service")], "a");
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["WORKSPACES", "FILES", "WORKTREES"]);
+    fireEvent.click(tab("worktrees"));
+    expect(screen.getByTestId("worktrees-panel")).toBeInTheDocument();
+    act(() => useWorkspaceStore.setState({ activeId: null }));
+    expect(tab("worktrees")).toHaveAttribute("aria-selected", "true");
+  });
+
   it("no active workspace → opens on the Workspaces tab with the list", async () => {
     await mount([ws("a", "orders-service")], null);
     expect(tab("workspaces")).toHaveAttribute("aria-selected", "true");

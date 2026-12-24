@@ -1,59 +1,16 @@
-/** Pure helpers for Mission control (M4, DESIGN_SYSTEM §7.8; unit-tested). */
+/** Pure helpers for the live session cards on Overview (unit-tested). */
 import type { SessionDto } from "../../lib/hubTypes";
+import type { InboxItem } from "../agents/inbox";
 
-export type MissionFilter = "all" | "attention" | "working" | "done";
-export type MissionGroup = Exclude<MissionFilter, "all">;
+export type MissionFilter = "all" | "blocked" | "working" | "done";
 
 /** Rows read from the end of an xterm buffer per preview tick; enough to skip blank rows below the cursor. */
 export const PREVIEW_SCAN_ROWS = 120;
-/** Lines shown in a tile preview (§7.8: 5 lines). */
+/** Lines shown in a card preview. */
 export const PREVIEW_LINES = 5;
 
-/**
- * Filter group of a session; `null` for sessions that only show under "All" (Stale, and an Idle
- * one whose finished work was already seen – D-056: only unseen finished work is "done").
- */
-export function groupOf(session: Pick<SessionDto, "state" | "unseen">): MissionGroup | null {
-  switch (session.state) {
-    case "WaitingPermission":
-    case "WaitingInput":
-    case "Error":
-      return "attention";
-    case "Working":
-      return "working";
-    case "Idle":
-      return session.unseen ? "done" : null;
-    default:
-      return null;
-  }
-}
-
-const ORDER: Record<MissionGroup | "idle" | "other", number> = { attention: 0, working: 1, done: 2, idle: 3, other: 4 };
-
-function rank(session: SessionDto): number {
-  return ORDER[groupOf(session) ?? (session.state === "Idle" ? "idle" : "other")];
-}
-
-/** Live sessions (ended / unknown left out): needs-you first, then working, done, idle, the rest; hub order kept inside a group. */
-export function liveSessions(sessions: readonly SessionDto[]): SessionDto[] {
-  return sessions
-    .filter((s) => s.state !== "Ended" && s.state !== "Unknown")
-    .map((s, i) => ({ s, i, rank: rank(s) }))
-    .sort((a, b) => a.rank - b.rank || a.i - b.i)
-    .map((x) => x.s);
-}
-
-export function filterSessions(sessions: readonly SessionDto[], filter: MissionFilter): SessionDto[] {
-  return filter === "all" ? sessions.slice() : sessions.filter((s) => groupOf(s) === filter);
-}
-
-export function countGroups(sessions: readonly SessionDto[]): Record<MissionFilter, number> {
-  const counts: Record<MissionFilter, number> = { all: sessions.length, attention: 0, working: 0, done: 0 };
-  for (const s of sessions) {
-    const g = groupOf(s);
-    if (g) counts[g] += 1;
-  }
-  return counts;
+export function filterItems(items: readonly InboxItem[], filter: MissionFilter): InboxItem[] {
+  return filter === "all" ? items.slice() : items.filter((i) => i.group === filter);
 }
 
 /** The last `count` non-blank lines (right-trimmed), oldest first. */
@@ -94,10 +51,6 @@ export function fallbackLines(session: SessionDto): FallbackLine[] {
 }
 
 /** D-056: whether "Mark all as seen" has anything to do. */
-export function hasUnseen(sessions: readonly SessionDto[]): boolean {
-  return sessions.some((s) => s.unseen && s.state !== "Ended");
-}
-
-export function sessionKey(session: SessionDto): string {
-  return `${session.agent}:${session.sessionId}`;
+export function hasUnseen(items: readonly InboxItem[]): boolean {
+  return items.some((i) => i.session?.unseen);
 }

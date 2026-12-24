@@ -1,5 +1,5 @@
 /**
- * 0.6 worktrees for parallel agents: Mission control panel, badges and the create / compare /
+ * 0.6 worktrees for parallel agents: the Worktrees tab, badges and the create / compare /
  * merge / remove dialogs. Part of `en` as `worktrees`; `worktrees.tr.ts` has the same shape.
  */
 import { APP_NAME } from "../constants";

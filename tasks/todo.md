@@ -1,8 +1,8 @@
 ## Görev dosyaları
 
-- 2026-12-22 · Merkez: genel plan (gelen kutusu, izin, ajan dosyaları, modüller, panel ayrımı) · DEVAM EDİYOR (adım 1 tamam, sırada İP1) · [dosya](2026-12-22-merkez-genel-plan.md)
+- 2026-12-22 · Merkez: genel plan (gelen kutusu, izin, ajan dosyaları, modüller, panel ayrımı) · DEVAM EDİYOR (adım 1 ve 2 tamam, sırada İP3) · [dosya](2026-12-22-merkez-genel-plan.md)
 - 2026-12-22 · Merkez İP2: izin kartı kalkar, ortak izin bileşeni · TAMAMLANDI (canlı test geçti) · [dosya](2026-12-22-merkez-ip2-izin-karti.md)
-- 2026-12-22 · Merkez İP1: ajan gelen kutusu ve Overview birleşimi · BAŞLAMADI · [dosya](2026-12-22-merkez-ip1-gelen-kutusu.md)
+- 2026-12-22 · Merkez İP1: ajan gelen kutusu ve Overview birleşimi · TAMAMLANDI (canlı test geçti) · [dosya](2026-12-22-merkez-ip1-gelen-kutusu.md)
 - 2026-12-22 · Merkez İP3: ajanın ürettiği dosyalar Kotilo içinde · BAŞLAMADI · [dosya](2026-12-22-merkez-ip3-ajan-dosyalari.md)
 - 2026-12-22 · Merkez İP4: Ayarlar › Modüller · BAŞLAMADI · [dosya](2026-12-22-merkez-ip4-moduller.md)
 - 2026-12-22 · Merkez İP5: panel ayrımı, varsayılan yerleşim, kısayollar · BAŞLAMADI · [dosya](2026-12-22-merkez-ip5-panel-ayrimi.md)

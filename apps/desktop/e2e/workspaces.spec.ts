@@ -272,15 +272,17 @@ for (const theme of ["dark", "light"] as const) {
       // Agents panel sections.
       const waiting = page.getByTestId("agents-section-blocked");
       await expect(waiting).toBeVisible();
-      await expect(waiting).toContainText(lang === "en" ? "Waiting" : "Bekleyen");
+      await expect(waiting).toContainText(lang === "en" ? "Needs you" : "Sizi bekliyor");
       await expect(page.getByTestId("agents-section-working")).toContainText(lang === "en" ? "Working" : "Çalışan");
-      await expect(page.getByTestId("agents-section-idle")).toContainText(lang === "en" ? "Idle" : "Boşta");
+      await expect(page.getByTestId("agents-section-idle")).toContainText(lang === "en" ? "idle" : "boşta");
       await page.waitForTimeout(200);
       await waiting.locator("xpath=../..").screenshot({ path: `test-results/screens/agents-sections-${theme}-${lang}.png` });
 
-      // Collapsing a section hides its rows.
-      await waiting.getByRole("button").first().click();
-      await expect(waiting).toHaveAttribute("data-collapsed", "true");
+      // Collapsing a section hides its rows; Needs you has no toggle.
+      const working = page.getByTestId("agents-section-working");
+      await working.getByRole("button").first().click();
+      await expect(working).toHaveAttribute("data-collapsed", "true");
+      await expect(waiting).toHaveAttribute("data-collapsed", "false");
       expect(errors, errors.join("\n")).toEqual([]);
     });
   }

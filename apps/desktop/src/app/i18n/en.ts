@@ -15,6 +15,7 @@ import { watchEn } from "./watch.en";
 import { reviewEn } from "./review.en";
 import { quickCommandsEn } from "./quickCommands.en";
 import { sessionsEn } from "./sessions.en";
+import { inboxEn } from "./inbox.en";
 import { missionEn } from "./mission.en";
 import { worktreesEn } from "./worktrees.en";
 import { docsEn } from "./docs.en";
@@ -58,7 +59,8 @@ export const en = {
     collapse: "Hide labels",
     workspace: "Workspace",
     overview: "Overview",
-    mission: "Mission control",
+    /** Palette entry only: the page is part of Overview. */
+    mission: "Mission control (Overview)",
     usage: "Usage",
     reports: "Reports",
     sessions: "Sessions",
@@ -506,14 +508,9 @@ export const en = {
 
   /** M2 Overview screen. */
   overview: {
-    subtitle: (total: number, attention: number, working: number) =>
-      `${total} ${total === 1 ? "session" : "sessions"} · ${attention} need you · ${working} working`,
     activeBlock: "Usage this block (estimate)",
     blockElapsed: (elapsed: string, total: string) => `${elapsed} of ${total} elapsed`,
     blockEstimateNote: "Local estimate from your agents' logs, not an official limit. Your plan limits are below.",
-    waitingTitle: "Waiting for you",
-    waitingFor: (duration: string) => `waiting ${duration}`,
-    moreWaiting: (n: number) => `+${n} more in Mission control`,
     noActiveBlock: "No active block right now",
     remaining: (duration: string) => `${duration} left`,
     tokens: "tokens",
@@ -526,11 +523,6 @@ export const en = {
     usageDetails: "Usage details",
     limits: "Plan limits",
     noLimits: "No limit data from your agents yet",
-    attention: "Needs you",
-    sessions: "Sessions",
-    noSessions: "No agent sessions yet",
-    noAttention: "No agent is waiting for you.",
-    noSessionsBody: "Start an agent in a terminal. Sessions appear here once its integration is installed (Settings).",
     projects: "Project progress",
     noProjects: "No projects with todo files yet",
     allProjects: "All projects",
@@ -665,8 +657,10 @@ export const en = {
   review: reviewEn,
   quickCommands: quickCommandsEn,
   sessions: sessionsEn,
-  /** M4: Mission control page (`mission.en.ts`). */
+  /** Live session cards on Overview (`mission.en.ts`). */
   mission: missionEn,
+  /** D-096: the agent inbox and the Overview cards (`inbox.en.ts`). */
+  inbox: inboxEn,
   worktrees: worktreesEn,
   docs: docsEn,
   agentContext: contextEn,
@@ -720,7 +714,8 @@ export const en = {
   panels: {
     workspaces: "WORKSPACES",
     files: "FILES",
-    agents: "AGENTS",
+    agents: "INBOX",
+    worktrees: "WORKTREES",
     terminal: "TERMINAL",
     viewer: "VIEWER",
   },
@@ -974,7 +969,7 @@ export const en = {
       idle: "Idle",
     },
     noTab: "—",
-    sectionLabel: { blocked: "Waiting", working: "Working", done: "Done", idle: "Idle" },
+    sectionLabel: { blocked: "Needs you", working: "Working", done: "Done, not seen", idle: "Idle" },
     menu: {
       title: "Claude Code integration",
       install: "Install Claude Code integration",
@@ -1302,6 +1297,7 @@ export const en = {
     toggleTerminalPanel: "Toggle terminal panel",
     toggleViewerPanel: "Toggle viewer panel",
     focusTerminal: "Focus terminal",
+    focusInbox: "Go to the inbox",
     nextBlockedAgent: "Go to next blocked agent",
     switchToWorkspace: (n: number) => `Switch to workspace ${n}`,
     terminalNew: "New terminal",
@@ -1339,7 +1335,7 @@ export const en = {
     limit: (agent: string, window: string, percent: string) => `${agent} · ${window} ${percent}`,
     waiting: "Waiting for you",
     waitingCount: (n: number) => (n === 1 ? "1 agent waiting" : `${n} agents waiting`),
-    moreWaiting: (n: number) => `+${n} more – open Mission control`,
+    moreWaiting: (n: number) => `+${n} more – open Overview`,
   },
 
   mascot: {

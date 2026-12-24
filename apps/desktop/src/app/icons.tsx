@@ -8,7 +8,6 @@ export type IconName =
   | "appMark"
   | "workspace"
   | "overview"
-  | "mission"
   | "usage"
   | "reports"
   | "projects"
@@ -39,13 +38,6 @@ const PATHS: Record<IconName, JSX.Element> = {
       <rect x="13" y="3" width="8" height="5" rx="1.5" />
       <rect x="13" y="10" width="8" height="11" rx="1.5" />
       <rect x="3" y="13" width="8" height="8" rx="1.5" />
-    </>
-  ),
-  mission: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <circle cx="12" cy="12" r="4.5" />
-      <path d="M12 12l5.5-5.5" />
     </>
   ),
   usage: (

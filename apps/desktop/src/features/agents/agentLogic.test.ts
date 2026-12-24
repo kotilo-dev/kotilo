@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Agent } from "../../lib/ipc";
 import {
-  groupAgents,
   nestHelpers,
   computeVisiblePaneId,
-  countsByState,
   decideNotifications,
   formatElapsed,
   nextBlockedTarget,
@@ -51,22 +49,6 @@ describe("sortAgents", () => {
   });
 });
 
-describe("groupAgents", () => {
-  it("waiting, working, done, idle; empty sections left out; oldest first inside", () => {
-    const agents = [
-      agent({ id: "d", paneId: "p4", state: "done", sinceMs: 1 }),
-      agent({ id: "w2", paneId: "p3", state: "working", sinceMs: 20 }),
-      agent({ id: "w1", paneId: "p2", state: "working", sinceMs: 10 }),
-      agent({ id: "b", paneId: "p1", state: "blocked", sinceMs: 30 }),
-    ];
-    expect(groupAgents(agents).map((g) => [g.state, g.agents.map((a) => a.id)])).toEqual([
-      ["blocked", ["b"]],
-      ["working", ["w1", "w2"]],
-      ["done", ["d"]],
-    ]);
-  });
-});
-
 describe("urgentStateForWorkspace", () => {
   it("picks the most urgent state within the workspace only", () => {
     const agents = [
@@ -88,17 +70,6 @@ describe("stateForPane", () => {
     const agents = [agent({ id: "a", paneId: "p1", state: "working" })];
     expect(stateForPane(agents, "p1")).toBe("working");
     expect(stateForPane(agents, "unknown")).toBeNull();
-  });
-});
-
-describe("countsByState", () => {
-  it("counts every state, defaulting to zero", () => {
-    const agents = [
-      agent({ id: "a", paneId: "p1", state: "blocked" }),
-      agent({ id: "b", paneId: "p2", state: "blocked" }),
-      agent({ id: "c", paneId: "p3", state: "working" }),
-    ];
-    expect(countsByState(agents)).toEqual({ blocked: 2, working: 1, done: 0, idle: 0 });
   });
 });
 
@@ -220,7 +191,6 @@ describe("nestHelpers", () => {
     const nested = nestHelpers([parent, helper, other], parentOf({ p2: "p1" }));
     expect(nested.top.map((a) => a.id)).toEqual(["c", "a"]);
     expect(nested.helpers.get("p1")?.map((a) => a.id)).toEqual(["b"]);
-    expect(groupAgents(nested.top).map((g) => g.state)).toEqual(["working", "idle"]);
   });
 
   it("shows a helper at the top when its parent has no agent record", () => {

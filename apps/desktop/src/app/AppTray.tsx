@@ -13,7 +13,7 @@ import { requestQuit, showMainWindow } from "./CloseGuard";
 import { useStrings, type Strings } from "./strings";
 import { traySummary, type TraySummary } from "./traySummary";
 import { useStateLabel } from "./ui/StatusPill";
-import { goToSession } from "../features/mission/MissionControlPage";
+import { goToSession } from "../features/agents/openAgent";
 import { logWarn, oneLineMessage } from "../lib/logging";
 import { useHubStore } from "../stores/hubStore";
 import { useRouteStore } from "../stores/routeStore";
@@ -97,7 +97,8 @@ async function applySummary(
       text: w.label,
       action: () => {
         void showMainWindow();
-        goToSession(w.session);
+        // A session outside Kotilo has no pane: Overview shows its card.
+        if (!goToSession(w.session)) useRouteStore.getState().navigate("overview");
       },
     }));
     const more =
@@ -108,7 +109,7 @@ async function applySummary(
               text: s.tray.moreWaiting(summary.moreWaiting),
               action: () => {
                 void showMainWindow();
-                useRouteStore.getState().navigate("mission");
+                useRouteStore.getState().navigate("overview");
               },
             },
           ]

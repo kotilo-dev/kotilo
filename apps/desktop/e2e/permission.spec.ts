@@ -115,6 +115,25 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
+test("a request answered on Overview is not answered again from the inbox", async ({ page }) => {
+  const errors = await open(page, "theme=dark");
+  await claudeAsks(page);
+  await expect(card(page)).toBeVisible();
+  await page.keyboard.press("Alt+3");
+  const live = page.locator('[data-session-card="pane-claude"]');
+  await live.getByRole("button", { name: "Allow", exact: true }).click();
+  await expect(live.getByRole("status")).toContainText("Allow sent");
+  await page.keyboard.press("Alt+1");
+  await expect(page.locator('[data-inbox-row="pane-claude"]')).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  expect(await keys(page)).toHaveLength(1);
+  // The Codex session of the fixture runs outside Kotilo: listed, nothing to press.
+  const outside = page.locator('[data-inbox-row^="s:codex:"]');
+  await expect(outside).toContainText("Outside Kotilo · answer in its terminal");
+  await expect(outside.getByRole("button")).toHaveCount(0);
+  expect(errors, errors.join("\n")).toEqual([]);
+});
+
 test("permission answered and confirmed for a pane of another workspace", async ({ page }) => {
   const errors = await open(page, "theme=dark&workspaces=2");
   await claudeAsks(page);

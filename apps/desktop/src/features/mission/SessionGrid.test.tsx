@@ -3,16 +3,19 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 const navigateToAgent = vi.fn();
 vi.mock("../agents/navigate", () => ({ navigateToAgent: (...a: unknown[]) => navigateToAgent(...a) }));
+const paneSendKeys = vi.fn(async (..._a: unknown[]) => {});
 const hubRequest = vi.fn(async (..._a: unknown[]) => null);
 vi.mock("../../lib/ipc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/ipc")>()),
   hubRequest: (...a: unknown[]) => hubRequest(...a),
-  // The worktrees panel subscribes to fs events; jsdom has no Tauri runtime.
-  onFsChanged: async () => () => {},
-  onFsRescan: async () => () => {},
+  paneSendKeys: (...a: unknown[]) => paneSendKeys(...a),
 }));
 
-import { MissionControlPage } from "./MissionControlPage";
+import { SessionGrid } from "./SessionGrid";
+import { useInbox } from "../agents/useInbox";
+import { useDefinitionsStore } from "../../stores/definitionsStore";
+import { usePermissionAnswerStore } from "../../stores/permissionAnswerStore";
+import { builtinDefinitions } from "../../test/builtinDefinitions";
 import { useHubStore } from "../../stores/hubStore";
 import { useAgentStore } from "../../stores/agentStore";
 import { useTerminalStore, type TerminalTab } from "../../stores/terminalStore";
@@ -66,11 +69,19 @@ const tab = (id: string, paneId: string): TerminalTab =>
 
 let paneLines: string[];
 
+function Grid() {
+  return <SessionGrid items={useInbox()} now={Date.now()} />;
+}
+const cardOf = (project: string) => screen.getByText(project).closest<HTMLElement>("[data-session-card]")!;
+
 beforeEach(() => {
   vi.useFakeTimers();
   useI18nStore.setState({ preference: "en", language: "en" });
   navigateToAgent.mockReset();
   hubRequest.mockClear();
+  paneSendKeys.mockClear();
+  usePermissionAnswerStore.setState({ answers: {}, gone: {} });
+  useDefinitionsStore.setState({ loaded: true, definitions: builtinDefinitions() });
   paneLines = ["$ claude", "● Edit src/approval.ts", "", "  + case Cancelled: return Rejected;", "● Bash npm test", "  PASS approval.test.ts", "✻ Running the full suite…", "", ""];
   setCreateTerminalFactory(() => fakeTerm(paneLines));
   getOrCreateEntry("tab-1");
@@ -105,26 +116,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("MissionControlPage", () => {
-  it("shows the not-running state when the hub is unreachable", () => {
-    useHubStore.setState({ connected: false, sessions: [] });
-    render(<MissionControlPage />);
-    expect(screen.getByText("Background service not running")).toBeInTheDocument();
-  });
-
-  it("summarises and tiles with needs-you first; plan limits live on Overview only", () => {
-    render(<MissionControlPage />);
-    expect(screen.getByRole("heading", { name: "Mission control" })).toBeInTheDocument();
-    expect(screen.getByText("3 agents · 1 need you · 1 working · 1 done")).toBeInTheDocument();
-    expect(screen.queryByRole("meter", { name: "Codex CLI · Weekly" })).not.toBeInTheDocument();
+describe("SessionGrid", () => {
+  it("shows live sessions, needs-you first", () => {
+    render(<Grid />);
     const names = screen.getAllByText(/^(payments-gateway|orders-service|docs-site)$/).map((el) => el.textContent);
     expect(names).toEqual(["payments-gateway", "orders-service", "docs-site"]);
     expect(screen.queryByText("old")).not.toBeInTheDocument();
   });
 
   it("previews the last five non-blank buffer lines of an in-app pane and refreshes them", () => {
-    render(<MissionControlPage />);
-    const tile = screen.getByRole("button", { name: /orders-service/ });
+    render(<Grid />);
+    const tile = cardOf("orders-service");
     const preview = within(tile).getByTestId("mission-preview");
     expect(Array.from(preview.children, (el) => el.textContent)).toEqual([
       "● Edit src/approval.ts",
@@ -143,26 +145,36 @@ describe("MissionControlPage", () => {
     expect(within(tile).queryByText("● Edit src/approval.ts")).not.toBeInTheDocument();
   });
 
-  it("shows metadata for sessions outside the app and does not make them links", () => {
-    render(<MissionControlPage />);
-    expect(screen.queryByRole("button", { name: /payments-gateway/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /docs-site/ })).toHaveAccessibleName(/Mark as seen/);
-    expect(screen.getByText("Asks permission for Bash")).toBeInTheDocument();
-    expect(screen.getByText("dotnet ef database update")).toBeInTheDocument();
-    expect(screen.getByText("Claude is waiting for your input")).toBeInTheDocument();
-    expect(screen.getAllByText(/Running outside Kotilo/)).toHaveLength(2);
-    expect(screen.getByText("88k tok")).toBeInTheDocument();
+  it("sessions outside the app: no preview, no answer, only what the hub knows", () => {
+    render(<Grid />);
+    const card = cardOf("payments-gateway");
+    expect(within(card).queryAllByRole("button")).toHaveLength(0);
+    expect(within(card).getByText(/^No preview: this session runs/)).toBeInTheDocument();
+    expect(within(card).getByText("Asks permission for Bash")).toBeInTheDocument();
+    expect(within(card).getByText("dotnet ef database update")).toBeInTheDocument();
+    expect(within(card).getByText("Answer in its own terminal")).toBeInTheDocument();
+    expect(within(cardOf("docs-site")).getByText("Claude is waiting for your input")).toBeInTheDocument();
   });
 
-  it("shows an action row on cards that need you", () => {
-    render(<MissionControlPage />);
-    // payments-gateway needs you and runs outside the app: a plain line, no button.
-    expect(screen.getByTestId("mission-actions")).toHaveTextContent("Answer in its own terminal");
-    expect(screen.queryByRole("button", { name: "Go to agent" })).not.toBeInTheDocument();
+  it("answers a permission of an own pane once, with the shared actions", () => {
+    useHubStore.setState({
+      sessions: [
+        session({
+          sessionId: "b", projectName: "orders-service", state: "WaitingPermission", paneId: "p1",
+          pendingPermission: { tool: "Bash", command: "npm test", path: null, risk: null, since: new Date().toISOString() },
+        }),
+      ],
+    });
+    render(<Grid />);
+    const region = within(cardOf("orders-service")).getByRole("region", { name: "Permission request" });
+    fireEvent.click(within(region).getByRole("button", { name: "Allow" }));
+    expect(paneSendKeys).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Allow sent");
+    expect(screen.queryByRole("button", { name: "Allow" })).not.toBeInTheDocument();
   });
 
   it("filters by group", () => {
-    render(<MissionControlPage />);
+    render(<Grid />);
     fireEvent.click(screen.getByRole("radio", { name: "Working · 1" }));
     expect(screen.getByText("orders-service")).toBeInTheDocument();
     expect(screen.queryByText("payments-gateway")).not.toBeInTheDocument();
@@ -174,33 +186,33 @@ describe("MissionControlPage", () => {
   });
 
   it("opens the pane on tile click", () => {
-    render(<MissionControlPage />);
-    fireEvent.click(screen.getByRole("button", { name: /orders-service/ }));
-    expect(navigateToAgent).toHaveBeenCalledWith(expect.objectContaining({ paneId: "p1", workspaceId: "w1" }));
+    render(<Grid />);
+    fireEvent.click(within(cardOf("orders-service")).getByRole("button", { name: "Open" }));
+    expect(navigateToAgent).toHaveBeenCalledWith(expect.objectContaining({ paneId: "p1", workspaceId: "w1" }), { ack: true });
   });
 
   it("shows unseen finished work as Done and marks an outside session seen on click (D-056)", () => {
-    render(<MissionControlPage />);
-    const tile = screen.getByRole("button", { name: /docs-site/ });
+    render(<Grid />);
+    const tile = cardOf("docs-site");
     expect(within(tile).getByText("Done")).toBeInTheDocument();
-    fireEvent.click(tile);
+    fireEvent.click(within(tile).getByRole("button", { name: "Mark as seen" }));
     expect(hubRequest).toHaveBeenCalledWith("POST", "/v1/sessions/claude-code/c/seen");
-    // Cleared locally right away: now a seen, idle session (not a button, not in "Done").
-    expect(screen.queryByRole("button", { name: /docs-site/ })).not.toBeInTheDocument();
+    // Cleared locally right away: now a seen, idle session (no button, not in "Done").
+    expect(screen.queryByRole("button", { name: "Mark as seen" })).not.toBeInTheDocument();
     expect(screen.getByText("Idle")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Done · 0" })).toBeInTheDocument();
   });
 
   it("marks an in-app session seen when its tile opens the pane", () => {
     useHubStore.setState({ sessions: [session({ sessionId: "b", projectName: "orders-service", state: "Idle", unseen: true, paneId: "p1" })] });
-    render(<MissionControlPage />);
-    fireEvent.click(screen.getByRole("button", { name: /orders-service · .* · Done/ }));
+    render(<Grid />);
+    fireEvent.click(within(cardOf("orders-service")).getByRole("button", { name: "Review" }));
     expect(navigateToAgent).toHaveBeenCalled();
     expect(hubRequest).toHaveBeenCalledWith("POST", "/v1/sessions/claude-code/b/seen");
   });
 
   it("offers Mark all as seen only while something is unseen", () => {
-    render(<MissionControlPage />);
+    render(<Grid />);
     fireEvent.click(screen.getByRole("button", { name: "Mark all as seen" }));
     expect(hubRequest).toHaveBeenCalledWith("POST", "/v1/sessions/seen");
     expect(screen.queryByRole("button", { name: "Mark all as seen" })).not.toBeInTheDocument();
@@ -224,7 +236,7 @@ describe("MissionControlPage", () => {
 
   it("shows the empty state without sessions", () => {
     useHubStore.setState({ sessions: [] });
-    render(<MissionControlPage />);
+    render(<Grid />);
     expect(screen.getByText("No agent sessions yet")).toBeInTheDocument();
   });
 });
