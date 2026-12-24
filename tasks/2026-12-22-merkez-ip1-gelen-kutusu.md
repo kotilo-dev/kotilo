@@ -131,12 +131,12 @@ Ajanlar paneli, bütün ajanları tek listede gösteren gelen kutusu oldu; Missi
 - 2026-12-24, bulgu: izin bekleyen sekme × ile kapatılınca satır kaldı. Neden: Claude'un kapanması yaklaşık 4 saniye sürdü, hub bunu birkaç saniye daha geç fark etti. Düzeltildi: sekme kapanınca satır ve sayaçlar hemen gider (IN-10 eklendi).
 - 2026-12-24, bulgu: kapalı sanılan `windows-issues` oturumu listede kaldı. Satır doğru: 14:33'te Kotilo'da açılan `claude.exe` (süreç 2188) hâlâ çalışıyor. Önceki geliştirme penceresi temiz kapanmamış (`previous session ended without clean exit`), süreç arkada kalmış. Kullanıcının onayıyla sonlandırıldı, hub oturumu "Ended" yaptı. Neden ölmediği araştırılmadı; bu adımın kodu değil, ayrı iş.
 - 2026-12-24: kullanıcı IN-6'yı, Codex'te **Review**'u, × ile kapatmayı ve `Esc` ile reddetmeyi yeniden denedi; hepsi tamam. Commit ve push onayı verildi.
-- 2026-12-24, bulgu: × ile kapatılan Codex sekmesi listede "Outside Kotilo" diye kaldı. Neden: Codex oturumu sekmenin değil, arka plandaki ortak Codex sürecinin altında çalışıyor; süreç yaşadıkça hub oturumu açık sayıyor. Düzeltildi: kapatılan sekmenin oturumu, yeni bir tur başlamadıkça listelenmiyor (`keepClosedPanes`). Birim testi var, canlı yeniden denenmedi.
+- 2026-12-24, bulgu: × ile kapatılan Codex sekmesi listede "Outside Kotilo" diye kaldı. Neden: Codex oturumu sekmenin değil, arka plandaki ortak Codex sürecinin altında çalışıyor; süreç yaşadıkça hub oturumu açık sayıyor. Düzeltildi: kapatılan sekmenin oturumu, yeni bir tur başlamadıkça listelenmiyor (`keepClosedPanes`). Birim testi var; kullanıcı canlı denedi, tamam.
+- 2026-12-24, bulgu (commit'ten sonra): hiçbir şey sormayan bir Claude oturumu "Needs you" altında göründü. Neden: arka planda komut çalışırken Kotilo yeniden başlatıldı, hub bu bilgiyi yalnızca bellekte tuttuğu için unuttu ve Claude'un 60 saniyelik hatırlatmasını soru saydı. Hub'da düzeltildi (D-097), hub testleri geçti; canlı denenmedi.
+- 2026-12-24: deneme dosyaları kullanıcının onayıyla silindi.
 
 ### ⚠ Senden beklenenler (şimdi)
-| # | Eylem | Neden | Aciliyet | İşi durduruyor mu? (Evet/Hayır) |
-|---|---|---|---|---|
-| 1 | Boşta bir Codex sekmesini × ile kapat; satır listeden gitmeli | Son düzeltme gerçek Codex ile denenmedi | Orta | Hayır |
+Senden beklenen bir şey yok.
 
 ### Sonraki oturum için not
 Biten satırdaki önizleme garip çıkarsa düzeltme yeri `inbox.ts`, `outputLine`. Sonraki iş paketi İP3; biten turun dosya adlarını gösterirken Codex'in dosyaları komutla yazdığında ad bildirmediğini hesaba kat.

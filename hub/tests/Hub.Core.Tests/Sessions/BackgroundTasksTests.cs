@@ -181,6 +181,21 @@ public sealed class BackgroundTasksTests
     }
 
     [Fact]
+    public void Idle_prompt_after_a_hub_restart_is_not_a_question()
+    {
+        // 2026-12-24: Kotilo was restarted while a shell ran; the labels are not persisted (D-097).
+        var (s, _) = Run(Hook(HookEventKind.UserPromptSubmit, T0), ShellStop(T0.AddMinutes(1)));
+        var tracker = new SessionTracker(new FakeEnvironment(), new SessionOptions());
+        tracker.Restore([s with { BackgroundTasks = [], BackgroundShell = false }]);
+
+        tracker.Apply(IdlePrompt(T0.AddMinutes(2))).Session.State.Should().Be(SessionState.Working);
+        tracker.Apply(Hook(HookEventKind.PreToolUse, T0.AddMinutes(3), tool: "Read"));
+
+        // Any other event ends the uncertainty: from here on the usual rules hold.
+        tracker.Apply(IdlePrompt(T0.AddMinutes(4))).Session.State.Should().Be(SessionState.WaitingInput);
+    }
+
+    [Fact]
     public void The_wake_up_turn_after_a_shell_finishes_the_session()
     {
         var (s, _) = Run(

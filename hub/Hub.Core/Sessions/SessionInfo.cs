@@ -62,6 +62,12 @@ public sealed record SessionInfo(
     /// <summary><see cref="BackgroundTasks"/> includes a shell, which <c>idle_prompt</c> does not wait for (D-071). In memory only.</summary>
     public bool BackgroundShell { get; init; }
 
+    /// <summary>
+    /// Loaded from the database and no event but <c>idle_prompt</c> since: whether <see cref="BackgroundTasks"/> were
+    /// running is not known (D-097). In memory only.
+    /// </summary>
+    public bool Restored { get; init; }
+
     /// <summary>Set while <see cref="State"/> is <see cref="SessionState.Error"/>.</summary>
     public SessionError? Error { get; init; }
 

@@ -27,6 +27,7 @@ public static class SessionStateMachine
         s = s with
         {
             LastEventAt = at,
+            Restored = s.Restored && e.Kind == HookEventKind.Notification && IsIdlePrompt(e),
             TranscriptPath = e.TranscriptPath ?? s.TranscriptPath,
             ProjectRoot = string.IsNullOrEmpty(s.ProjectRoot) && e.Cwd is { } cwd ? cwd : s.ProjectRoot,
             ProjectName = string.IsNullOrEmpty(s.ProjectRoot) && e.Cwd is { } cwd2 ? SessionInfo.ProjectNameFrom(cwd2) : s.ProjectName,
@@ -124,13 +125,16 @@ public static class SessionStateMachine
                 // A real dialog follows with a permission_prompt Notification, which finds the prompt kept here (D-070).
                 break;
 
-            case HookEventKind.Notification when s.BackgroundShell && s.BackgroundTasks.Count > 0
-                && string.Equals(e.NotificationType, "idle_prompt", StringComparison.OrdinalIgnoreCase):
+            case HookEventKind.Notification when s.Restored && s.State == SessionState.Working && IsIdlePrompt(e):
+                // Its Stop came before the hub restarted and left it Working, so it waits for background work the hub no
+                // longer knows of (a plain Stop would have made it Idle). Not a question (D-097).
+                break;
+
+            case HookEventKind.Notification when s.BackgroundShell && s.BackgroundTasks.Count > 0 && IsIdlePrompt(e):
                 // idle_prompt does not wait for shells. Claude Code wakes the session when the shell ends (D-071).
                 break;
 
-            case HookEventKind.Notification when s.BackgroundTasks.Count > 0
-                && string.Equals(e.NotificationType, "idle_prompt", StringComparison.OrdinalIgnoreCase):
+            case HookEventKind.Notification when s.BackgroundTasks.Count > 0 && IsIdlePrompt(e):
                 // idle_prompt fires only when no background agent runs: the work the last turn waited for is over.
                 target = SessionState.Idle;
                 s = EndTurn(s, at, ref turnDuration) with { Error = null };
@@ -308,7 +312,10 @@ public static class SessionStateMachine
     private static bool IsIdleReminder(SessionInfo s, HookEvent e) =>
         s.State == SessionState.Idle
         && s.LastCompletedAt is not null
-        && (e.NotificationType is null || string.Equals(e.NotificationType, "idle_prompt", StringComparison.OrdinalIgnoreCase));
+        && (e.NotificationType is null || IsIdlePrompt(e));
+
+    private static bool IsIdlePrompt(HookEvent e) =>
+        string.Equals(e.NotificationType, "idle_prompt", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Tools that show a multiple-choice question through the agent's permission dialog (Claude Code's

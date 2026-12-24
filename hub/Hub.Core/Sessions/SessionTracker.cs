@@ -26,7 +26,7 @@ public sealed class SessionTracker(ISessionEnvironment environment, SessionOptio
     {
         foreach (var s in sessions)
         {
-            _sessions[SessionKey.Of(s)] = s;
+            _sessions[SessionKey.Of(s)] = s with { Restored = true };
         }
 
         Publish();
