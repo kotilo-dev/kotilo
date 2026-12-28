@@ -1,5 +1,6 @@
 ## Görev dosyaları
 
+- 2026-12-28 · Sürüm 0.15.0: gelen kutusu, ajan dosyaları, modüller, ayrık paneller · DEVAM EDİYOR · [dosya](2026-12-28-surum-0-15-0.md)
 - 2026-12-22 · Merkez: genel plan (gelen kutusu, izin, ajan dosyaları, modüller, panel ayrımı) · TAMAMLANDI · [dosya](2026-12-22-merkez-genel-plan.md)
 - 2026-12-22 · Merkez İP2: izin kartı kalkar, ortak izin bileşeni · TAMAMLANDI (canlı test geçti) · [dosya](2026-12-22-merkez-ip2-izin-karti.md)
 - 2026-12-22 · Merkez İP1: ajan gelen kutusu ve Overview birleşimi · TAMAMLANDI (canlı test geçti) · [dosya](2026-12-22-merkez-ip1-gelen-kutusu.md)
