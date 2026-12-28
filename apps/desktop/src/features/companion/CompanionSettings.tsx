@@ -1,9 +1,7 @@
-/** D-072: Settings → Agents → "Connect to Kotilo Deck" and the connection status. */
+/** D-072: Settings → Agents, the Kotilo Deck connection status. Switched in Settings → Modules (D-099). */
 import { useStrings } from "../../app/i18n";
 import type { CompanionStatus } from "../../lib/ipc";
 import { useCompanionStore } from "../../stores/companionStore";
-import { useSettingsStore } from "../../stores/settingsStore";
-import { Checkbox } from "../settings/controls";
 
 export function companionStatusText(status: CompanionStatus, t: ReturnType<typeof useStrings>["companion"]["status"]): string {
   switch (status.state) {
@@ -24,19 +22,14 @@ export function companionStatusText(status: CompanionStatus, t: ReturnType<typeo
 
 export function CompanionSettings() {
   const s = useStrings();
-  const enabled = useSettingsStore((st) => st.settings.companion?.enabled ?? true);
-  const update = useSettingsStore((st) => st.update);
   const status = useCompanionStore((st) => st.status);
-  const shown: CompanionStatus = enabled ? status : { state: "off" };
-  const warn = shown.state === "rejected" || shown.state === "untrusted" || shown.state === "tokenError";
+  const warn = status.state === "rejected" || status.state === "untrusted" || status.state === "tokenError";
   return (
     <div data-companion-settings className="flex max-w-lg flex-col gap-2">
-      <Checkbox checked={enabled} onChange={(v) => update({ companion: { enabled: v } })} label={s.companion.enabled} hint={s.companion.hint} />
-      {enabled && (
-        <span data-companion-status={shown.state} role="status" className={`pl-6 text-small ${warn ? "text-blocked-ink" : "text-muted"}`}>
-          {companionStatusText(shown, s.companion.status)}
-        </span>
-      )}
+      <span className="text-small text-muted">{s.companion.hint}</span>
+      <span data-companion-status={status.state} role="status" className={`text-body ${warn ? "text-blocked-ink" : "text-text-2"}`}>
+        {companionStatusText(status, s.companion.status)}
+      </span>
     </div>
   );
 }

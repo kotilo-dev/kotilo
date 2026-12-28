@@ -244,7 +244,9 @@ for (const { theme, lang } of VARIANTS) {
     const errors = await openApp(page, theme, lang);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.getByRole("navigation").first().getByRole("button", { name: lang === "tr" ? "Ayarlar" : "Settings", exact: true }).click();
-    await page.getByRole("button", { name: lang === "tr" ? "Maskot" : "Mascot", exact: true }).click();
+    // Off modules have no nav entry: their options open from the Modules row.
+    await page.getByRole("button", { name: lang === "tr" ? "Modüller" : "Modules", exact: true }).click();
+    await page.getByRole("button", { name: lang === "tr" ? "Seçenekler: Maskot" : "Options: Mascot" }).click();
     await expect(page.getByTestId("mascot-preview")).toBeVisible();
     // With the mascot off its dependent controls sit in a disabled fieldset; switching it on enables them.
     const large = page.getByRole("radio", { name: lang === "tr" ? "Büyük" : "Large" });

@@ -754,8 +754,8 @@ durumlarını gösterir.
 - **Gizlilik:** Bağlantı bu bilgisayarın dışına çıkmaz (`127.0.0.1`). İki uygulama da
   `~/.kotilo/companion.token` içindeki anahtarı göndermeden bildiğini kanıtlar; böylece başka
   bir program kendini Deck gibi gösteremez. Kotilo, Kotilo Deck 1.0.1 ya da üstünü gerektirir.
-- **Ayarlar → Ajanlar → Kotilo Deck'e bağlan** (varsayılan açık) bunu kapatır ve bağlantı
-  durumunu gösterir. Deck yoksa hiçbir şey değişmez ve hata olarak bildirilmez.
+- **Ayarlar → Modüller → Kotilo Deck ve Pomodoro** bağlantıyı açar ya da kapatır (yeni kurulumda
+  kapalıdır); bağlantı durumu Ayarlar → Ajanlar'da görünür. Deck yoksa hiçbir şey değişmez ve hata olarak bildirilmez.
 
 ## Zaman akışı
 
@@ -878,7 +878,8 @@ bir yol her ajanı yanıltır.
 **Açmak için:** workspace'in sağ tık menüsünde **Dokümanları denetle** ya da komut paletinde
 **Dokümanlar: Denetle**. Dokümanlar sekmesi görüntüleyicide açılır ve dosyalar değiştikçe
 kendiliğinden yeniden denetler. Bulgusu olan doküman dosyaları dosya ağacında bir nokta alır:
-eksik yol için kırmızı, eskimiş için sarı (noktaları Ayarlar → Dosyalar'dan kapatabilirsiniz).
+eksik yol için kırmızı, eskimiş için sarı (noktaları Ayarlar → Dosyalar'dan, doküman
+denetiminin tamamını Ayarlar → [Modüller](#modüller)'den kapatabilirsiniz).
 
 **Neler bağlantı sayılır:** göreli bir Markdown linki (`[api](../hub/Api.cs)`), ilk satırında
 `file=` olan bir kod bloğu (```` ```ts file=src/api.ts ````), satır içi koddaki bir yol
@@ -1086,12 +1087,12 @@ commit'i nasıl geri alırım?", "bu regex ne yapıyor?"). Genel amaçlı bir so
 oturumlarınızı, dosyalarınızı, terminallerinizi ya da kullanımınızı görmez; yapay zekâ
 araçlar kapalıyken çalışır.
 
-Açmak için **Ayarlar → Yapay zekâ** bölümündeki **Asistan** satırında **Asistanı kullan**
-kutusunu işaretleyin, bir **Kısayol** seçin (varsayılan `Ctrl+Alt+Space`) ve kaydedin.
+Asistanı **Ayarlar → [Modüller](#modüller)**'den açın (yeni kurulumda kapalıdır). **Ayarlar →
+Yapay zekâ** bölümündeki **Asistan** satırında bir **Kısayol** seçin (varsayılan `Ctrl+Alt+Space`) ve kaydedin.
 Kısayol her uygulamadan çalışır ve pencereyi açıp kapatır. Aynı satırdaki **Asistanı aç**
 düğmesi ve maskotun sağ tık menüsündeki **Asistanı aç** da pencereyi açar. Kısayolu başka bir
 uygulama kullanıyorsa alanın altında bunu söyleyen bir uyarı çıkar; o zaman başka bir kısayol
-seçin. Dikte ve görev kısayollarıyla da aynı olamaz. Sağlayıcı ve model de aynı satırdan
+seçin. Dikte kısayollarıyla da aynı olamaz. Sağlayıcı ve model de aynı satırdan
 seçilir.
 
 Penceredeki tuşlar:
@@ -1129,7 +1130,7 @@ için "… saklayabilir". Bu sizin için önemliyse asistana başka bir sağlay�
 
 Kotilo'nun robot salyangozu masaüstünde durup ajanlarınızın genel durumunu gösterebilir;
 böylece uygulamayı açmadan bir ajanın sizi bekleyip beklemediğini görürsünüz. Varsayılan
-olarak kapalıdır: **Ayarlar → Maskot** bölümünden ("Robot salyangozu masaüstünde göster")
+olarak kapalıdır: **Ayarlar → [Modüller](#modüller)** bölümünden
 ya da bir ajan ilk kez çalışmaya başladığında çıkan tek seferlik öneride **Aç** ile açılır.
 
 Salyangozun çekirdeği ve antenleri, Kotilo dışında başlatılan oturumlar dahil tüm ajanlar
@@ -1209,13 +1210,32 @@ Bölüm listesi soldadır.
 **Arka plan servisi bölümleri — Değişiklikleri kaydet ile kaydedilir:** Bildirimler
 (kurallar, biten iş hatırlatması ve süresi, sessiz saatler, Rahatsız etme, bildirim dili), Kullanım ve maliyet
 (kullanım uyarıları, fiyat tablosu, günlük özet saati), Projeler (todo dosyası deseni,
-proje klasörleri, git durumu), Görevler (bitiş hatırlatmaları), Dikte (model, dil,
+proje klasörleri, git durumu), Dikte (model, dil,
 temizleme, çıktılar, geçmiş) ve Yapay zekâ (özellik başına sağlayıcı ve model, bkz.
 [Yapay zekâ sağlayıcıları](#yapay-zekâ-sağlayıcıları); uç noktalar hemen kaydedilir). Bunlar bir
 taslağı düzenler: **Değişiklikleri kaydet**
 taslağı gönderir, **Vazgeç** atar; servis bir değeri reddederse alan ve bölümü işaretlenir. Bu
 bölümler arka plan servisine ihtiyaç duyar; servis yoksa yerlerinde bir uyarı
 görünür.
+
+### Modüller
+
+Kotilo'nun çekirdeği ajanlar, izinler ve dosyalardır. **Ayarlar → Modüller** geri kalanını açıp
+kapatır; değişiklik hemen, yeniden başlatmadan uygulanır:
+
+| Modül | Ne ekler | Yeni kurulumda |
+|---|---|---|
+| Kişisel görevler | [Görevler](#görevler) sayfası | Açık |
+| Dikte (Windows) | [Dikte](#dikte) sayfası, mesaj kutusundaki mikrofon, `Ctrl+Alt+D` | Açık |
+| Doküman denetimi | Dosya ağacındaki noktalar ve [Dokümanlar](#doküman-denetimi) sekmesi | Kapalı |
+| Asistan | [Asistan](#asistan) penceresi, `Ctrl+Alt+Space` | Kapalı |
+| Maskot (Windows) | Masaüstündeki [salyangoz](#maskot) | Kapalı |
+| Kotilo Deck ve Pomodoro | [Kotilo Deck](#kotilo-deck) bağlantısı ve durum çubuğundaki sayaç | Kapalı |
+
+Kapalı modülün sayfası, palet komutu, kısayolu ve arka plan işi olmaz; genel kısayolunu başka
+programlar kullanabilir. Verisi ve seçenekleri silinmez, modülü yeniden açınca yerinde durur.
+**Seçenekler** modülün ayarlarını açar. Diğer ekranlar `Alt` numaralarını korur. Kotilo'yu
+güncellemek açık olan bir modülü kapatmaz.
 
 Günlükler bu bilgisayarda kalır; yukarıdakilerin hiçbiri kendiliğinden bir şey
 göndermez.

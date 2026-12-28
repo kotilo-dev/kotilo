@@ -1040,8 +1040,8 @@ export interface Settings {
   companion?: { enabled: boolean };
   /** 0.6: branch name prefix of new worktrees (Rust default `kotilo/`); optional for older fixtures. */
   worktrees?: { branchPrefix: string };
-  /** 0.7: docs check badges in the file tree (Rust default `true`); optional for older fixtures. */
-  docs?: { treeBadges: boolean };
+  /** 0.7 docs check: the module switch (D-099) and the file tree badges (Rust defaults `true`); optional for older fixtures. */
+  docs?: { enabled?: boolean; treeBadges: boolean };
 }
 
 export interface SavedPrompt {

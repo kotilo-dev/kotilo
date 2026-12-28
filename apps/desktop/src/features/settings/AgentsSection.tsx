@@ -23,6 +23,7 @@ import { protocolExample } from "./customAgent";
 import { EditableList } from "./EditableList";
 import { asAppError, useHubResource } from "./hubData";
 import { CompanionSettings } from "../companion/CompanionSettings";
+import { useModules } from "../modules/modules";
 
 type WizardState = { editing: UserAdapterDefinition | null } | null;
 
@@ -238,6 +239,7 @@ function ErrorCard({ adapter, path, onDelete }: { adapter: AdapterDto; path: str
 
 export function AgentsSection() {
   const s = useStrings();
+  const deckOn = useModules().deck;
   const t = s.settingsPage.agents;
   const a = s.agentSetup;
   const agents = useSettingsStore((st) => st.settings.agents);
@@ -329,9 +331,11 @@ export function AgentsSection() {
           />
         </div>
       </SettingsGroup>
-      <SettingsGroup title={s.settingsPage.groups.deck}>
-        <CompanionSettings />
-      </SettingsGroup>
+      {deckOn && (
+        <SettingsGroup title={s.settingsPage.groups.deck}>
+          <CompanionSettings />
+        </SettingsGroup>
+      )}
 
       <section aria-labelledby="settings-integrations" className="flex flex-col gap-4 border-t border-border-subtle pt-5">
         <div className="flex flex-wrap items-center gap-2">

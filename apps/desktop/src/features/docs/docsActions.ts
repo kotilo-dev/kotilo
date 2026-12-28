@@ -4,6 +4,7 @@
  */
 import { registerCommand } from "../../app/commands";
 import { strings } from "../../app/strings";
+import { isModuleOn } from "../modules/modules";
 import { useDocsStore } from "../../stores/docsStore";
 import { useLayoutStore } from "../../stores/layoutStore";
 import { useRouteStore } from "../../stores/routeStore";
@@ -27,6 +28,7 @@ export function installDocsCommands(): () => void {
     id: "docs.check",
     title: () => strings.docs.contextMenu,
     category: () => strings.commandCategories.workspaces,
+    available: () => isModuleOn("docs"),
     enabled: () => useWorkspaceStore.getState().activeId !== null,
     run: () => openDocsCheck(),
   });

@@ -217,7 +217,7 @@ public sealed class AssistantApiTests(HubFixture hub) : IClassFixture<HubFixture
         }
 
         settings["buddy"]!["hotkey"]!.GetValue<string>().Should().Be("Ctrl+Alt+Space");
-        foreach (var (field, taken) in new[] { ("dictation", "hotkey"), ("dictation", "pasteLastHotkey"), ("tasks", "hotkey") })
+        foreach (var (field, taken) in new[] { ("dictation", "hotkey"), ("dictation", "pasteLastHotkey") })
         {
             var gesture = settings[field]![taken]!.GetValue<string>();
             settings["buddy"]!["hotkey"] = gesture.ToLowerInvariant().Replace("ctrl+alt", "alt+ctrl", StringComparison.Ordinal);

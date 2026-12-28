@@ -41,7 +41,7 @@ public sealed record AppSettings
     /// <summary>Bip: chat window and mascot (spec §17.6).</summary>
     public BuddySettings Buddy { get; init; } = new();
 
-    /// <summary>Görevlerim: quick task shortcut and deadline reminders (spec §21).</summary>
+    /// <summary>Görevlerim: the personal task list (spec §21).</summary>
     public TaskSettings Tasks { get; init; } = new();
 
     /// <summary>Dikte: speech to text with local Whisper, optional AI cleanup (spec §22).</summary>
@@ -58,6 +58,40 @@ public sealed record AppSettings
 
     /// <summary>Watch rules: tool calls that deserve a second look (D-083). Old files without it load as the defaults.</summary>
     public Core.Watch.WatchSettings Watch { get; init; } = new();
+
+    /// <summary>
+    /// The optional modules a new install starts with (D-099): tasks and dictation on, the rest off. The property
+    /// defaults stay "on" because they fill in fields an older file does not have.
+    /// </summary>
+    public static AppSettings ForNewInstall()
+    {
+        var s = new AppSettings();
+        return s with { Buddy = s.Buddy with { Enabled = false }, Insights = s.Insights with { DailySummaryEnabled = false } };
+    }
+
+    /// <summary>
+    /// <see cref="Load"/>, except on a new install: there the new defaults are written at once. The settings file is only
+    /// created by the first change, so a missing file alone does not mean "new"; the caller passes whether other data exists.
+    /// </summary>
+    public static AppSettings LoadOrCreate(string path, bool hasData)
+    {
+        if (hasData || File.Exists(path))
+        {
+            return Load(path);
+        }
+
+        var settings = ForNewInstall();
+        try
+        {
+            settings.Save(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(ex, "Could not write the first settings to {Path}", path);
+        }
+
+        return settings;
+    }
 
     public static AppSettings Load(string path)
     {
@@ -227,10 +261,13 @@ public sealed record DictationSettings
 /// <summary>Spec §21.4.</summary>
 public sealed record TaskSettings
 {
-    /// <summary>Opens the quick task window; parsed by <see cref="Hub.Core.Buddy.HotkeyGesture"/>.</summary>
+    /// <summary>The optional module's switch (D-099).</summary>
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>Reserved for a quick task window; nothing registers it yet, so it is neither shown nor validated (D-099).</summary>
     public string Hotkey { get; init; } = "Ctrl+Alt+N";
 
-    /// <summary>Toast when a task's deadline arrives (date-only deadlines at 09:00).</summary>
+    /// <summary>Reserved for deadline toasts; nothing reads it yet (D-099).</summary>
     public bool Reminders { get; init; } = true;
 }
 

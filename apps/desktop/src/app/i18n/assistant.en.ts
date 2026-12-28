@@ -65,7 +65,6 @@ export const assistantEn = {
   mayKeepCopy: (provider: string) => `${APP_NAME} saves nothing, but ${provider} may keep its own copy of this chat.`,
   // Settings → AI (assistant row) and the mascot menu
   settings: {
-    enabled: "Turn on the assistant",
     enabledHint: "Opens with a shortcut from any app. Nothing is saved: every opening starts a new chat.",
     hotkey: "Shortcut",
     hotkeyHint: "Opens and closes the assistant, e.g. Ctrl+Alt+Space.",

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SettingsPage, sectionForField, useSettingsPageStore } from "./SettingsPage";
 import { strings } from "../../app/strings";
 import { useHelpStore } from "../help/helpStore";
@@ -99,6 +99,8 @@ describe("SettingsPage", () => {
     resetSettingsStoreForTest();
     hydrateSettingsStore(DEFAULT_SETTINGS);
     useSettingsPageStore.setState({ section: "appearance" });
+    localStorage.clear();
+    useMascotSettingsStore.setState({ settings: structuredClone(HUB_SETTINGS), offerVisible: false });
     useHelpStore.setState({ open: false, item: "user-guide.md", pendingAnchor: null, previouslyFocused: null });
     ipc.dictationReload.mockReset().mockResolvedValue(undefined);
     ipc.appInfo.mockReset().mockResolvedValue({ osBuild: 22631, version: "0.1.0", gitSha: "abc1234", webview2: "120.0.0.0", os: "11 (22631)", buildDate: "2026-09-28" });
@@ -112,9 +114,10 @@ describe("SettingsPage", () => {
 
   it("lists every section and switches on click", () => {
     render(<SettingsPage />);
-    for (const label of Object.values(strings.settingsPage.sections)) {
-      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
-    }
+    // Dictation and Mascot are modules that are off here: their sections open from the Modules rows.
+    const { mascot, dictation, ...always } = strings.settingsPage.sections;
+    for (const label of Object.values(always)) expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+    for (const label of [mascot, dictation]) expect(screen.queryByRole("button", { name: label })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: strings.settingsPage.sections.terminal }));
     expect(screen.getByLabelText(strings.settings.terminal.fontFamily)).toBeInTheDocument();
   });
@@ -222,9 +225,9 @@ describe("SettingsPage", () => {
     ipc.hubRequest.mockImplementation((m: string, p: string, b?: unknown) =>
       m === "PUT" ? Promise.reject({ code: "invalid_argument", message: "Some settings are not valid." }) : routeHub(m, p, b),
     );
-    useSettingsPageStore.setState({ section: "tasks" });
+    useSettingsPageStore.setState({ section: "projects" });
     render(<SettingsPage />);
-    fireEvent.click(await screen.findByLabelText(strings.settingsPage.tasks.reminders));
+    fireEvent.click(await screen.findByLabelText(strings.settingsPage.projects.gitEnabled));
     fireEvent.click(screen.getByRole("button", { name: strings.settingsPage.save }));
     expect(await screen.findByText(strings.settingsPage.saveFailed("Some settings are not valid."))).toBeInTheDocument();
   });
@@ -232,19 +235,19 @@ describe("SettingsPage", () => {
   it("hub settings: marks the fields the hub rejected and their sections, until the next edit", async () => {
     ipc.hubRequest.mockImplementation((m: string, p: string, b?: unknown) =>
       m === "PUT"
-        ? Promise.reject({ code: "invalid_argument", message: "Some settings are not valid.", fields: { "tasks.hotkey": ["unknown key"], tasksGlob: ["required"] } })
+        ? Promise.reject({ code: "invalid_argument", message: "Some settings are not valid.", fields: { "rules.contextRearmPercent": ["unknown key"], tasksGlob: ["required"] } })
         : routeHub(m, p, b),
     );
-    useSettingsPageStore.setState({ section: "tasks" });
+    useSettingsPageStore.setState({ section: "projects" });
     render(<SettingsPage />);
-    fireEvent.click(await screen.findByLabelText(strings.settingsPage.tasks.reminders));
+    fireEvent.click(await screen.findByLabelText(strings.settingsPage.projects.gitEnabled));
     fireEvent.click(screen.getByRole("button", { name: strings.settingsPage.save }));
-    expect(await screen.findByText(strings.settingsPage.serverFieldError("unknown key"))).toBeInTheDocument();
+    expect(await screen.findByText(strings.settingsPage.serverFieldError("required"))).toBeInTheDocument();
     const flagged = screen.getAllByRole("img", { name: strings.settingsPage.sectionHasErrors }).map((dot) => dot.closest("button")?.textContent);
-    expect(flagged).toEqual([strings.settingsPage.sections.projects, strings.settingsPage.sections.tasks]);
+    expect(flagged).toEqual([strings.settingsPage.sections.notifications, strings.settingsPage.sections.projects]);
 
-    fireEvent.click(screen.getByLabelText(strings.settingsPage.tasks.reminders));
-    expect(screen.queryByText(strings.settingsPage.serverFieldError("unknown key"))).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(strings.settingsPage.projects.gitEnabled));
+    expect(screen.queryByText(strings.settingsPage.serverFieldError("required"))).not.toBeInTheDocument();
     expect(screen.queryByRole("img", { name: strings.settingsPage.sectionHasErrors })).not.toBeInTheDocument();
   });
 
@@ -282,7 +285,7 @@ describe("SettingsPage", () => {
       render(<SettingsPage />);
       fireEvent.click(await screen.findByLabelText(strings.settingsPage.notifications.stale));
 
-      fireEvent.click(screen.getByRole("button", { name: strings.settingsPage.sections.mascot }));
+      act(() => useSettingsPageStore.getState().setSection("mascot"));
       fireEvent.click(await screen.findByLabelText(strings.mascot.enabled, { exact: false }));
       await waitFor(() =>
         expect(ipc.hubRequest).toHaveBeenCalledWith(
@@ -310,6 +313,7 @@ describe("SettingsPage", () => {
     it("keeps an unsaved assistant edit (Settings → AI) when a mascot change is saved at once (M7)", async () => {
       const withAi = {
         ...HUB_SETTINGS,
+        buddy: { ...HUB_SETTINGS.buddy, enabled: true },
         ai: { providers: [], assistant: { provider: "cli:claude-code", model: null }, dailySummary: { provider: "cli:claude-code", model: null }, dictationCleanup: { provider: "cli:claude-code", model: null } },
       } as HubSettings;
       let stored = structuredClone(withAi);
@@ -320,17 +324,16 @@ describe("SettingsPage", () => {
       });
       useSettingsPageStore.setState({ section: "ai" });
       render(<SettingsPage />);
-      fireEvent.click(await screen.findByLabelText(strings.assistant.settings.enabled, { exact: false }));
-      fireEvent.change(screen.getByRole("textbox", { name: strings.assistant.settings.hotkey }), { target: { value: "Ctrl+Alt+K" } });
+      fireEvent.change(await screen.findByRole("textbox", { name: strings.assistant.settings.hotkey }), { target: { value: "Ctrl+Alt+K" } });
 
-      fireEvent.click(screen.getByRole("button", { name: strings.settingsPage.sections.mascot }));
+      act(() => useSettingsPageStore.getState().setSection("mascot"));
       fireEvent.click(await screen.findByRole("radio", { name: strings.mascot.sizeLarge }));
       await waitFor(() => expect(useMascotSettingsStore.getState().settings?.buddy.mascotScale).toBe(4));
       // The immediate mascot save didn't take the unsaved assistant edit along.
-      expect(stored.buddy.enabled).toBe(false);
+      expect(stored.buddy.hotkey).toBe("Ctrl+Alt+B");
 
       fireEvent.click(screen.getByRole("button", { name: strings.settingsPage.sections.ai }));
-      expect(screen.getByLabelText(strings.assistant.settings.enabled, { exact: false })).toBeChecked();
+      expect(screen.getByRole("textbox", { name: strings.assistant.settings.hotkey })).toHaveValue("Ctrl+Alt+K");
       fireEvent.click(screen.getByRole("button", { name: strings.settingsPage.save }));
       await waitFor(() =>
         expect(ipc.hubRequest).toHaveBeenLastCalledWith(
@@ -354,6 +357,74 @@ describe("SettingsPage", () => {
       );
       expect(screen.queryByRole("button", { name: strings.mascot.showNow })).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("Modules (D-099)", () => {
+  let stored: HubSettings;
+  beforeEach(() => {
+    resetSettingsStoreForTest();
+    hydrateSettingsStore(DEFAULT_SETTINGS);
+    stored = structuredClone(HUB_SETTINGS);
+    ipc.dictationReload.mockReset().mockResolvedValue(undefined);
+    ipc.settingsSet.mockReset().mockImplementation((s: unknown) => Promise.resolve(s));
+    ipc.hubRequest.mockReset().mockImplementation((m: string, p: string, b?: unknown) => {
+      if (p !== "/v1/settings") return routeHub(m, p, b);
+      if (m === "PUT") stored = structuredClone(b as HubSettings);
+      return Promise.resolve(structuredClone(stored));
+    });
+    useMascotSettingsStore.setState({ settings: structuredClone(HUB_SETTINGS), offerVisible: false });
+    useSettingsPageStore.setState({ section: "modules" });
+  });
+  const names = strings.modules.names;
+
+  it("saves a hub switch at once, reloads dictation and lists its section; an unsaved edit elsewhere survives and does not undo it", async () => {
+    useSettingsPageStore.setState({ section: "notifications" });
+    render(<SettingsPage />);
+    fireEvent.click(await screen.findByLabelText(strings.settingsPage.notifications.stale));
+    fireEvent.click(screen.getByRole("button", { name: strings.settingsPage.sections.modules }));
+
+    fireEvent.click(screen.getByRole("switch", { name: names.dictation }));
+    await waitFor(() => expect(stored.dictation.enabled).toBe(true));
+    await waitFor(() => expect(ipc.dictationReload).toHaveBeenCalledTimes(1));
+    expect(stored.rules.staleEnabled).toBe(true);
+    expect(stored.dictation.hotkey).toBe("Ctrl+Alt+D");
+    expect(screen.getByRole("button", { name: strings.settingsPage.sections.dictation })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: strings.settingsPage.sections.notifications }));
+    fireEvent.click(screen.getByRole("button", { name: strings.settingsPage.save }));
+    await waitFor(() => expect(stored.rules.staleEnabled).toBe(false));
+    expect(stored.dictation.enabled).toBe(true);
+  });
+
+  it("switches an app module in the desktop settings and keeps its options", async () => {
+    render(<SettingsPage />);
+    fireEvent.click(screen.getByRole("switch", { name: names.docs }));
+    await waitFor(() => expect(useSettingsStore.getState().confirmed.docs).toEqual({ enabled: false, treeBadges: true }));
+    fireEvent.click(screen.getByRole("button", { name: strings.settingsPage.sections.files }));
+    expect(screen.queryByLabelText(strings.docs.settings.treeBadges, { exact: false })).not.toBeInTheDocument();
+  });
+
+  it("opens an off module's own section from its row, not a block that is hidden", () => {
+    render(<SettingsPage />);
+    expect(screen.queryByRole("button", { name: strings.modules.optionsOf(names.assistant) })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: strings.modules.optionsOf(names.mascot) }));
+    expect(screen.getByRole("heading", { name: strings.settingsPage.sections.mascot })).toBeInTheDocument();
+  });
+
+  it("hub switches wait for the hub; modules this OS lacks are not listed", () => {
+    setPlatformForTests("linux", { mascot: false, dictation: false, globalHotkeys: false });
+    try {
+      useMascotSettingsStore.setState({ settings: null });
+      ipc.hubRequest.mockRejectedValue({ code: "hub_unavailable", message: "down" });
+      render(<SettingsPage />);
+      expect(screen.getByRole("switch", { name: names.tasks })).toBeDisabled();
+      expect(screen.getByRole("switch", { name: names.deck })).toBeEnabled();
+      expect(screen.queryByRole("switch", { name: names.dictation })).not.toBeInTheDocument();
+      expect(screen.queryByRole("switch", { name: names.mascot })).not.toBeInTheDocument();
+    } finally {
+      setPlatformForTests("windows");
+    }
   });
 });
 

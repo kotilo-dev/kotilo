@@ -44,10 +44,10 @@ export function sectionTexts(s: Strings, id: SettingsSectionId): string[] {
       return [name, ...values(t.usage, ["rules", "dailyCost", "pricing", "dailySummary"])];
     case "projects":
       return [name, ...values(t.projects, ["tasksGlob", "folders", "git", "uncommittedThreshold"])];
-    case "tasks":
-      return [name, ...values(t.tasks, ["hotkey", "reminders"])];
+    case "modules":
+      return [name, ...Object.values(s.modules.names)];
     case "dictation":
-      return [name, ...values(t.dictation, ["enabled", "hotkey", "pasteLastHotkey", "model"])];
+      return [name, ...values(t.dictation, ["hotkey", "pasteLastHotkey", "model"])];
     case "about":
       return [name, ...values(st.about, ["verboseLogging", "openLogsFolder"])];
   }

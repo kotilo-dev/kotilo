@@ -41,6 +41,7 @@ contrast, are **global** and always open, even with a terminal focused.
 ## System-wide (dictation)
 
 These work in every program while Kotilo runs; change them in Settings → Dictation.
+They are free while the Dictation module is off (Settings → Modules).
 
 | Shortcut | Action |
 |---|---|

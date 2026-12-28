@@ -63,7 +63,6 @@ export const assistantTr: typeof assistantEn = {
   mayKeepCopy: (provider: string) => `${APP_NAME} hiçbir şey kaydetmez ama ${provider} bu sohbetin bir kopyasını kendi tarafında saklayabilir.`,
   // Ayarlar → Yapay zekâ (asistan satırı) ve maskot menüsü
   settings: {
-    enabled: "Asistanı kullan",
     enabledHint: "Her uygulamadan kısayolla açılır. Hiçbir şey kaydedilmez; her açılış yeni bir sohbettir.",
     hotkey: "Kısayol",
     hotkeyHint: "Asistanı açıp kapatır, ör. Ctrl+Alt+Space.",

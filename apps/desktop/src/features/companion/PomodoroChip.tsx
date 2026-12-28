@@ -6,6 +6,7 @@ import { useStrings } from "../../app/i18n";
 import { useNow } from "../../app/ui/useNow";
 import type { PomodoroState } from "../../lib/ipc";
 import { useCompanionStore } from "../../stores/companionStore";
+import { useModules } from "../modules/modules";
 
 /** Seconds left: from `endsAt` while running, else the deck's `remaining`. */
 export function pomodoroSecondsLeft(p: PomodoroState, nowMs: number): number {
@@ -22,7 +23,8 @@ export function formatClock(seconds: number): string {
 export function PomodoroChip() {
   const s = useStrings();
   const pomodoro = useCompanionStore((st) => st.pomodoro);
-  const visible = pomodoro !== null && pomodoro.phase !== "idle";
+  const deck = useModules().deck;
+  const visible = deck && pomodoro !== null && pomodoro.phase !== "idle";
   const now = useNow(1000, visible && pomodoro.running);
   if (!visible) return null;
   const phase = s.companion.pomodoro.phase[pomodoro.phase] ?? pomodoro.phase;

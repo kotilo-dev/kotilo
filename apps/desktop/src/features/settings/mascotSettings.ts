@@ -1,7 +1,7 @@
 /**
- * M6: the hub settings the mascot needs (buddy, DND / quiet hours, the "completed" threshold),
- * kept app-wide. Mascot settings are saved at once and only touch `buddy`: each save reads the
- * hub's current settings and sends them back with the buddy change, so an unsaved draft on the
+ * M6: the hub settings kept app-wide: for the mascot (buddy, DND / quiet hours, the "completed"
+ * threshold) and the module switches (D-099). Both are saved at once and only touch their part: each save reads the
+ * hub's current settings and sends them back with the change, so an unsaved draft on the
  * Settings page is never sent along. The Settings page copies `buddy` into its draft and base
  * (`SettingsPage.tsx`) and reports its own saves here (`setFromHub`).
  */
@@ -20,6 +20,8 @@ interface MascotSettingsState {
   setFromHub: (settings: HubSettings) => void;
   /** Saves a buddy change at once (optimistic; reverted to the hub's state on failure). */
   saveBuddy: (change: (buddy: BuddySettings) => BuddySettings) => Promise<void>;
+  /** The same for any part of the hub settings. */
+  save: (change: (settings: HubSettings) => HubSettings) => Promise<void>;
   showOffer: () => void;
   answerOffer: (turnOn: boolean) => Promise<void>;
 }
@@ -41,13 +43,15 @@ export const useMascotSettingsStore = create<MascotSettingsState>((set, get) => 
 
   setFromHub: (settings) => set({ settings }),
 
-  saveBuddy: (change) => {
+  saveBuddy: (change) => get().save((s) => ({ ...s, buddy: change(s.buddy) })),
+
+  save: (change) => {
     const current = get().settings;
-    if (current) set({ settings: { ...current, buddy: change(current.buddy) } });
+    if (current) set({ settings: change(current) });
     const run = queue.then(async () => {
       try {
         const fresh = await hubRequest<HubSettings>("GET", "/v1/settings");
-        const next = { ...fresh, buddy: change(fresh.buddy) };
+        const next = change(fresh);
         const saved = await hubRequest<HubSettings | null>("PUT", "/v1/settings", next);
         set({ settings: saved ?? next });
       } catch (e) {

@@ -6,6 +6,7 @@
   "exePrefix": "kotilo",
   "website": "https://kotilo.dev",
   "repository": "https://github.com/kotilo-dev/kotilo",
+  "deckRepository": "https://github.com/kotilo-dev/kotilo-deck",
   "supportEmail": "",
   "updateEndpoint": "https://github.com/kotilo-dev/kotilo/releases/latest/download/latest.json",
   "legacy": {

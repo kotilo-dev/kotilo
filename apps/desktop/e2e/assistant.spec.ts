@@ -184,10 +184,12 @@ for (const { theme, lang } of VARIANTS) {
     await page.mouse.move(0, 0);
     await row.locator("xpath=..").screenshot({ path: `test-results/screens/settings-assistant-${theme}-${lang}.png` });
 
-    // Turning it off goes through the save bar.
-    await row.getByRole("checkbox").uncheck();
-    await expect(row.getByRole("textbox")).toHaveCount(0);
-    await expect(page.getByRole("region", { name: lang === "tr" ? "Değişiklikleri kaydet" : "Save changes" })).toBeVisible();
+    // The switch is in Settings → Modules: off frees the shortcut and hides this row.
+    await page.getByRole("button", { name: lang === "tr" ? "Modüller" : "Modules", exact: true }).click();
+    await page.getByRole("switch", { name: lang === "tr" ? "Asistan" : "Assistant" }).click();
+    await expect.poll(async () => (await recorder(page)).configs.at(-1)).toEqual({ enabled: false, hotkey: "Ctrl+Alt+Space" });
+    await page.getByRole("button", { name: lang === "tr" ? "Yapay zekâ" : "AI", exact: true }).click();
+    await expect(row).toHaveCount(0);
     expect(errors, errors.join("\n")).toEqual([]);
   });
 }

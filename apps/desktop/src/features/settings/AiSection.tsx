@@ -124,6 +124,10 @@ export function AiSection({ draft, update, errors, commitAi }: HubSectionProps) 
   const setChoice = (feature: AiFeature, patch: Partial<AiFeatureChoice>) =>
     update((d) => (d.ai ? { ...d, ai: { ...d.ai, [feature]: { ...d.ai[feature], ...patch } } } : d));
 
+  // A row that belongs to a module (D-099) shows while the module is on, or while it has a field to fix.
+  const moduleOn: Record<AiFeature, boolean> = { assistant: draft.buddy.enabled, dictationCleanup: draft.dictation.enabled, dailySummary: true };
+  const shownFeatures = AI_FEATURES.filter((f) => moduleOn[f] || Object.keys(errors).some((field) => field.startsWith(`ai.${f}.`)));
+
   const featureName = (f: AiFeature) => t.featureNames[f];
 
   return (
@@ -141,7 +145,7 @@ export function AiSection({ draft, update, errors, commitAi }: HubSectionProps) 
 
       <section aria-labelledby="ai-features" className="flex flex-col gap-4 border-t border-border-subtle pt-5">
         <SectionLabel id="ai-features">{t.features}</SectionLabel>
-        {AI_FEATURES.map((f) => (
+        {shownFeatures.map((f) => (
           <FeatureRow
             key={f}
             feature={f}
@@ -153,7 +157,7 @@ export function AiSection({ draft, update, errors, commitAi }: HubSectionProps) 
             test={tests[`f:${f}`]}
             onTest={() => void runTest(`f:${f}`, ai[f].provider, ai[f].model)}
             onChange={(patch) => setChoice(f, patch)}
-            dim={(f === "dictationCleanup" && !draft.dictation.enabled) || (f === "dailySummary" && !draft.insights.dailySummaryEnabled)}
+            dim={f === "dailySummary" && !draft.insights.dailySummaryEnabled}
           >
             {f === "assistant" && <AssistantSettings draft={draft} update={update} errors={errors} />}
             {f === "dailySummary" && (
@@ -167,10 +171,7 @@ export function AiSection({ draft, update, errors, commitAi }: HubSectionProps) 
               </>
             )}
             {f === "dictationCleanup" && (
-              <>
-                <Checkbox checked={draft.dictation.aiCleanup} onChange={(aiCleanup) => update((d) => ({ ...d, dictation: { ...d.dictation, aiCleanup } }))} label={s.settingsPage.dictation.aiCleanup} />
-                {!draft.dictation.enabled && <span className="text-small text-muted">{t.dictationOff}</span>}
-              </>
+              <Checkbox checked={draft.dictation.aiCleanup} onChange={(aiCleanup) => update((d) => ({ ...d, dictation: { ...d.dictation, aiCleanup } }))} label={s.settingsPage.dictation.aiCleanup} />
             )}
           </FeatureRow>
         ))}

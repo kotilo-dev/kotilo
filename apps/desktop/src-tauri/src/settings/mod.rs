@@ -377,17 +377,20 @@ impl Default for WorktreesSettings {
     }
 }
 
-/// 0.7 docs: show missing/stale badges on doc files in the file tree.
+/// 0.7 docs check: `enabled` is the optional module's switch (D-099), `tree_badges` shows
+/// missing/stale badges on doc files in the file tree.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DocsSettings {
+    #[serde(default = "default_true")]
+    pub enabled: bool,
     #[serde(default = "default_true")]
     pub tree_badges: bool,
 }
 
 impl Default for DocsSettings {
     fn default() -> Self {
-        Self { tree_badges: true }
+        Self { enabled: true, tree_badges: true }
     }
 }
 
@@ -488,6 +491,18 @@ impl Default for Settings {
             worktrees: WorktreesSettings::default(),
             docs: DocsSettings::default(),
             extra: serde_json::Map::new(),
+        }
+    }
+}
+
+impl Settings {
+    /// The optional modules a new install starts with (D-099): docs check and Kotilo Deck off.
+    /// `Default` keeps them on, because it also fills in fields an older file does not have.
+    pub fn for_new_install() -> Self {
+        Self {
+            companion: CompanionSettings { enabled: false },
+            docs: DocsSettings { enabled: false, ..DocsSettings::default() },
+            ..Self::default()
         }
     }
 }
@@ -830,7 +845,22 @@ impl SettingsStore {
     }
 
     pub fn load() -> Self {
-        Self::load_from(crate::persistence::state_dir())
+        Self::load_or_create_in(crate::persistence::state_dir())
+    }
+
+    /// [`Self::load_from`], except on a new install: there the new-install defaults are written
+    /// at once. `settings.json` is only created by the first change, so a missing file means
+    /// "new" only while there is no `state.json` either.
+    pub fn load_or_create_in(dir: std::path::PathBuf) -> Self {
+        if crate::persistence::is_new_install(&dir) {
+            let written = serde_json::to_value(Settings::for_new_install())
+                .map_err(std::io::Error::from)
+                .and_then(|value| crate::persistence::save_settings_json_to(&dir, &value));
+            if let Err(e) = written {
+                log::warn!("could not write the first settings: {e}");
+            }
+        }
+        Self::load_from(dir)
     }
 
     fn lock(&self) -> std::sync::RwLockReadGuard<'_, (Settings, Arc<globset::GlobSet>)> {
@@ -1417,6 +1447,36 @@ mod tests {
             vec!["node_modules".to_string(), "*.log".to_string()]
         );
         assert!(loaded.files.respect_gitignore, "respectGitignore must survive load-time recovery");
+    }
+
+    #[test]
+    fn a_new_install_starts_without_docs_check_and_deck_and_keeps_that() {
+        let dir = tempfile::tempdir().unwrap();
+        let off = |s: Settings| (s.docs.enabled, s.docs.tree_badges, s.companion.enabled);
+        assert_eq!(off(SettingsStore::load_or_create_in(dir.path().to_path_buf()).get()), (false, true, false));
+        // The next start has a state file; the written choice stays.
+        std::fs::write(dir.path().join("state.json"), b"{}").unwrap();
+        assert_eq!(off(SettingsStore::load_or_create_in(dir.path().to_path_buf()).get()), (false, true, false));
+    }
+
+    #[test]
+    fn an_existing_install_keeps_its_modules_on() {
+        for (state, settings) in [
+            (Some("{}"), None),
+            (None, Some("{}")),
+            (None, Some("{ not json")),
+            (Some("{}"), Some(r#"{"docs":{"treeBadges":false}}"#)),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            if let Some(text) = state {
+                std::fs::write(dir.path().join("state.json"), text).unwrap();
+            }
+            if let Some(text) = settings {
+                std::fs::write(dir.path().join("settings.json"), text).unwrap();
+            }
+            let s = SettingsStore::load_or_create_in(dir.path().to_path_buf()).get();
+            assert!(s.docs.enabled && s.companion.enabled, "state {state:?}, settings {settings:?}");
+        }
     }
 
     #[test]

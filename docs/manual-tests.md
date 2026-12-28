@@ -99,7 +99,7 @@ Preparation: stop any running dev app, `dotnet build hub/AgentHub.sln`, then `np
 | M7-2 | Ask a follow-up that needs the first answer ("make it shorter"); ask for code | The assistant uses the earlier turn; code renders highlighted with a copy button that works |
 | M7-3 | During a long answer press `Esc`; then `Esc` again; reopen with the hotkey | First `Esc` stops (partial text kept, "stopped"); second closes; reopening shows an empty new chat. Starting a new question right after a stop gives no "busy" error |
 | M7-4 | Hotkey while the popup is open and focused; click another app, press it again | Focused → hides; in the background → comes back focused with the chat kept |
-| M7-5 | Settings → AI: set the assistant shortcut to the dictation shortcut; then to one another app holds (e.g. one registered by another tool); turn the assistant off | Same as dictation → field error on save; taken by another app → "Shortcut is used by another app"; off → the hotkey does nothing |
+| M7-5 | Settings → AI: set the assistant shortcut to the dictation shortcut; then to one another app holds (e.g. one registered by another tool); turn the assistant off in Settings → Modules | Same as dictation → field error on save; taken by another app → "Shortcut is used by another app"; off → the hotkey does nothing |
 | M7-6 | Privacy: with Claude Code, chat a few turns; then look at `~/.claude/projects/` for a new folder/file for the buddy folder, `%LOCALAPPDATA%\kotilo\hub\hub.db` (`buddy_chats` gone) and `%LOCALAPPDATA%\kotilo\hub\logs` | No new Claude session file from the chat; no chat text in the database or logs (only provider, duration, outcome, counts). With Gemini/Copilot/OpenCode as provider the footer warns that the agent keeps its own copy |
 | M7-7 | Provider not installed / not signed in / Ollama stopped | The turn shows a clear error with "Settings → AI"; that button hides the popup and brings Kotilo up on Settings → AI |
 | M7-8 | Mascot on: click it while it sleeps; right-click → "Open assistant"; click during a permission wait. Dictation hotkey (hold and tap), `Esc` cancel and paste-last afterwards | Sleep click and the menu item open the assistant; the permission click still jumps to the agent; dictation hotkeys behave exactly as before |
@@ -279,7 +279,7 @@ Preparation: an installer build from these changes (`./scripts/release.ps1 -Arch
 | K-4 | Quit the deck, wait a minute, start it again | Kotilo reconnects within 30 s; the log has `deck:` lines only at info/debug, no warnings or errors |
 | K-5 | Start a pomodoro on the deck, pause it, resume it | The status bar shows "Focus" and a countdown, "(paused)" while paused; the chip disappears when the deck quits |
 | K-6 | Click "Open Kotilo desktop" on the deck while Kotilo is minimized or in the tray | The Kotilo window comes to the front; no second Kotilo starts |
-| K-7 | Turn off Settings → Agents → Connect to Kotilo Deck | The deck shows the desktop as disconnected; turning it on reconnects within a few seconds |
+| K-7 | Turn off Settings → Modules → Kotilo Deck and Pomodoro | The deck shows the desktop as disconnected; turning it on reconnects within a few seconds |
 | K-8 | Close the deck and use Kotilo for a while | No dialogs, no errors; `~/.kotilo/companion.token` exists (created by whichever app started first) |
 
 ## Worktrees (0.6, D-073)
@@ -478,3 +478,13 @@ Preparation: as for PA-1; start the app outside Kotilo.
 | AF-7 | Select a sentence in the preview, add a note, click "1 note" in the message box, send | The agent gets the file, the lines, the quote and the note |
 | AF-8 | **Follow** (eye) and ask for changes in three files | The viewer moves with the agent; opening another tab stops it |
 | AF-9 | The same as AF-1 with Codex | File name or "n commands run"; the path in the terminal opens the file |
+
+## Modules (D-099)
+
+| # | Step | Expected |
+|---|---|---|
+| MO-1 | Settings → Modules: turn Dictation off, then press `Ctrl+Alt+D` in a program that uses it | The page, the microphone in the message box and the options entry are gone; the other program gets the shortcut |
+| MO-2 | Turn Dictation on again | The shortcut dictates without a restart; the history is still there |
+| MO-3 | Turn Personal tasks off, restart Kotilo, turn it on | No Tasks icon at any moment during the start; the tasks are back |
+| MO-4 | Update an existing install to this version | No module turned itself off |
+| MO-5 | First start on a machine (or Windows user) without Kotilo data | Tasks and Dictation are on, the other modules off; the same after a restart |

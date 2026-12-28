@@ -36,6 +36,11 @@ export interface Command {
   category?: CommandText;
   /** `false` dönerse komut paletinde görünmez (ör. hooks zaten kurulu/kurulu değil). */
   enabled?: () => boolean;
+  /**
+   * `false` (an optional module that is off, D-099): the command does not exist right now, neither
+   * in the palette nor by its shortcut. `enabled` only hides it from the palette.
+   */
+  available?: () => boolean;
   /** Uninstall/delete style commands: listed last in the palette so they are not hit by accident. */
   destructive?: boolean;
   run: () => void;
@@ -140,6 +145,7 @@ export function installGlobalKeydownListener(target: Window = window): () => voi
     const combo = normalizeKeybinding(e);
     for (const command of commands.values()) {
       if (!command.keybinding || resolveKeybinding(command.keybinding) !== combo) continue;
+      if (command.available?.() === false) continue;
       // faz4-spec §2.4/§4.1 (faz6-spec §10.6: yeniden adlandırıldı): "notTerminal" kapsamındaki
       // komutlar (Ctrl+S/W/Shift+M, Ctrl+P) terminal odaktayken çalışmaz — tuş burada
       // yutulmaz, xterm'in kendi `attachCustomKeyEventHandler`'ı (aynı yönlendirme kararıyla)

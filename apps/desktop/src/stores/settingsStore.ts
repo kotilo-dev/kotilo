@@ -57,7 +57,7 @@ export const DEFAULT_SETTINGS: Settings = {
   viewer: { autoHide: true },
   companion: { enabled: true },
   worktrees: { branchPrefix: "kotilo/" },
-  docs: { treeBadges: true },
+  docs: { enabled: true, treeBadges: true },
 };
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {

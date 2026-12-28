@@ -528,6 +528,9 @@ export interface BuddySettings {
 }
 
 export interface TaskSettings {
+  /** The module switch (D-099); missing from an older hub, which means on. */
+  enabled?: boolean;
+  /** `hotkey` and `reminders` are reserved: nothing uses them yet, they are only sent back. */
   hotkey: string;
   reminders: boolean;
 }

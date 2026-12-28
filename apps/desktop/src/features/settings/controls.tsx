@@ -237,6 +237,25 @@ export function Checkbox({
   );
 }
 
+/** On/off switch for a setting that applies at once; the visible name and state stand beside it. */
+export function Switch({ checked, onChange, ariaLabel, disabled }: { checked: boolean; onChange: (v: boolean) => void; ariaLabel: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-50 ${
+        checked ? "justify-end border-accent bg-accent" : "justify-start border-text-3 bg-transparent"
+      }`}
+    >
+      <span aria-hidden="true" className={`size-3.5 rounded-full ${checked ? "bg-on-accent" : "bg-text-3"}`} />
+    </button>
+  );
+}
+
 /**
  * Slider with its value beside it. Moves show at once through `onPreview` (if given); the value
  * is committed after a pause, like `DebouncedText`.

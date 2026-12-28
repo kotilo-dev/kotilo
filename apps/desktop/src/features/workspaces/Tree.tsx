@@ -122,7 +122,7 @@ export const Tree = forwardRef<TreeHandle>(function Tree(_props, ref) {
   const openFile = useViewerStore((s) => s.openFile);
 
   // 0.7: docs check badges on the active workspace's doc files (missing red, stale amber).
-  const treeBadges = useSettingsStore((s) => s.settings.docs?.treeBadges ?? true);
+  const treeBadges = useSettingsStore((s) => (s.settings.docs?.enabled ?? true) && (s.settings.docs?.treeBadges ?? true));
   const docsReport = useDocsStore((s) => (activeId ? s.byWorkspace[activeId]?.report : null));
   const docBadges = useMemo(() => (treeBadges ? badgeIndex(docsReport) : null), [treeBadges, docsReport]);
   useEffect(() => (treeBadges && activeId ? useDocsStore.getState().watch(activeId) : undefined), [treeBadges, activeId]);

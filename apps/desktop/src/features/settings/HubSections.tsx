@@ -1,6 +1,6 @@
 /**
  * Settings sections stored by the hub (`/v1/settings`): notifications, usage, projects,
- * tasks, dictation. They edit a shared draft; the page's save bar sends it back as a whole.
+ * dictation. They edit a shared draft; the page's save bar sends it back as a whole.
  */
 import { useEffect, useState } from "react";
 import { formatCurrencyUsd, formatDateTime, useStrings } from "../../app/i18n";
@@ -300,18 +300,6 @@ export function ProjectsSection({ draft, update, errors }: HubSectionProps) {
   );
 }
 
-export function TasksSection({ draft, update, errors }: HubSectionProps) {
-  const t = useStrings().settingsPage.tasks;
-  return (
-    <div className="flex flex-col gap-6">
-      <Field label={t.hotkey} hint={t.hotkeyHint} error={errors["tasks.hotkey"]}>
-        {(ids) => <TextInput {...ids} value={draft.tasks.hotkey} onChange={(hotkey) => update((d) => ({ ...d, tasks: { ...d.tasks, hotkey } }))} />}
-      </Field>
-      <Checkbox checked={draft.tasks.reminders} onChange={(reminders) => update((d) => ({ ...d, tasks: { ...d.tasks, reminders } }))} label={t.reminders} />
-    </div>
-  );
-}
-
 export function DictationSection({ draft, update, errors }: HubSectionProps) {
   const s = useStrings();
   const t = s.settingsPage.dictation;
@@ -320,7 +308,6 @@ export function DictationSection({ draft, update, errors }: HubSectionProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Checkbox checked={d.enabled} onChange={(enabled) => set({ enabled })} label={t.enabled} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t.hotkey} error={errors["dictation.hotkey"]}>
           {(ids) => <TextInput {...ids} value={d.hotkey} onChange={(hotkey) => set({ hotkey })} />}

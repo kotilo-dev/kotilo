@@ -329,6 +329,36 @@ public sealed class AppSettingsMigrationTests : IDisposable
     }
 
     [Fact]
+    public void A_new_install_starts_with_tasks_and_dictation_only_and_keeps_that_on_the_next_start()
+    {
+        var path = Path.Combine(_dir, "settings.json");
+        static (bool, bool, bool, bool, bool) Modules(AppSettings s) =>
+            (s.Tasks.Enabled, s.Dictation.Enabled, s.Buddy.Enabled, s.Buddy.MascotEnabled, s.Insights.DailySummaryEnabled);
+
+        Modules(AppSettings.LoadOrCreate(path, hasData: false)).Should().Be((true, true, false, false, false));
+
+        // The database exists by now; the choice was written, so it does not flip back.
+        Modules(AppSettings.LoadOrCreate(path, hasData: true)).Should().Be((true, true, false, false, false));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("{ not json")]
+    [InlineData("{ \"Version\": 1, \"Tasks\": { \"Hotkey\": \"Ctrl+Alt+N\" } }")]
+    public void An_existing_install_keeps_its_modules_on(string? file)
+    {
+        var path = Path.Combine(_dir, "settings.json");
+        if (file is not null)
+        {
+            File.WriteAllText(path, file);
+        }
+
+        var s = AppSettings.LoadOrCreate(path, hasData: true);
+        (s.Tasks.Enabled, s.Dictation.Enabled, s.Buddy.Enabled, s.Insights.DailySummaryEnabled).Should().Be((true, true, true, true));
+        File.Exists(path).Should().Be(file is not null);
+    }
+
+    [Fact]
     public void New_installs_have_the_mascot_off_and_not_offered()
     {
         var path = Path.Combine(_dir, "settings.json");

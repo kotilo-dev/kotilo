@@ -34,6 +34,7 @@ import { ToastHost } from "../features/toast/ToastHost";
 import { UpdatePrompt } from "../features/update/UpdatePrompt";
 import { MascotOffer } from "../features/toast/MascotOffer";
 import { useMascotBridge } from "../features/mascot/useMascotBridge";
+import { installModuleCache } from "../features/modules/modules";
 import { useAssistantBridge } from "../features/assistant/useAssistantBridge";
 import { scheduleStartupUpdateCheck } from "../features/update/updateStore";
 import { QuickPick } from "../features/palette/QuickPick";
@@ -143,6 +144,7 @@ export function App() {
   useEffect(() => scheduleStartupUpdateCheck(), []);
 
   // M6: combined agent state → the desktop mascot; its clicks and menu come back here.
+  useEffect(() => installModuleCache(), []);
   useMascotBridge();
   useAssistantBridge();
   // D-056: taskbar badge, "while you were away" toast, hub seen state of own panes.

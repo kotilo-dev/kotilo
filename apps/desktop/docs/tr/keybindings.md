@@ -41,6 +41,7 @@ odaktayken bile her zaman açılır.
 ## Sistem genelinde (dikte)
 
 Kotilo açıkken her programda çalışır; Ayarlar → Dikte'den değiştirilebilir.
+Dikte modülü kapalıyken (Ayarlar → Modüller) bu kısayollar serbesttir.
 
 | Kısayol | İşlem |
 |---|---|

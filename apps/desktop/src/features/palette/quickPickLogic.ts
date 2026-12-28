@@ -67,7 +67,7 @@ export interface ScoredCommand {
  * (eşitlikte etikete göre alfabetik, kararlı sıralama).
  */
 export function filterCommands(commands: Command[], query: string): ScoredCommand[] {
-  const enabled = commands.filter((c) => c.enabled === undefined || c.enabled());
+  const enabled = commands.filter((c) => c.available?.() !== false && (c.enabled === undefined || c.enabled()));
 
   if (query.trim() === "") {
     const byId = new Map(enabled.map((c) => [c.id, c] as const));

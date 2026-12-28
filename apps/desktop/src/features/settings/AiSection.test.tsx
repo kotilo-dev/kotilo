@@ -26,7 +26,7 @@ const SETTINGS = {
   usageRules: { dailyCostThresholdUsd: 10 },
   quietHours: { enabled: false, start: "23:00:00", end: "08:00:00" },
   doNotDisturbUntil: null,
-  buddy: { enabled: false },
+  buddy: { enabled: false, hotkey: "Ctrl+Alt+Space" },
   tasks: { hotkey: "Ctrl+Alt+N", reminders: true },
   dictation: { enabled: true, aiCleanup: true, hotkey: "Ctrl+Alt+D", pasteLastHotkey: "Ctrl+Alt+Shift+D", maxMinutes: 5, mode: "Clean", model: "large", language: "tr", vocabulary: "", filePath: "" },
   tasksGlob: "tasks/**/*.md",
@@ -170,6 +170,7 @@ describe("Settings → AI", () => {
   });
 
   it("tests a provider and a feature, translating the error kind", async () => {
+    current.buddy.enabled = true;
     renderAi();
     fireEvent.click(await screen.findByRole("button", { name: t.testNamed("Gemini CLI") }));
     expect(await screen.findByText(t.testOk(840))).toBeInTheDocument();
@@ -198,6 +199,7 @@ describe("Settings → AI", () => {
   });
 
   it("marks feature fields the hub rejected and flags the AI section", async () => {
+    current.buddy.enabled = true;
     ipc.hubRequest.mockImplementation((m: string, p: string, b?: unknown) =>
       m === "PUT" && p === "/v1/settings"
         ? Promise.reject({ code: "invalid_argument", message: "Some settings are not valid.", fields: { "ai.assistant.provider": ["agents: claude-code, codex"] } })

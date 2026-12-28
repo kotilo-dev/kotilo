@@ -19,6 +19,7 @@ import { inboxEn } from "./inbox.en";
 import { missionEn } from "./mission.en";
 import { worktreesEn } from "./worktrees.en";
 import { docsEn } from "./docs.en";
+import { modulesEn } from "./modules.en";
 import { contextEn } from "./context.en";
 import { updateEn } from "./update.en";
 import { assistantEn } from "./assistant.en";
@@ -241,8 +242,8 @@ export const en = {
       notifications: "Notifications",
       usage: "Usage & costs",
       projects: "Projects",
-      tasks: "Tasks",
       dictation: "Dictation",
+      modules: "Modules",
       about: "About & diagnostics",
     },
     appliedImmediately: "Changes apply immediately.",
@@ -262,7 +263,7 @@ export const en = {
     filterLabel: "Filter settings",
     filterPlaceholder: "Filter settings…",
     noMatch: "No settings match.",
-    navGroups: { interface: "Interface", agentsAi: "Agents & AI", workspace: "Workspace" },
+    navGroups: { interface: "Interface", agentsAi: "Agents & AI", workspace: "Workspace", optional: "Optional" },
     groups: { mode: "Mode", text: "Language & text", window: "Window", general: "General", launch: "Launch commands", notifications: "Notifications", deck: "Kotilo Deck" },
     agents: {
       integrations: "Agent integrations",
@@ -342,13 +343,7 @@ export const en = {
       gitEnabled: "Show git branch and changes",
       uncommittedThreshold: "Warn when uncommitted changes exceed",
     },
-    tasks: {
-      hotkey: "Quick task shortcut",
-      hotkeyHint: "The global shortcut arrives with live dictation (later update).",
-      reminders: "Remind me when a task is due",
-    },
     dictation: {
-      enabled: "Enable dictation",
       hotkey: "Dictation shortcut",
       pasteLastHotkey: "Paste last dictation shortcut",
       hotkeyRequired: "A shortcut is required.",
@@ -396,7 +391,6 @@ export const en = {
     },
     dailySummaryUseAi: "Write the summary with AI (otherwise a plain template)",
     dailySummaryOff: "The daily summary is off (Settings → Usage & costs).",
-    dictationOff: "Dictation is off (Settings → Dictation).",
     provider: "Provider",
     model: "Model",
     modelPlaceholder: "Provider default",
@@ -665,6 +659,7 @@ export const en = {
   inbox: inboxEn,
   worktrees: worktreesEn,
   docs: docsEn,
+  modules: modulesEn,
   agentContext: contextEn,
   /** M5: About (license, links, licenses viewer) and app updates (`update.en.ts`). */
   update: updateEn,
@@ -739,7 +734,6 @@ export const en = {
   /** D-072: Kotilo Deck companion (settings block and status-bar pomodoro chip). */
   companion: {
     title: "Kotilo Deck",
-    enabled: "Connect to Kotilo Deck",
     hint: "Shows your agents, permission requests and today's usage on Kotilo Deck, the second-screen app, and lets you approve or deny from there. Local connection on this computer only.",
     status: {
       off: "Off",

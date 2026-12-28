@@ -6,6 +6,7 @@
  */
 import type { PlatformFeatures } from "../lib/ipc";
 import { platformFeatures } from "../lib/platform";
+import { MODULES, moduleStates, type ModuleStates } from "../features/modules/modules";
 import type { IconName } from "./icons";
 import type { Strings } from "./i18n";
 
@@ -37,10 +38,15 @@ export const ROUTES: readonly RouteDef[] = [
   { id: "settings", icon: "settings", label: "settings", bottom: true },
 ];
 
-/** The routes this OS offers (U-2), in rail order. */
-export function visibleRoutes(): readonly RouteDef[] {
+/** Whether the route's module (D-099) is on; core routes always are. */
+export function isRouteOn(id: RouteId, modules: ModuleStates = moduleStates()): boolean {
+  return MODULES.every((m) => m.route !== id || modules[m.id]);
+}
+
+/** The routes this OS offers (U-2) whose module is on, in rail order. */
+export function visibleRoutes(modules: ModuleStates = moduleStates()): readonly RouteDef[] {
   const features = platformFeatures();
-  return ROUTES.filter((def) => !def.needs || features[def.needs]);
+  return ROUTES.filter((def) => (!def.needs || features[def.needs]) && isRouteOn(def.id, modules));
 }
 
 /** The route's global shortcut, if it has a number. */

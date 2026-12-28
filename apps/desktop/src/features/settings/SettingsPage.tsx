@@ -11,11 +11,13 @@ import type { AiSettings, HubSettings } from "../../lib/hubTypes";
 import { AiSection } from "./AiSection";
 import { NotificationAppSettings } from "./AgentsSection";
 import { MascotSection } from "./MascotSection";
+import { ModulesSection } from "./ModulesSection";
+import { MODULES, useModules, withHubModules } from "../modules/modules";
 import { QuickCommandsSection } from "./QuickCommandsSection";
 import { useMascotSettingsStore } from "./mascotSettings";
 import { AboutSection, AgentsSection, AppearanceSection, EditorSection, FilesSection, TerminalSection } from "./AppSections";
 import { Button, Notice, Page, PageHeader, TextInput } from "./controls";
-import { DictationSection, NotificationsSection, ProjectsSection, TasksSection, UsageSection, type HubSectionProps } from "./HubSections";
+import { DictationSection, NotificationsSection, ProjectsSection, UsageSection, type HubSectionProps } from "./HubSections";
 import { asAppError, useHubResource } from "./hubData";
 import { platformFeatures } from "../../lib/platform";
 import type { PlatformFeatures } from "../../lib/ipc";
@@ -35,8 +37,8 @@ export type SettingsSectionId =
   | "notifications"
   | "usage"
   | "projects"
-  | "tasks"
   | "dictation"
+  | "modules"
   | "about";
 
 /** `needs`: shown only where that OS feature exists (U-2). */
@@ -46,7 +48,6 @@ type Section = ({ id: SettingsSectionId; app: ComponentType } | { id: SettingsSe
 
 const SECTIONS: readonly Section[] = [
   { id: "appearance", app: AppearanceSection },
-  { id: "mascot", app: MascotSection, needs: "mascot" },
   { id: "editor", app: EditorSection },
   { id: "terminal", app: TerminalSection },
   { id: "quickCommands", app: QuickCommandsSection },
@@ -56,9 +57,10 @@ const SECTIONS: readonly Section[] = [
   { id: "notifications", hub: NotificationsSection },
   { id: "usage", hub: UsageSection },
   { id: "projects", hub: ProjectsSection },
-  { id: "tasks", hub: TasksSection },
-  { id: "dictation", hub: DictationSection, needs: "dictation" },
   { id: "about", app: AboutSection },
+  { id: "modules", app: ModulesSection },
+  { id: "dictation", hub: DictationSection, needs: "dictation" },
+  { id: "mascot", app: MascotSection, needs: "mascot" },
 ];
 
 function visibleSections(): readonly Section[] {
@@ -87,8 +89,6 @@ export function sectionForField(field: string): SettingsSectionId | null {
       return "notifications";
     case "usageRules":
       return "usage";
-    case "tasks":
-      return "tasks";
     case "ai":
       return "ai";
     case "dictation":
@@ -101,10 +101,12 @@ export function sectionForField(field: string): SettingsSectionId | null {
 }
 
 /** Nav groups (faint labels above the section buttons). */
-const NAV_GROUPS: readonly { key: "interface" | "agentsAi" | "workspace"; ids: readonly SettingsSectionId[] }[] = [
-  { key: "interface", ids: ["appearance", "mascot", "editor", "terminal", "quickCommands", "files"] },
+const NAV_GROUPS: readonly { key: "interface" | "agentsAi" | "workspace" | "optional"; ids: readonly SettingsSectionId[] }[] = [
+  { key: "interface", ids: ["appearance", "editor", "terminal", "quickCommands", "files"] },
   { key: "agentsAi", ids: ["agents", "ai", "notifications", "usage"] },
-  { key: "workspace", ids: ["projects", "tasks", "dictation", "about"] },
+  { key: "workspace", ids: ["projects", "about"] },
+  // A module's own section is listed while the module is on (D-099).
+  { key: "optional", ids: ["modules", "dictation", "mascot"] },
 ];
 
 /** Hub sections whose draft differs from the saved settings (for the unsaved dot). */
@@ -121,7 +123,7 @@ export function sectionsWithEdits(draft: HubSettings | null, base: HubSettings |
       const bv = (b[key] ?? {}) as Record<string, unknown>;
       for (const sub of new Set([...Object.keys(dv), ...Object.keys(bv)])) {
         if (!differs(dv[sub], bv[sub])) continue;
-        // Mascot settings are saved at once elsewhere; only the assistant's fields live in the draft.
+        // Mascot settings are saved at once elsewhere; only the assistant's shortcut lives in the draft.
         out.add(sub === "dailySummaryWithoutAi" ? "ai" : (sectionForField(`${key}.${sub}`) ?? (key === "insights" ? "usage" : key === "dictation" ? "dictation" : "mascot")));
       }
     } else {
@@ -140,7 +142,10 @@ export function SettingsPage() {
   const setSection = useSettingsPageStore((st) => st.setSection);
   const sections = visibleSections();
   const [filter, setFilter] = useState("");
-  const shown = sections.filter((x) => sectionMatches(s, x.id, filter));
+  const modules = useModules();
+  // The open section stays listed: an off module's options are reached from its Modules row.
+  const listed = (id: SettingsSectionId) => id === section || MODULES.every((m) => !m.section?.own || m.section.id !== id || modules[m.id]);
+  const shown = sections.filter((x) => listed(x.id) && sectionMatches(s, x.id, filter));
   const current = sections.find((x) => x.id === section) ?? sections[0]!;
 
   const hub = useHubResource<HubSettings>("/v1/settings");
@@ -157,16 +162,16 @@ export function SettingsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hub.data]);
 
-  // Mascot settings are saved at once elsewhere (Mascot section, the mascot's menu and drag):
-  // take their `buddy` into base and draft so a later draft save sends the current values back
-  // and the save bar doesn't count them as edits. The assistant's fields (`enabled`, `hotkey`)
-  // are edited in the draft (Settings → AI), so the draft keeps its own values for those.
-  const mascotBuddy = useMascotSettingsStore((st) => st.settings?.buddy);
+  // Mascot settings and the module switches are saved at once elsewhere (Mascot and Modules
+  // sections, the mascot's menu and drag): take them into base and draft so a later draft save
+  // sends the current values back and the save bar doesn't count them as edits. The assistant's
+  // shortcut is edited in the draft (Settings → AI), so the draft keeps its own value for it.
+  const savedNow = useMascotSettingsStore((st) => st.settings);
   useEffect(() => {
-    if (!mascotBuddy) return;
-    setBase((b) => (b ? { ...b, buddy: mascotBuddy } : b));
-    setDraft((d) => (d ? { ...d, buddy: { ...mascotBuddy, enabled: d.buddy.enabled, hotkey: d.buddy.hotkey } } : d));
-  }, [mascotBuddy]);
+    if (!savedNow) return;
+    setBase((b) => (b ? withHubModules({ ...b, buddy: savedNow.buddy }, savedNow) : b));
+    setDraft((d) => (d ? withHubModules({ ...d, buddy: { ...savedNow.buddy, hotkey: d.buddy.hotkey } }, savedNow) : d));
+  }, [savedNow]);
 
   const dirty = draft !== null && base !== null && JSON.stringify(draft) !== JSON.stringify(base);
   // Field messages from the hub's last rejection; cleared on the next edit.

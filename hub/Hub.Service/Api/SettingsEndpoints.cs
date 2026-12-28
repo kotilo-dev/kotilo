@@ -252,7 +252,7 @@ internal static class SettingsEndpoints
 
         foreach (var (name, gesture) in new[]
                  {
-                     ("dictation.hotkey", d.Hotkey), ("dictation.pasteLastHotkey", d.PasteLastHotkey), ("tasks.hotkey", s.Tasks.Hotkey), ("buddy.hotkey", s.Buddy.Hotkey),
+                     ("dictation.hotkey", d.Hotkey), ("dictation.pasteLastHotkey", d.PasteLastHotkey), ("buddy.hotkey", s.Buddy.Hotkey),
                  })
         {
             if (HotkeyGesture.Parse(gesture) is null)
@@ -264,7 +264,7 @@ internal static class SettingsEndpoints
         // The assistant's shortcut is registered next to the others: compared after parsing ("alt+ctrl+space" = "Ctrl+Alt+Space").
         if (HotkeyGesture.Parse(s.Buddy.Hotkey) is { } assistant)
         {
-            foreach (var (name, gesture) in new[] { ("dictation.hotkey", d.Hotkey), ("dictation.pasteLastHotkey", d.PasteLastHotkey), ("tasks.hotkey", s.Tasks.Hotkey) })
+            foreach (var (name, gesture) in new[] { ("dictation.hotkey", d.Hotkey), ("dictation.pasteLastHotkey", d.PasteLastHotkey) })
             {
                 if (HotkeyGesture.Parse(gesture) is { } other && (other.Modifiers, other.VirtualKey) == (assistant.Modifiers, assistant.VirtualKey))
                 {

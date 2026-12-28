@@ -24,19 +24,12 @@ describe("AssistantSettings", () => {
     useAssistantHotkeyStore.setState({ status: null });
   });
 
-  it("edits buddy.enabled and buddy.hotkey in the draft", () => {
+  it("edits buddy.hotkey in the draft; the switch is in Settings → Modules", () => {
     const d = draft();
     const update = renderRow(d);
-    fireEvent.click(screen.getByRole("checkbox", { name: /Turn on the assistant/ }));
-    expect(update.mock.calls[0]![0](d).buddy.enabled).toBe(false);
+    expect(screen.queryByRole("checkbox")).toBeNull();
     fireEvent.change(screen.getByRole("textbox", { name: "Shortcut" }), { target: { value: "Ctrl+Alt+K" } });
-    expect(update.mock.calls[1]![0](d).buddy).toEqual({ enabled: true, hotkey: "Ctrl+Alt+K" });
-  });
-
-  it("hides the shortcut while the assistant is off", () => {
-    renderRow(draft({ enabled: false }));
-    expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Open assistant" })).toBeNull();
+    expect(update.mock.calls[0]![0](d).buddy).toEqual({ enabled: true, hotkey: "Ctrl+Alt+K" });
   });
 
   it("shows the shortcut status Rust reports for this shortcut", () => {

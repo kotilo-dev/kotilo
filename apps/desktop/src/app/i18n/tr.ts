@@ -19,6 +19,7 @@ import { inboxTr } from "./inbox.tr";
 import { missionTr } from "./mission.tr";
 import { worktreesTr } from "./worktrees.tr";
 import { docsTr } from "./docs.tr";
+import { modulesTr } from "./modules.tr";
 import { contextTr } from "./context.tr";
 import { updateTr } from "./update.tr";
 import { assistantTr } from "./assistant.tr";
@@ -234,8 +235,8 @@ export const tr: Strings = {
       notifications: "Bildirimler",
       usage: "Kullanım ve maliyet",
       projects: "Projeler",
-      tasks: "Görevler",
       dictation: "Dikte",
+      modules: "Modüller",
       about: "Hakkında ve tanılama",
     },
     appliedImmediately: "Değişiklikler hemen uygulanır.",
@@ -255,7 +256,7 @@ export const tr: Strings = {
     filterLabel: "Ayarları filtrele",
     filterPlaceholder: "Ayarları filtrele…",
     noMatch: "Eşleşen ayar yok.",
-    navGroups: { interface: "Arayüz", agentsAi: "Ajanlar ve yapay zekâ", workspace: "Çalışma alanı" },
+    navGroups: { interface: "Arayüz", agentsAi: "Ajanlar ve yapay zekâ", workspace: "Çalışma alanı", optional: "İsteğe bağlı" },
     groups: { mode: "Mod", text: "Dil ve metin", window: "Pencere", general: "Genel", launch: "Başlatma komutları", notifications: "Bildirimler", deck: "Kotilo Deck" },
     agents: {
       integrations: "Ajan entegrasyonları",
@@ -335,13 +336,7 @@ export const tr: Strings = {
       gitEnabled: "Git dalını ve değişiklikleri göster",
       uncommittedThreshold: "Commit edilmemiş değişiklik şunu geçince uyar",
     },
-    tasks: {
-      hotkey: "Hızlı görev kısayolu",
-      hotkeyHint: "Genel kısayol canlı dikteyle birlikte gelecek (sonraki güncelleme).",
-      reminders: "Görevin son tarihi gelince hatırlat",
-    },
     dictation: {
-      enabled: "Dikteyi aç",
       hotkey: "Dikte kısayolu",
       pasteLastHotkey: "Son dikteyi yapıştırma kısayolu",
       hotkeyRequired: "Kısayol gerekli.",
@@ -388,7 +383,6 @@ export const tr: Strings = {
     },
     dailySummaryUseAi: "Özeti yapay zekâyla yaz (yoksa basit şablon)",
     dailySummaryOff: "Günlük özet kapalı (Ayarlar → Kullanım ve maliyet).",
-    dictationOff: "Dikte kapalı (Ayarlar → Dikte).",
     provider: "Sağlayıcı",
     model: "Model",
     modelPlaceholder: "Sağlayıcının varsayılanı",
@@ -643,6 +637,7 @@ export const tr: Strings = {
   inbox: inboxTr,
   worktrees: worktreesTr,
   docs: docsTr,
+  modules: modulesTr,
   agentContext: contextTr,
   update: updateTr,
   assistant: assistantTr,
@@ -712,7 +707,6 @@ export const tr: Strings = {
 
   companion: {
     title: "Kotilo Deck",
-    enabled: "Kotilo Deck'e bağlan",
     hint: "Ajanlarını, izin isteklerini ve bugünkü kullanımı ikinci ekran uygulaması Kotilo Deck'te gösterir; onaylamayı ya da reddetmeyi oradan da yapabilirsin. Yalnızca bu bilgisayar içinde yerel bağlantı.",
     status: {
       off: "Kapalı",

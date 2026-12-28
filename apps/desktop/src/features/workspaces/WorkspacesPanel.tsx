@@ -13,6 +13,7 @@ import { WorkspaceList } from "./WorkspaceList";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { blockedElsewhereCount } from "./panelLogic";
 import { openDocsCheck } from "../docs/docsActions";
+import { useModules } from "../modules/modules";
 import { WorktreesPanel } from "../worktrees/WorktreesPanel";
 
 const SEARCH_DEBOUNCE_MS = 150;
@@ -121,6 +122,7 @@ function IconButton({ label, onClick, disabled, children }: { label: string; onC
 
 export function WorkspacesPanel() {
   const strings = useStrings();
+  const docsOn = useModules().docs;
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const activeId = useWorkspaceStore((s) => s.activeId);
   const ready = useWorkspaceStore((s) => s.ready);
@@ -208,15 +210,17 @@ export function WorkspacesPanel() {
         <div className="flex shrink-0 flex-col gap-2 border-b border-border-subtle px-2.5 py-2">
           <div className="flex min-w-0 items-center gap-1">
             <WorkspaceSwitcher workspace={activeWorkspace} />
-            <button
-              type="button"
-              title={strings.workspaces.docsEntryTooltip}
-              aria-label={strings.workspaces.docsEntryTooltip}
-              onClick={() => openDocsCheck(activeWorkspace.id)}
-              className="h-6 shrink-0 cursor-pointer rounded-sm border-0 bg-transparent px-1.5 text-label font-semibold text-text-3 hover:bg-surface-4 hover:text-text"
-            >
-              {strings.workspaces.docsEntry}
-            </button>
+            {docsOn && (
+              <button
+                type="button"
+                title={strings.workspaces.docsEntryTooltip}
+                aria-label={strings.workspaces.docsEntryTooltip}
+                onClick={() => openDocsCheck(activeWorkspace.id)}
+                className="h-6 shrink-0 cursor-pointer rounded-sm border-0 bg-transparent px-1.5 text-label font-semibold text-text-3 hover:bg-surface-4 hover:text-text"
+              >
+                {strings.workspaces.docsEntry}
+              </button>
+            )}
             <IconButton
               label={strings.workspaces.newFileTooltip}
               disabled={trimmedFilter !== ""}

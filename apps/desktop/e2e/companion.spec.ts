@@ -123,9 +123,11 @@ for (const lang of ["en", "tr"] as const) {
     await expect(block.getByRole("status")).toHaveText(lang === "tr" ? "Kotilo Deck 1.0.1 ile bağlı" : "Connected to Kotilo Deck 1.0.1");
     await block.scrollIntoViewIfNeeded();
     await block.screenshot({ path: `test-results/screens/settings-deck-${lang}.png` });
-    // Turning it off hides the status and saves the setting.
-    await block.getByRole("checkbox").click();
-    await expect(block.getByRole("status")).toHaveCount(0);
+    // Turning the module off (Settings → Modules) hides the block.
+    await page.getByRole("button", { name: lang === "tr" ? "Modüller" : "Modules", exact: true }).click();
+    await page.getByRole("switch", { name: /Kotilo Deck/ }).click();
+    await page.getByRole("button", { name: lang === "tr" ? "Ajanlar" : "Agents", exact: true }).click();
+    await expect(block).toHaveCount(0);
     expect(errors, errors.join("\n")).toEqual([]);
   });
 }

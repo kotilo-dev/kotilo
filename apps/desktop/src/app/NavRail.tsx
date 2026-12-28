@@ -12,6 +12,7 @@ import { useRouteStore } from "../stores/routeStore";
 import { useHubStore } from "../stores/hubStore";
 import { useLayoutStore } from "../stores/layoutStore";
 import { formatKeybinding } from "../lib/keys";
+import { useModules } from "../features/modules/modules";
 
 /** Today + overdue open tasks from the hub stream; null when there are none (or for other routes). */
 function useTaskBadge(enabled: boolean): { count: number; overdue: boolean; text: string } | null {
@@ -75,7 +76,7 @@ export function NavRail() {
   const s = useStrings();
   const expanded = useLayoutStore((st) => st.layout.navExpanded);
   const toggle = useLayoutStore((st) => st.toggleNavExpanded);
-  const routes = visibleRoutes();
+  const routes = visibleRoutes(useModules());
   const toggleLabel = expanded ? s.nav.collapse : s.nav.expand;
   return (
     <nav

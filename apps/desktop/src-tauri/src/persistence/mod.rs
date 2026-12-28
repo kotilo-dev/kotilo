@@ -28,6 +28,11 @@ pub fn state_dir() -> PathBuf {
         .join(crate::brand::SLUG)
 }
 
+/// No `state.json` and no `settings.json`: Kotilo has never saved anything here.
+pub fn is_new_install(dir: &Path) -> bool {
+    !dir.join(STATE_FILE_NAME).exists() && !dir.join(SETTINGS_FILE_NAME).exists()
+}
+
 /// Loads `dir/file_name`.
 ///
 /// - Missing file → `{}`.

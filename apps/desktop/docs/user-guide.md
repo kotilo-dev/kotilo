@@ -745,8 +745,8 @@ show their state only.
 - **Privacy:** the connection stays on this computer (`127.0.0.1`). Both apps prove they know
   the key in `~/.kotilo/companion.token` without sending it, so no other program can pose as
   the deck. Kotilo needs Kotilo Deck 1.0.1 or later.
-- **Settings → Agents → Connect to Kotilo Deck** (on by default) turns it off and shows the
-  connection state. Without the deck nothing changes and nothing is reported as an error.
+- **Settings → Modules → Kotilo Deck and Pomodoro** turns the connection on or off (off on a new
+  install); Settings → Agents shows the connection state. Without the deck nothing changes and nothing is reported as an error.
 
 ## Timeline
 
@@ -866,7 +866,8 @@ wrong path there misleads every agent.
 **Open it:** **Check docs** in the workspace's right-click menu, or **Docs: Check** in the
 command palette. The Docs tab opens in the viewer and re-checks by itself when files
 change. Doc files with findings get a dot in the file tree: red for missing paths, amber
-for stale (turn the dots off in Settings → Files).
+for stale (turn the dots off in Settings → Files, or the whole
+docs check in Settings → [Modules](#modules)).
 
 **What counts as a link:** a relative Markdown link (`[api](../hub/Api.cs)`), a code
 block with `file=` in its first line (```` ```ts file=src/api.ts ````), a path in inline
@@ -1067,12 +1068,12 @@ The assistant is a small chat window for quick everyday questions ("how do I und
 commit?", "what does this regex do?"). It is a general-purpose chat: it doesn't see your
 sessions, files, terminals or usage, and the AI runs with tools off.
 
-Turn it on in **Settings → AI**, in the **Assistant** row: **Turn on the assistant**, then
-pick its **Shortcut** (default `Ctrl+Alt+Space`) and save. The shortcut works from any app
+Turn it on in **Settings → [Modules](#modules)** (off on a new install). In **Settings → AI**,
+in the **Assistant** row, pick its **Shortcut** (default `Ctrl+Alt+Space`) and save. The shortcut works from any app
 and toggles the window; **Open assistant** in the same row opens it too, and so does **Open
 assistant** in the mascot's right-click menu. If another app already uses the shortcut, the
 field says "Shortcut is used by another app" – pick a different one. It also can't be the
-same as the dictation or task shortcuts. The provider and model come from the same row.
+same as the dictation shortcuts. The provider and model come from the same row.
 
 Keys in the window:
 
@@ -1108,7 +1109,7 @@ provider for the assistant if that matters to you.
 
 Kotilo's robot snail can sit on your desktop and show your agents' combined state, so you
 can see without opening the app whether an agent needs you. It is off by default: turn it on
-in **Settings → Mascot** ("Show the robot snail on the desktop"), or with **Turn on** in the
+in **Settings → [Modules](#modules)**, or with **Turn on** in the
 one-time suggestion that appears when an agent first starts working.
 
 The snail's core and antennas take the colour of the most urgent state across all agents,
@@ -1190,11 +1191,30 @@ command palette. The section list is on the left.
 **Background service sections — saved with Save changes:** Notifications (rules,
 finished work reminder and its minutes, quiet hours, Do not disturb, notification language), Usage & costs (usage alerts,
 price table, daily summary time), Projects (todo file pattern, project folders, git
-status), Tasks (due reminders), Dictation (model, language, cleanup, outputs,
+status), Dictation (model, language, cleanup, outputs,
 history) and AI (provider and model per feature, see [AI providers](#ai-providers); endpoints
 are saved at once). These edit a draft: **Save changes** sends it and **Discard** drops it; if the
 service rejects a value, the field and its section are marked. They need the background
 service; without it they show a notice instead.
+
+### Modules
+
+Kotilo's core is agents, permissions and files. **Settings → Modules** switches the rest on and
+off, at once and without a restart:
+
+| Module | What it adds | New install |
+|---|---|---|
+| Personal tasks | The [Tasks](#tasks) page | On |
+| Dictation (Windows) | The [Dictation](#dictation) page, the microphone in the message box, `Ctrl+Alt+D` | On |
+| Docs check | File tree dots and the [Docs](#docs-check) tab | Off |
+| Assistant | The [assistant](#assistant) window, `Ctrl+Alt+Space` | Off |
+| Mascot (Windows) | The desktop [snail](#mascot) | Off |
+| Kotilo Deck and Pomodoro | The [Kotilo Deck](#kotilo-deck) connection and the timer in the status bar | Off |
+
+A module that is off has no page, no palette command, no shortcut and no background work; its
+system-wide shortcut is free for other programs. Its data and options stay and are back when you
+turn it on again. **Options** opens the module's settings. The other screens keep their `Alt`
+numbers. Updating Kotilo never turns off a module you had.
 
 Logs stay on this computer — nothing is sent automatically by any of the above.
 

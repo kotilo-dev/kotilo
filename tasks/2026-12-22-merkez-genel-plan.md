@@ -38,7 +38,7 @@ Kapsam dışı (bu işte yapılmaz):
 - [x] 1. İP2: izin kartı kalkar, ortak izin bileşeni yazılır.
 - [x] 2. İP1: Agents paneli gelen kutusuna dönüşür, Mission control Overview ile birleşir.
 - [x] 3. İP3: ajanın ürettiği dosyalar Kotilo içinde açılır, okunur, düzenlenir.
-- [ ] 4. İP4: Ayarlar › Modüller.
+- [x] 4. İP4: Ayarlar › Modüller.
 - [ ] 5. İP5: panel ayrımı, varsayılan yerleşim, kısayollar (diğerleriyle paralel yürüyebilir).
 - [ ] 6. Her adımın sonunda: ilgili görev dosyasının B. RAPOR bölümü, `tasks/todo.md` satırı, `docs/DECISIONS.md` kaydı (son kayıt D-093, yenileri D-094'ten başlar).
 

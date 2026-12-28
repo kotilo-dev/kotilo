@@ -152,6 +152,11 @@ public sealed class AppHost : IAsyncDisposable
 
     private void RefreshTaskCounts()
     {
+        if (!Settings.Tasks.Enabled)
+        {
+            return;
+        }
+
         try
         {
             var counts = Api.WorkEndpoints.TaskCounts(this, DateTimeOffset.UtcNow);
@@ -251,7 +256,8 @@ public sealed class AppHost : IAsyncDisposable
     {
         var paths = AppPaths.FromEnvironment();
         paths.EnsureCreated();
-        return new AppHost(paths, AppSettings.Load(paths.SettingsPath), Hub.Infrastructure.Platform.SecretStores.ForCurrentPlatform());
+        var settings = AppSettings.LoadOrCreate(paths.SettingsPath, hasData: File.Exists(paths.DatabasePath));
+        return new AppHost(paths, settings, Hub.Infrastructure.Platform.SecretStores.ForCurrentPlatform());
     }
 
     /// <summary>For tests: a host on explicit paths (temp folders) with an in-memory secret store (never the real vault).</summary>
@@ -298,8 +304,14 @@ public sealed class AppHost : IAsyncDisposable
 
     public void UpdateSettings(AppSettings settings)
     {
+        var tasksTurnedOn = settings.Tasks.Enabled && !Settings.Tasks.Enabled;
         Settings = settings;
         settings.Save(Paths.SettingsPath);
+        if (tasksTurnedOn)
+        {
+            RefreshTaskCounts();
+        }
+
         Usage.Rules.Options = settings.UsageRules;
         Usage.RequestRefresh();
         Projects.SetGlob(settings.TasksGlob);

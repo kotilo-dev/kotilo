@@ -19,6 +19,7 @@ import { UnsavedChangesModal } from "../viewer/UnsavedChangesModal";
 import { collectDirtyDocsForWorkspace, saveAllDirty, type DirtyDocRef } from "../viewer/unsavedChanges";
 import { openCreateWorktreeDialog } from "../worktrees/worktreeActions";
 import { openDocsCheck } from "../docs/docsActions";
+import { isModuleOn } from "../modules/modules";
 import { openAgentContext } from "../context/contextActions";
 
 interface RemoveRequest {
@@ -267,7 +268,7 @@ export function WorkspaceList() {
   function menuItems(ws: Workspace): ContextMenuItem[] {
     return [
       { label: strings.worktrees.newAgent, onClick: () => openCreateWorktreeDialog(ws.id) },
-      { label: strings.docs.contextMenu, onClick: () => openDocsCheck(ws.id) },
+      ...(isModuleOn("docs") ? [{ label: strings.docs.contextMenu, onClick: () => openDocsCheck(ws.id) }] : []),
       { label: strings.agentContext.contextMenu, onClick: () => openAgentContext(ws.id) },
       { label: strings.contextMenu.rename, onClick: () => setRenamingId(ws.id), separatorBefore: true },
       {

@@ -31,6 +31,7 @@ import { useComposerInbox } from "./composerInbox";
 import { buildReviewPrompt } from "../review/reviewNotes";
 import { openNotes, useReviewStore } from "../review/reviewStore";
 import { sendToPane } from "./sendToPane";
+import { useModules } from "../modules/modules";
 import { quickCommandsFor } from "../quickCommands/quickCommandLogic";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 import {
@@ -134,6 +135,7 @@ export function Composer({ workspaceId, tabId, paneId, agentName }: ComposerProp
   const [mention, setMention] = useState<MentionQuery | null>(null);
   const [suggestions, setSuggestions] = useState<QuickOpenItem[]>([]);
   const [selected, setSelected] = useState(0);
+  const dictationOn = useModules().dictation;
   const [dictation, setDictation] = useState<DictationState>("idle");
   const [attaching, setAttaching] = useState(false);
   const [showHint, setShowHint] = useState(false);
@@ -627,17 +629,19 @@ export function Composer({ workspaceId, tabId, paneId, agentName }: ComposerProp
             </button>
           </>
         )}
-        <button
-          type="button"
-          aria-label={micLabel}
-          title={micLabel}
-          aria-pressed={dictation === "recording"}
-          disabled={dictation === "transcribing"}
-          className={`${iconButton} ${dictation === "recording" ? "border-blocked bg-blocked-bg text-blocked-ink pulse-halo [--halo-scale:1.5]" : ""}`}
-          onClick={toggleDictation}
-        >
-          <MicIcon />
-        </button>
+        {dictationOn && (
+          <button
+            type="button"
+            aria-label={micLabel}
+            title={micLabel}
+            aria-pressed={dictation === "recording"}
+            disabled={dictation === "transcribing"}
+            className={`${iconButton} ${dictation === "recording" ? "border-blocked bg-blocked-bg text-blocked-ink pulse-halo [--halo-scale:1.5]" : ""}`}
+            onClick={toggleDictation}
+          >
+            <MicIcon />
+          </button>
+        )}
         <button
           type="button"
           aria-label={c.send}
