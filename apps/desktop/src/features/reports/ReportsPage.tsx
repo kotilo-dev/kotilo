@@ -37,9 +37,7 @@ import type {
   WaitReport,
 } from "../../lib/hubTypes";
 import { hubExport, toAppError } from "../../lib/ipc";
-import { useRouteStore } from "../../stores/routeStore";
 import { useToastStore } from "../../stores/toastStore";
-import { useSettingsPageStore } from "../settings/SettingsPage";
 import { BarChart } from "../usage/BarChart";
 import { costPath, defaultCostRange, exportFileName, hourLabel, type ExportFormat } from "./reportsLogic";
 
@@ -131,14 +129,6 @@ function DailyTab() {
         {note && (
           <div className="flex flex-wrap items-center gap-3 rounded-card border border-border-subtle bg-surface-2 px-4 py-3">
             <p className="m-0 min-w-0 flex-1 text-body text-text-3">{note}</p>
-            <Button
-              onClick={() => {
-                useSettingsPageStore.getState().setSection("ai");
-                useRouteStore.getState().navigate("settings");
-              }}
-            >
-              {s.reports.daily.setUpAi}
-            </Button>
           </div>
         )}
         <DayDetail detail={detail.data} date={date} />

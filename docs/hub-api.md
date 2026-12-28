@@ -233,7 +233,7 @@ Prompts and answers are never logged or stored; the log gets provider id, error 
 
 `errorKind`: `none`, `notInstalled`, `notLoggedIn`, `unreachable` (connection refused, DNS, TLS), `unauthorized` (HTTP 401/403), `timeout`, `failed`, `cancelled`, `notConfigured` (unknown provider, or no model for an `openai:` provider).
 
-`fullyLocal` is true when every enabled AI feature (assistant while `buddy.enabled`; daily summary while enabled and not `dailySummaryWithoutAi`; dictation cleanup while `dictation.enabled` and `aiCleanup`) uses an `openai:` provider whose base URL host is loopback (`localhost`, `*.localhost`, `127.0.0.0/8`, `::1`). Agent CLIs always count as not local.
+`fullyLocal` is true when every enabled AI feature (assistant while `buddy.enabled`; dictation cleanup while `dictation.enabled` and `aiCleanup`) uses an `openai:` provider whose base URL host is loopback (`localhost`, `*.localhost`, `127.0.0.0/8`, `::1`). Agent CLIs always count as not local.
 
 Failures keep the old behaviour: the daily summary falls back to its template, the dictation cleanup returns the raw text with `cleanupFailed`.
 

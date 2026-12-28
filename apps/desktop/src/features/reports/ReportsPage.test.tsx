@@ -43,9 +43,9 @@ beforeEach(() => {
 });
 
 describe("ReportsPage", () => {
-  it("daily tab explains that generation needs the assistant and shows the day's metrics", async () => {
+  it("daily tab says that summaries are not written yet and shows the day's metrics", async () => {
     render(<ReportsPage />);
-    expect(await screen.findByText(/aren.t being generated/)).toBeInTheDocument();
+    expect(await screen.findByText(/aren.t written yet/)).toBeInTheDocument();
     expect(await screen.findByText("47m 00s")).toBeInTheDocument();
   });
 

@@ -99,7 +99,7 @@ kısayolu yazar; `Alt+1` … `Alt+9` her yerden (terminal odaktayken bile) çal�
 | `Alt+2` | Genel bakış | Etkin blok, bugün ve bu hafta, limitler, son çıktılarıyla canlı oturumlar, proje ilerlemesi; bkz. [Genel bakış](#genel-bakış) |
 | `Alt+3` | Genel bakış | Görev kontrol Genel bakış'a taşınmadan önce onu açıyordu |
 | `Alt+4` | Kullanım | Günlük token/maliyet, 5 saatlik bloklar, dağılımlar |
-| `Alt+5` | Raporlar | Günlük özet, beklemeler, dışa aktarılabilir maliyet raporları |
+| `Alt+5` | Raporlar | Günün rakamları, beklemeler, dışa aktarılabilir maliyet raporları |
 | `Alt+6` | Projeler | Todo dosyası ilerlemesi, git durumu, görünen adlar ve müşteriler |
 | `Alt+7` | Görevler | Kendi notlarınız ve yapılacaklarınız |
 | `Alt+8` | Oturumlar | Geçmiş ve çalışan ajan oturumları; birine devam edin, bkz. [Oturumlar](#oturumlar) |
@@ -966,9 +966,8 @@ bu bölümü olmayan bir kullanıcı adaptörü "bağlam verisi yok" gösterir.
 
 ## Raporlar
 
-- **Günlük özet**: günün rakamlarıyla (etkin süre, oturumlar, token, maliyet, bekleme)
-  saklanan günlük özetler. Yeni özet üretimi sonraki bir güncellemede yapay zekâ
-  sağlayıcısıyla gelecek.
+- **Günlük özet**: günün rakamları (etkin süre, oturumlar, token, maliyet, bekleme).
+  Kotilo günün yazılı özetini henüz çıkarmıyor.
 - **Beklemeler**: son 7 günde ajanları ne kadar beklettiğiniz: toplamlar, ortalama ve
   ortanca, izin ve cevap beklemeleri, günün saatine ve projeye göre, en uzun
   beklemeler.
@@ -1046,7 +1045,7 @@ kapatılabilir).
 
 ## Yapay zekâ sağlayıcıları
 
-Kotilo'ın kendi yapay zekâ işleri – **asistan**, **günlük özet** ve **dikte
+Kotilo'ın kendi yapay zekâ işleri – **asistan** ve **dikte
 düzenleme** – Ayarlar → Yapay zekâ'da seçtiğiniz sağlayıcıda çalışır. Her özelliğin kendi
 sağlayıcısı ve isteğe bağlı bir modeli vardır; model boş kalırsa sağlayıcının varsayılanı
 kullanılır.
@@ -1209,7 +1208,7 @@ Bölüm listesi soldadır.
 
 **Arka plan servisi bölümleri — Değişiklikleri kaydet ile kaydedilir:** Bildirimler
 (kurallar, biten iş hatırlatması ve süresi, sessiz saatler, Rahatsız etme, bildirim dili), Kullanım ve maliyet
-(kullanım uyarıları, fiyat tablosu, günlük özet saati), Projeler (todo dosyası deseni,
+(kullanım uyarıları, fiyat tablosu), Projeler (todo dosyası deseni,
 proje klasörleri, git durumu), Dikte (model, dil,
 temizleme, çıktılar, geçmiş) ve Yapay zekâ (özellik başına sağlayıcı ve model, bkz.
 [Yapay zekâ sağlayıcıları](#yapay-zekâ-sağlayıcıları); uç noktalar hemen kaydedilir). Bunlar bir

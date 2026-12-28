@@ -89,7 +89,7 @@ Kontrol kod okunarak yapıldı; hiçbir şey çalıştırılmadı.
 - 2026-12-20: Raporlar ve Projeler çekirdekte kalır (kullanıcı).
 - 2026-12-20: Kotilo Deck mevcut kurulumda açık kalır; Modüller satırında kurulum notu ve bağlantı durur (kullanıcı, seçenek A).
 - 2026-12-28: Plan onaylandı. Çalışmayan kısayol ve hatırlatma alanları ekrandan kaldırılır (kullanıcı). `kotilo-docs` için itiraz gelmedi, kurulumda kalır.
-- 2026-12-28: Günlük özet Modüller listesine konmadı, çünkü anahtarı hiçbir şey yapmazdı (bulgu 10). Üretim kendiliğinden devreye alınmadı: ayar mevcut kurulumlarda açık olduğu için habersiz yapay zekâ kullanımı başlatırdı. Kullanıcıya soruluyor.
+- 2026-12-28: Günlük özet Modüller listesine konmadı, çünkü anahtarı hiçbir şey yapmazdı (bulgu 10). Üretim kendiliğinden devreye alınmadı: ayar mevcut kurulumlarda açık olduğu için habersiz yapay zekâ kullanımı başlatırdı. Kullanıcı aynı gün etkisiz ayarların kaldırılmasını istedi.
 
 ## B. RAPOR (iş bittikten sonra)
 ### Sonuç
@@ -115,15 +115,13 @@ Ayarlar › Modüller sayfası çalışıyor: altı yan özellik oradan hemen a�
 - Değişen: ayar sayfası ve bölümleri, gezinme ve komutlar, `src-tauri/src/settings`, `src-tauri/src/persistence`, hub'da `AppSettings.cs`, `AppHost.cs`, `SettingsEndpoints.cs`, `brand.json` (Deck adresi).
 
 ### Yapılmayanlar ve açık kalanlar
-- Günlük özet modülü: üretim bağlı değil (bulgu 10). Ayarlar › Kullanım ve maliyet ile Yapay zekâ bölümlerindeki özet ayarları duruyor, ama etkisiz.
+- Günlük özet üretimi bağlı değil (bulgu 10). Kullanıcı kararıyla (2026-12-28) etkisiz ayarları ekrandan, README ve kılavuzdan kaldırıldı; Raporlar günün rakamlarını göstermeyi sürdürüyor. Üretimi bağlamak ayrı bir iş.
 - Hızlı görev penceresi ve görev hatırlatması ayrı bir iş.
 
 ### ⚠ Senden beklenenler (şimdi)
 | # | Eylem | Neden | Aciliyet | İşi durduruyor mu? (Evet/Hayır) |
 |---|---|---|---|---|
-| 1 | Canlı test: `docs/manual-tests.md` MO-1, MO-2, MO-3 | Testler gerçek masaüstüne tuş gönderemez | Yüksek | Evet (paketin kapanması için) |
-| 2 | Günlük özet kararı: ayarları kaldırmak mı, üretimi ayrı bir işte bağlamak mı | Bugünkü ayarlar hiçbir şey yapmıyor | Orta | Hayır |
-| 3 | Commit onayı | Commit yalnızca istenince atılır | Orta | Hayır |
+| 1 | İstersen commit'leri push et | Push yalnızca istenince yapılır; ardından CI sonucu okunmalı | Orta | Hayır |
 
 ### Sonraki oturum için not
-Değişiklikler commit edilmedi. Canlı testten önce `dotnet build hub/AgentHub.sln` güncel olmalı (2026-12-28'de derlendi). Sonraki karar numarası D-100. Sırada İP5 var.
+İki commit atıldı (modüller ve özet ayarlarının kaldırılması); push edilmedi. Sonraki karar numarası D-100. Sırada İP5 var.

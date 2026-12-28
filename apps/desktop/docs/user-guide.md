@@ -99,7 +99,7 @@ focused):
 | `Alt+2` | Overview | The active block, today and this week, limits, every live session with its latest output, project progress — see [Overview](#overview) |
 | `Alt+3` | Overview | Opened Mission control before it became part of Overview |
 | `Alt+4` | Usage | Daily tokens/cost, 5-hour blocks, breakdowns |
-| `Alt+5` | Reports | Daily summary, waits, cost reports with export |
+| `Alt+5` | Reports | The day's numbers, waits, cost reports with export |
 | `Alt+6` | Projects | Todo-file progress, git state, display names and customers |
 | `Alt+7` | Tasks | Your own notes and to-dos |
 | `Alt+8` | Sessions | Past and running agent sessions; resume one — see [Sessions](#sessions) |
@@ -953,9 +953,8 @@ Which files an agent reads comes from the `context` section of its adapter
 
 ## Reports
 
-- **Daily summary**: stored daily summaries with the day's numbers (active time,
-  sessions, tokens, cost, waiting). Generating new summaries arrives with the AI
-  provider in a later update.
+- **Daily summary**: the day's numbers (active time, sessions, tokens, cost, waiting).
+  Kotilo does not write a text summary of the day yet.
 - **Waits**: how long you kept agents waiting over the last 7 days — totals, average
   and median, permission vs. input, by hour of day and by project, and the longest
   waits.
@@ -1031,7 +1030,7 @@ shortcut and warns when another program already uses it, and keeps the dictation
 
 ## AI providers
 
-Kotilo's own AI jobs – the **assistant**, the **daily summary** and **dictation
+Kotilo's own AI jobs – the **assistant** and **dictation
 cleanup** – run on a provider you pick in Settings → AI. Each feature has its own
 provider and an optional model; leave the model empty to use the provider's default.
 
@@ -1190,7 +1189,7 @@ command palette. The section list is on the left.
 
 **Background service sections — saved with Save changes:** Notifications (rules,
 finished work reminder and its minutes, quiet hours, Do not disturb, notification language), Usage & costs (usage alerts,
-price table, daily summary time), Projects (todo file pattern, project folders, git
+price table), Projects (todo file pattern, project folders, git
 status), Dictation (model, language, cleanup, outputs,
 history) and AI (provider and model per feature, see [AI providers](#ai-providers); endpoints
 are saved at once). These edit a draft: **Save changes** sends it and **Discard** drops it; if the

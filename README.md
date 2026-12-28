@@ -62,7 +62,7 @@ Kotilo does not replace or wrap the agents. It does not include them, does not t
 - **Composer:** write longer prompts with file mentions and saved prompts, then send them to an agent's terminal.
 - **Usage, cost and limits:** tokens and estimated cost by day, week, project, model and agent; 5-hour blocks; plan limits where the agent reports them (Codex, and Claude Code through an optional status line helper); today's usage and waiting agents in the tray; CSV/Excel export.
 - **Kotilo Deck:** when the [Kotilo Deck](https://github.com/kotilo-dev/kotilo-deck) second-screen app runs on the same computer, it shows your agents and lets you approve or deny from there; local connection only.
-- **Tasks and reports:** a personal task list, daily summaries, wait-time and cost reports.
+- **Tasks and reports:** a personal task list, wait-time and cost reports.
 - **Dictation:** push-to-talk speech-to-text with Whisper, running locally on your machine.
 - **AI providers:** the app's own AI features (assistant, summaries, dictation cleanup) use either your installed agent CLI, headless, or any OpenAI-compatible endpoint (for example Ollama or LM Studio). API keys are stored in Windows Credential Manager (not yet on Linux or macOS).
 - **Custom agents:** add any other agent CLI with an `adapter.json` file, and let it report its state through the Agent Integration Protocol.

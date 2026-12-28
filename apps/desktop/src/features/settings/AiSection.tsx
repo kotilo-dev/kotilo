@@ -125,7 +125,8 @@ export function AiSection({ draft, update, errors, commitAi }: HubSectionProps) 
     update((d) => (d.ai ? { ...d, ai: { ...d.ai, [feature]: { ...d.ai[feature], ...patch } } } : d));
 
   // A row that belongs to a module (D-099) shows while the module is on, or while it has a field to fix.
-  const moduleOn: Record<AiFeature, boolean> = { assistant: draft.buddy.enabled, dictationCleanup: draft.dictation.enabled, dailySummary: true };
+  // Nothing generates daily summaries yet (D-099), so their stored provider only shows in that second case.
+  const moduleOn: Record<AiFeature, boolean> = { assistant: draft.buddy.enabled, dictationCleanup: draft.dictation.enabled, dailySummary: false };
   const shownFeatures = AI_FEATURES.filter((f) => moduleOn[f] || Object.keys(errors).some((field) => field.startsWith(`ai.${f}.`)));
 
   const featureName = (f: AiFeature) => t.featureNames[f];
@@ -157,19 +158,8 @@ export function AiSection({ draft, update, errors, commitAi }: HubSectionProps) 
             test={tests[`f:${f}`]}
             onTest={() => void runTest(`f:${f}`, ai[f].provider, ai[f].model)}
             onChange={(patch) => setChoice(f, patch)}
-            dim={f === "dailySummary" && !draft.insights.dailySummaryEnabled}
           >
             {f === "assistant" && <AssistantSettings draft={draft} update={update} errors={errors} />}
-            {f === "dailySummary" && (
-              <>
-                <Checkbox
-                  checked={!draft.insights.dailySummaryWithoutAi}
-                  onChange={(v) => update((d) => ({ ...d, insights: { ...d.insights, dailySummaryWithoutAi: !v } }))}
-                  label={t.dailySummaryUseAi}
-                />
-                {!draft.insights.dailySummaryEnabled && <span className="text-small text-muted">{t.dailySummaryOff}</span>}
-              </>
-            )}
             {f === "dictationCleanup" && (
               <Checkbox checked={draft.dictation.aiCleanup} onChange={(aiCleanup) => update((d) => ({ ...d, dictation: { ...d.dictation, aiCleanup } }))} label={s.settingsPage.dictation.aiCleanup} />
             )}
@@ -313,7 +303,6 @@ function FeatureRow({
   onTest,
   onChange,
   children,
-  dim,
 }: {
   feature: AiFeature;
   choice: AiFeatureChoice;
@@ -326,7 +315,6 @@ function FeatureRow({
   onChange: (patch: Partial<AiFeatureChoice>) => void;
   children?: React.ReactNode;
   /** The feature is switched off elsewhere: its provider controls are disabled and faded. */
-  dim?: boolean;
 }) {
   const options: { value: string; label: string }[] = [
     ...cli.map((p) => ({ value: p.id, label: p.verified ? t.cliOption(p.displayName) : t.cliOptionUnverified(p.displayName) })),
@@ -345,7 +333,7 @@ function FeatureRow({
         <span className="text-small text-muted">{t.featureHints[feature]}</span>
       </div>
       {children}
-      <fieldset disabled={dim} className="m-0 grid min-w-0 items-start gap-3 border-0 p-0 disabled:opacity-50 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+      <fieldset className="m-0 grid min-w-0 items-start gap-3 border-0 p-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <Field label={t.provider} error={errors[`ai.${feature}.provider`]}>
           {(ids) => <Select {...ids} value={choice.provider} onChange={(provider) => onChange({ provider })} options={options} />}
         </Field>

@@ -62,11 +62,10 @@ export function findEndpoint(ai: AiSettings, name: string): AiProviderSettings |
   return ai.providers.find((p) => p.name.toLowerCase() === name.toLowerCase());
 }
 
-/** The features that would call a provider with the current toggles (hub `EnabledFeatures`). */
+/** The features that would call a provider with the current toggles (hub `EnabledFeatures`); nothing generates daily summaries yet. */
 export function enabledFeatures(s: HubSettings): AiFeature[] {
   const out: AiFeature[] = [];
   if (s.buddy.enabled) out.push("assistant");
-  if (s.insights.dailySummaryEnabled && !s.insights.dailySummaryWithoutAi) out.push("dailySummary");
   if (s.dictation.enabled && s.dictation.aiCleanup) out.push("dictationCleanup");
   return out;
 }

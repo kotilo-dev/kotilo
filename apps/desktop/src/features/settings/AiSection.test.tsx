@@ -83,6 +83,7 @@ describe("Settings → AI", () => {
   });
 
   it("lists agent CLIs (unverified badge) and endpoints (local, key saved), not fully local", async () => {
+    current.buddy.enabled = true;
     renderAi();
     expect(await screen.findByText("Gemini CLI")).toBeInTheDocument();
     expect(screen.getByText("Claude Code", { selector: "span" })).toBeInTheDocument();
@@ -95,8 +96,9 @@ describe("Settings → AI", () => {
   });
 
   it("shows Fully local once every enabled feature uses the loopback endpoint (unsaved draft)", async () => {
+    current.buddy.enabled = true;
     renderAi();
-    const select = within(await screen.findByText(t.featureNames.dailySummary).then(() => featureCard(t.featureNames.dailySummary))).getByLabelText(t.provider);
+    const select = within(await screen.findByText(t.featureNames.assistant).then(() => featureCard(t.featureNames.assistant))).getByLabelText(t.provider);
     fireEvent.change(select, { target: { value: "openai:ollama" } });
     expect(await screen.findByText(t.fullyLocal)).toBeInTheDocument();
     expect(screen.getByText(t.fullyLocalTooltip)).toBeInTheDocument();
@@ -216,14 +218,14 @@ describe("Settings → AI", () => {
     expect(sectionForField("ai.providers[0].baseUrl")).toBe("ai");
   });
 
-  it("the daily summary and dictation toggles edit the same settings as their own sections", async () => {
+  it("the dictation toggle edits the same setting as its own section; the daily summary has no row", async () => {
     renderAi();
     const dictation = await screen.findByText(t.featureNames.dictationCleanup).then(() => featureCard(t.featureNames.dictationCleanup));
     fireEvent.click(within(dictation).getByLabelText(strings.settingsPage.dictation.aiCleanup));
-    fireEvent.click(screen.getByLabelText(t.dailySummaryUseAi));
+    expect(screen.queryByText(t.featureNames.dailySummary)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: strings.settingsPage.save }));
     await waitFor(() => expect(current.dictation.aiCleanup).toBe(false));
-    expect(current.insights.dailySummaryWithoutAi).toBe(true);
+    expect(current.insights).toEqual(SETTINGS.insights);
   });
 
   it("the Dictation section names the cleanup provider and links to Settings → AI", async () => {

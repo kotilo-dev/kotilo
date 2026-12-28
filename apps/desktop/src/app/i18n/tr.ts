@@ -321,9 +321,6 @@ export const tr: Strings = {
       pricingOutput: "Çıktı / M",
       pricingCacheRead: "Önbellek okuma / M",
       pricingEmpty: "Fiyat yüklenmedi.",
-      dailySummary: "Günlük özet",
-      dailySummaryEnabled: "Günlük özet hazırla",
-      dailySummaryTime: "Saat",
     },
     projects: {
       tasksGlob: "Todo dosyası kalıbı",
@@ -381,8 +378,6 @@ export const tr: Strings = {
       dailySummary: "Gün sonu özetini etkinliğinizden yazar (yalnızca sayılar ve proje adları).",
       dictationCleanup: "Dikte edilen metni toparlar (noktalama, dolgu sözcükleri, üslup).",
     },
-    dailySummaryUseAi: "Özeti yapay zekâyla yaz (yoksa basit şablon)",
-    dailySummaryOff: "Günlük özet kapalı (Ayarlar → Kullanım ve maliyet).",
     provider: "Sağlayıcı",
     model: "Model",
     modelPlaceholder: "Sağlayıcının varsayılanı",
@@ -548,8 +543,7 @@ export const tr: Strings = {
     daily: {
       list: "Özetler",
       empty: "Henüz günlük özet yok",
-      clientRequired: "Yeni özetler oluşturulmuyor: bağlı bir yapay zekâ sağlayıcısı yok. Kayıtlı özetler yine de gösterilir.",
-      setUpAi: "Yapay zekâ ayarlarını aç",
+      clientRequired: "Günlük özetler henüz yazılmıyor. Günün rakamları ve varsa kayıtlı özetler gösterilir.",
       unavailable: (reason: string) => `Özetler şu an oluşturulamıyor (${reason}).`,
       metrics: "Günün özeti",
       activeTime: "Aktif",

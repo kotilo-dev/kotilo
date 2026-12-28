@@ -24,10 +24,11 @@ const AI: AiSettings = {
   dictationCleanup: { provider: "openai:ollama", model: null },
 };
 
-function settings(ai: AiSettings, toggles: { buddy?: boolean; summary?: boolean; withoutAi?: boolean; dictation?: boolean; cleanup?: boolean } = {}): HubSettings {
+function settings(ai: AiSettings, toggles: { buddy?: boolean; dictation?: boolean; cleanup?: boolean } = {}): HubSettings {
   return {
     buddy: { enabled: toggles.buddy ?? false },
-    insights: { dailySummaryEnabled: toggles.summary ?? true, dailySummaryWithoutAi: toggles.withoutAi ?? false },
+    // On in every existing install, but nothing generates summaries: never counted.
+    insights: { dailySummaryEnabled: true, dailySummaryWithoutAi: false },
     dictation: { enabled: toggles.dictation ?? true, aiCleanup: toggles.cleanup ?? true },
     ai,
   } as unknown as HubSettings;
@@ -56,18 +57,19 @@ describe("aiSettings", () => {
   });
 
   it("enabled features follow the toggles", () => {
-    expect(enabledFeatures(settings(AI, { buddy: true }))).toEqual(["assistant", "dailySummary", "dictationCleanup"]);
-    expect(enabledFeatures(settings(AI, { withoutAi: true, cleanup: false }))).toEqual([]);
-    expect(enabledFeatures(settings(AI, { summary: false, dictation: false }))).toEqual([]);
+    expect(enabledFeatures(settings(AI, { buddy: true }))).toEqual(["assistant", "dictationCleanup"]);
+    expect(enabledFeatures(settings(AI, { cleanup: false }))).toEqual([]);
+    expect(enabledFeatures(settings(AI, { dictation: false }))).toEqual([]);
   });
 
   it("fully local only when every enabled feature uses a loopback endpoint", () => {
     expect(isFullyLocal(settings(AI))).toBe(true);
     // The assistant on an agent CLI counts once it is on.
     expect(isFullyLocal(settings(AI, { buddy: true }))).toBe(false);
-    expect(isFullyLocal(settings({ ...AI, dailySummary: { provider: "openai:remote", model: "gpt" } }))).toBe(false);
+    expect(isFullyLocal(settings({ ...AI, dictationCleanup: { provider: "openai:remote", model: "gpt" } }))).toBe(false);
+    expect(isFullyLocal(settings({ ...AI, dailySummary: { provider: "openai:remote", model: "gpt" } }))).toBe(true);
     // Nothing enabled: nothing leaves the computer.
-    expect(isFullyLocal(settings(AI, { summary: false, cleanup: false }))).toBe(true);
+    expect(isFullyLocal(settings(AI, { cleanup: false }))).toBe(true);
   });
 
   it("validates endpoints and feature choices with the hub's field keys", () => {

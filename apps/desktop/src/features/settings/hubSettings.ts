@@ -76,7 +76,6 @@ export function validateHubSettings(s: HubSettings, t: Strings["settingsPage"], 
   if (s.buddy.enabled && s.buddy.hotkey.trim() === "") errors["buddy.hotkey"] = t.dictation.hotkeyRequired;
   range("dictation.maxMinutes", s.dictation.maxMinutes, 1, 60);
   range("insights.uncommittedThreshold", s.insights.uncommittedThreshold, 1, 10_000);
-  if (!isTimeOfDay(s.insights.dailySummaryTime)) errors["insights.dailySummaryTime"] = t.timeError;
   Object.assign(errors, validateWatchRules(s.watch?.rules ?? [], w));
   return errors;
 }

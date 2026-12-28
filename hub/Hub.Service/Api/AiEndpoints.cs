@@ -142,17 +142,12 @@ internal static class AiEndpoints
         });
     }
 
-    /// <summary>The features that would call a provider with the current toggles.</summary>
+    /// <summary>The features that would call a provider with the current toggles. Nothing generates daily summaries yet, so they do not count.</summary>
     public static IEnumerable<AiFeature> EnabledFeatures(AppSettings s)
     {
         if (s.Buddy.Enabled)
         {
             yield return AiFeature.Assistant;
-        }
-
-        if (s.Insights.DailySummaryEnabled && !s.Insights.DailySummaryWithoutAi)
-        {
-            yield return AiFeature.DailySummary;
         }
 
         if (s.Dictation.Enabled && s.Dictation.AiCleanup)

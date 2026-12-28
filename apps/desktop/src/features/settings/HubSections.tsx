@@ -213,14 +213,6 @@ export function UsageSection({ draft, update, errors }: HubSectionProps) {
       </div>
 
       <div className="flex flex-col gap-3">
-        <SectionLabel>{t.dailySummary}</SectionLabel>
-        <Checkbox checked={draft.insights.dailySummaryEnabled} onChange={(v) => update((d) => ({ ...d, insights: { ...d.insights, dailySummaryEnabled: v } }))} label={t.dailySummaryEnabled} />
-        <Field label={t.dailySummaryTime} error={errors["insights.dailySummaryTime"]}>
-          {(ids) => <TextInput {...ids} type="time" className="w-32" value={draft.insights.dailySummaryTime} onChange={(v) => update((d) => ({ ...d, insights: { ...d.insights, dailySummaryTime: v } }))} />}
-        </Field>
-      </div>
-
-      <div className="flex flex-col gap-3">
         <SectionLabel>{t.pricing}</SectionLabel>
         <span className="text-small text-muted">{t.pricingHint}</span>
         {pricing.data && (

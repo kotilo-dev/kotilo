@@ -77,7 +77,6 @@ export const useSettingsPageStore = create<{ section: SettingsSectionId; setSect
 /** Section that shows a settings field, by the field path's first segment (hub `fields` keys). */
 export function sectionForField(field: string): SettingsSectionId | null {
   if (field === "tasksGlob" || field === "insights.uncommittedThreshold") return "projects";
-  if (field === "insights.dailySummaryTime") return "usage";
   if (field === "insights.gitEnabled") return "projects";
   if (field === "dictation.aiCleanup") return "ai";
   // M7: the assistant's on/off and shortcut sit in the AI section; the rest of `buddy` is the mascot.
@@ -124,7 +123,7 @@ export function sectionsWithEdits(draft: HubSettings | null, base: HubSettings |
       for (const sub of new Set([...Object.keys(dv), ...Object.keys(bv)])) {
         if (!differs(dv[sub], bv[sub])) continue;
         // Mascot settings are saved at once elsewhere; only the assistant's shortcut lives in the draft.
-        out.add(sub === "dailySummaryWithoutAi" ? "ai" : (sectionForField(`${key}.${sub}`) ?? (key === "insights" ? "usage" : key === "dictation" ? "dictation" : "mascot")));
+        out.add(sectionForField(`${key}.${sub}`) ?? (key === "insights" ? "projects" : key === "dictation" ? "dictation" : "mascot"));
       }
     } else {
       out.add(sectionForField(key) ?? "notifications");

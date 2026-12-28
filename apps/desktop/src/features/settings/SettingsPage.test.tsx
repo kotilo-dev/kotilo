@@ -255,7 +255,6 @@ describe("SettingsPage", () => {
     expect(sectionForField("rules.minTurnForCompleted")).toBe("notifications");
     expect(sectionForField("quietHours.start")).toBe("notifications");
     expect(sectionForField("usageRules.resetMargin")).toBe("usage");
-    expect(sectionForField("insights.dailySummaryTime")).toBe("usage");
     expect(sectionForField("insights.uncommittedThreshold")).toBe("projects");
     expect(sectionForField("tasksGlob")).toBe("projects");
     expect(sectionForField("dictation.model")).toBe("dictation");

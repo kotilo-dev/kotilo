@@ -50,7 +50,7 @@ Preparation: `npm --prefix apps/desktop run tauri dev`; the agent installed and 
 |---|---|---|
 | P1 | Settings → AI → Test for each installed agent CLI | ok + latency; no files appear in the agent's session list for the test (scratch folder runs are skipped). OpenCode needs a provider other than its free "Console" tier, which refuses headless runs; Qwen and Gemini answer "not signed in" until you sign in once |
 | P2 | Add an Ollama endpoint with a dummy key, Test, then Remove key | Key appears in Windows Credential Manager as `agent-hub/ai/<name>` and is gone after removal; `settings.json` and the hub log never contain it |
-| P3 | Daily summary and dictation cleanup on the Ollama endpoint | "Fully local" badge; summary and cleanup work with the network cable unplugged |
+| P3 | Assistant (if on) and dictation cleanup on the Ollama endpoint | "Fully local" badge; cleanup works with the network cable unplugged |
 
 ## Mission control, timeline, composer, split pane (M4, `apps/desktop/src/features/{mission,timeline,composer}/`, `features/terminal/`)
 

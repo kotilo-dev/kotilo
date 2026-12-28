@@ -41,7 +41,7 @@ export function sectionTexts(s: Strings, id: SettingsSectionId): string[] {
     case "notifications":
       return [name, ...values(t.notifications, ["language", "rules", "quietHours", "dnd", "waitingPermission", "waitingInput", "completed", "stale", "reminder", "contextHigh"]), st.agents.notifications, st.agents.awaySummary, ...values(s.watch.settings, ["title", "enabled", "builtins", "userRules", "add", "test", "projects"])];
     case "usage":
-      return [name, ...values(t.usage, ["rules", "dailyCost", "pricing", "dailySummary"])];
+      return [name, ...values(t.usage, ["rules", "dailyCost", "pricing"])];
     case "projects":
       return [name, ...values(t.projects, ["tasksGlob", "folders", "git", "uncommittedThreshold"])];
     case "modules":

@@ -328,9 +328,6 @@ export const en = {
       pricingOutput: "Output / M",
       pricingCacheRead: "Cache read / M",
       pricingEmpty: "No prices loaded.",
-      dailySummary: "Daily summary",
-      dailySummaryEnabled: "Prepare a daily summary",
-      dailySummaryTime: "At",
     },
     projects: {
       tasksGlob: "Todo file pattern",
@@ -389,8 +386,6 @@ export const en = {
       dailySummary: "Writes the end-of-day summary from your activity (counts and project names only).",
       dictationCleanup: "Tidies dictated text (punctuation, filler words, style).",
     },
-    dailySummaryUseAi: "Write the summary with AI (otherwise a plain template)",
-    dailySummaryOff: "The daily summary is off (Settings → Usage & costs).",
     provider: "Provider",
     model: "Model",
     modelPlaceholder: "Provider default",
@@ -561,8 +556,7 @@ export const en = {
     daily: {
       list: "Summaries",
       empty: "No daily summaries yet",
-      clientRequired: "New summaries aren't being generated: no AI provider is connected. Stored summaries are still shown.",
-      setUpAi: "Set up in Settings → AI",
+      clientRequired: "Daily summaries aren't written yet. The day's numbers and any stored summaries are shown.",
       unavailable: (reason: string) => `Summaries can't be generated right now (${reason}).`,
       metrics: "Day at a glance",
       activeTime: "Active",
