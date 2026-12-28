@@ -109,7 +109,7 @@ function Totals({ report }: { report: ContextReport }) {
   const t = useStrings().agentContext;
   const { totals } = report;
   return (
-    <div className="flex flex-col gap-1 border-b border-border-subtle bg-surface-1 px-4 py-2" data-testid="context-totals">
+    <div className="flex flex-col gap-1 border-b border-border-subtle bg-surface-3 px-4 py-2" data-testid="context-totals">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span className="font-mono text-body font-semibold text-text">{t.alwaysTotal(formatTokenEstimate(totals.alwaysTokens))}</span>
         <span className="font-mono text-small text-text-2">{t.onDemandTotal(formatTokenEstimate(totals.onDemandTokens))}</span>

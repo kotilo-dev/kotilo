@@ -220,7 +220,7 @@ export function HelpModal() {
       }}
     >
       <div
-        className="flex h-[85vh] w-[90vw] flex-col overflow-hidden rounded border border-border bg-surface-1 shadow-lg"
+        className="flex h-[85vh] w-[90vw] flex-col overflow-hidden rounded border border-border bg-surface-2 shadow-lg"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
           <h2 className="m-0 text-title font-semibold text-text">{strings.help.dialogLabel}</h2>

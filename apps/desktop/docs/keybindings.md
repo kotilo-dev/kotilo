@@ -15,6 +15,10 @@ Every shortcut below falls into one of three buckets:
 - **Terminal-local** — only meaningful (and only handled) while a terminal is
   focused; it never reaches the app's command registry.
 
+`Ctrl+B` and `Ctrl+J` are **not-terminal** too: a focused terminal gets them, so the tmux
+prefix and an agent CLI's new line work. `Ctrl+Shift+B` and `Ctrl+Shift+J` toggle the
+columns from everywhere. (On macOS `Cmd+B` and `Cmd+J` stay global.)
+
 This matters most for `Ctrl+P`: with a terminal focused, `Ctrl+P` is sent to the
 shell/program instead of opening quick open — this is deliberate, so that
 an agent CLI's own `Ctrl+P` binding (and a shell's own history-search binding)
@@ -25,8 +29,8 @@ contrast, are **global** and always open, even with a terminal focused.
 
 | Shortcut | Action |
 |---|---|
-| `Ctrl+B` | Toggle the left column (Workspaces/Agents) |
-| `Ctrl+J` | Toggle the Terminal column |
+| `Ctrl+Shift+B` | Toggle the left column (Inbox/Workspaces); outside a terminal also `Ctrl+B` |
+| `Ctrl+Shift+J` | Toggle the Terminal column; outside a terminal also `Ctrl+J` |
 | `Ctrl+Shift+U` | Toggle the Viewer column |
 | `` Ctrl+` `` | Focus the active workspace's terminal (creates one if none exists) |
 | `Ctrl+1` … `Ctrl+9` | Switch to the Nth workspace |
@@ -119,10 +123,10 @@ These only apply while a terminal is focused.
 
 The following are handled by Kotilo (not sent to the shell) even while a terminal
 is focused — see [Scope model](#scope-model):
-`Ctrl+B`, `Ctrl+J`, `Ctrl+Shift+U`, `` Ctrl+` ``, `Ctrl+Shift+A`, `Ctrl+1`–`Ctrl+9`, `Alt+1`–`Alt+9`,
+`Ctrl+Shift+B`, `Ctrl+Shift+J`, `Ctrl+Shift+U`, `` Ctrl+` ``, `Ctrl+Shift+A`, `Ctrl+1`–`Ctrl+9`, `Alt+1`–`Alt+9`,
 `Ctrl+Tab`, `Ctrl+Shift+Tab`, `Ctrl+Shift+P`, `Ctrl+,`, `F1`.
 
-Everything else — including `Ctrl+P`, `Ctrl+S`, `Ctrl+W`, `Ctrl+Shift+M`, and any key
+Everything else — including `Ctrl+B`, `Ctrl+J`, `Ctrl+P`, `Ctrl+S`, `Ctrl+W`, `Ctrl+Shift+M`, and any key
 not listed above — passes straight through to the shell/program running in the
 terminal.
 

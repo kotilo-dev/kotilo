@@ -100,7 +100,7 @@ export function ContextMenu({ state, onClose }: ContextMenuProps) {
   };
 
   return (
-    <div ref={ref} role="menu" onKeyDown={handleMenuKey} className="z-50 min-w-[200px] rounded border border-border bg-surface-1 py-1 text-xs text-text shadow-lg" style={style}>
+    <div ref={ref} role="menu" onKeyDown={handleMenuKey} className="z-50 min-w-[200px] rounded border border-border bg-surface-4 py-1 text-xs text-text shadow-lg" style={style}>
       {state.items.map((item, i) => (
         <div key={`${i}:${item.label}`}>
           {item.separatorBefore && <div className="my-1 border-t border-border" />}
@@ -113,7 +113,7 @@ export function ContextMenu({ state, onClose }: ContextMenuProps) {
               item.onClick();
               if (!item.keepOpen) onClose();
             }}
-            className={`block w-full bg-transparent px-3 py-1 text-left enabled:hover:bg-surface-4 focus-visible:outline-none enabled:focus-visible:bg-surface-4 disabled:opacity-40 ${
+            className={`block w-full bg-transparent px-3 py-1 text-left enabled:hover:bg-surface-selected focus-visible:outline-none enabled:focus-visible:bg-surface-selected disabled:opacity-40 ${
               item.danger ? "text-blocked-ink" : ""
             }`}
           >

@@ -236,6 +236,8 @@ mockIPC(
     if (cmd.startsWith("fs_outside_")) return filesFx.outsideCommand(cmd, args);
     switch (cmd) {
       case "load_state":
+        // `?fresh`: a new install has no state file yet.
+        if (new URLSearchParams(location.search).has("fresh")) return {};
         return { ui: { language }, layout: {}, ...(restoreAgent ? { terminals: restoredTerminals } : {}) };
       case "save_state_slice":
         return null;

@@ -18,15 +18,17 @@
 | Token | Değer | Kullanım |
 |---|---|---|
 | `--bg` | `#0b0c0f` | Pencere zemini |
-| `--surface-1` | `#0f1014` | Kenar çubukları, raylar |
-| `--surface-2` | `#111318` | Panel / kart gövdesi |
-| `--surface-3` | `#14161b` | Panel başlığı, giriş kutusu |
-| `--surface-4` | `#181a20` | Seçili kart, açılır kartlar |
-| `--surface-5` | `#1b1e24` | İkon butonları, rozetler |
-| `--track` | `#22252d` | İlerleme çubuğu zemini |
+| `--surface-1` | `#0b0c0f` | Zemin düzlemi: gezinme rayı, durum çubuğu (`--bg` ile aynı renk; saydam pencerede dolu kalır) |
+| `--surface-2` | `#1a1b1f` | Panel düzlemi: panel adası, kart gövdesi, diyalog |
+| `--surface-3` | `#1e1f23` | Panel başlığı |
+| `--surface-4` | `#25272c` | Yükseltilmiş düzlem: panel içindeki kart, seçili öğe, menü, bildirim |
+| `--surface-5` | `#2b2d32` | İkon butonları, rozetler |
+| `--track` | `#31343b` | İlerleme çubuğu zemini |
 | `--terminal-bg` | `#0e1014` | Terminal ve kod alanı |
-| `--border` | `rgba(255,255,255,0.06)` | Ayırıcılar |
-| `--border-strong` | `rgba(255,255,255,0.08)` | Kontroller |
+| `--border` | `rgba(255,255,255,0.10)` | Aynı düzlemdeki bölmeler |
+| `--border-strong` | `rgba(255,255,255,0.12)` | Kontroller |
+
+**Üç düzlem (D-100):** zemin, panel, yükseltilmiş. Komşu düzlemler arasında en az 1,13:1 kontrast vardır; koyu temada terminal, panelinden en az 1,08:1 koyudur. Tema kataloğu aynı kuralı `derive.ts` içinde uygular. `catalogue.test.ts` ve `designRules.test.ts` denetler.
 
 ### 2.2 Metin
 
@@ -34,9 +36,9 @@
 |---|---|---|
 | `--text` | `#e7e9ee` | Birincil |
 | `--text-2` | `#c9ccd4` | İkincil yoğun |
-| `--text-3` | `#a3a8b4` | Etiket |
-| `--text-muted` | `#7d8290` | Açıklama, meta |
-| `--text-faint` | `#6f7480` | Bölüm başlığı (uppercase), ipucu |
+| `--text-3` | `#b1b5c0` | Etiket |
+| `--text-muted` | `#969aa6` | Açıklama, meta |
+| `--text-faint` | `#7d818d` | Bölüm başlığı (uppercase), ipucu |
 
 `--text-faint` yalnızca ≥11px büyük harfli başlıkta veya dekoratif metinde; gövde metninde en az `--text-muted` (4.5:1 kontrast hedefi).
 
@@ -93,7 +95,8 @@ v1'de tanımlanacak; token adları aynı kalır, değerler `[data-theme="light"]
 - 4px temel ızgara. Sık kullanılan: 4, 6, 8, 10, 12, 14, 16, 18, 22, 28, 32.
 - Panel iç boşluğu 12–16px; terminal iç boşluğu **18px 22px** (terminalin "ürün" hissi için kritik).
 - Köşe yarıçapı: 4 (rozet), 6–7 (küçük kontrol), 8–9 (buton, avatar), 10 (kart), 12 (panel), 14 (izin kartı, görev kartı).
-- Katmanlı derinlik (2026-11-26): üç düzlem – ray, sayfa, yükseltilmiş kart – ve içe gömük terminal/önizleme. Kart (`rounded-card`/`rounded-sheet` + `bg-surface-2`): üstte `--surface-3`'ten `--surface-2`'ye 56px'lik geçiş, `--border-strong` çerçeve, 1px iç üst ışık (`--elev-highlight`) ve hafif temas gölgesi (`0 1px 2px` + `0 8px 24px -12px`, `--elev-shade`). Görev kontrol önizlemesi içe gölgeli. Birincil ve ikincil butonlarda 1px üst ışık. Değerler palet token'larından türetilir (`index.css` "Surface depth"), başka paletlerde ve açık temada da çalışır.
+- Panel adaları (D-100, `.panel-island`): çalışma ekranındaki paneller arasında 6px boşluk, köşe 10; ayrımı kenarlık değil aradan görünen zemin yapar. Klavye odağının bulunduğu panelin başlığında solda 3px vurgu çizgisi durur (`data-panel-header`). Saydam pencerede adanın dolgusu yoktur, ince çerçevesi vardır.
+- Katmanlı derinlik (2026-11-26): üç düzlem – zemin, panel, yükseltilmiş – ve içe gömük terminal/önizleme. Kart (`rounded-card`/`rounded-sheet` + `bg-surface-2`): üstte `--surface-3`'ten `--surface-2`'ye 56px'lik geçiş, `--border-strong` çerçeve, 1px iç üst ışık (`--elev-highlight`) ve hafif temas gölgesi (`0 1px 2px` + `0 8px 24px -12px`, `--elev-shade`). Görev kontrol önizlemesi içe gölgeli. Birincil ve ikincil butonlarda 1px üst ışık. Değerler palet token'larından türetilir (`index.css` "Surface depth"), başka paletlerde ve açık temada da çalışır.
 - Yüzen öğe gölgesi: İzin kartı `0 18px 50px rgba(0,0,0,.55)`. Durum halesi: `0 0 0 4px <status @ 0.05–0.08>` + gerekirse `0 0 40px <status @ 0.10>`.
 - Modal arka perdesi: `--scrim` (`bg-scrim`; koyu `rgba(0,0,0,.5)`, açık `rgba(15,20,35,.3)`) – tüm diyaloglar, Yardım, komut paleti.
 - Pencere: Windows 11'de Mica (Tauri `window-vibrancy`), Mac'te vibrancy; desteklenmezse `--bg`.

@@ -513,7 +513,7 @@ export function PdfView({ workspaceId, rel }: RendererProps) {
           ref={scrollAreaRef}
           tabIndex={0}
           onKeyDown={handleKeyDown}
-          className="min-h-0 flex-1 overflow-auto bg-surface-1 p-3 outline-none"
+          className="min-h-0 flex-1 overflow-auto bg-bg p-3 outline-none"
         >
           {pdfDoc &&
             Array.from({ length: numPages }, (_, i) => i + 1).map((n) => (

@@ -95,7 +95,7 @@ for (const theme of ["dark", "light"] as const) {
 
   test(`permission answered from the header with the left column hidden · ${theme}`, async ({ page }) => {
     const errors = await open(page, `theme=${theme}`);
-    await page.keyboard.press("Control+b");
+    await page.keyboard.press("Control+Shift+B");
     await claudeAsks(page);
     await expect(pill(page)).toBeVisible();
     await page.waitForTimeout(400);

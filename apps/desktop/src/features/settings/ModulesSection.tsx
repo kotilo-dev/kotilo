@@ -75,7 +75,7 @@ export function ModulesSection() {
             );
           })}
         </ul>
-        <aside aria-labelledby="modules-summary" className="hidden flex-col gap-2 rounded-card border border-border-subtle bg-surface-1 p-4 xl:flex">
+        <aside aria-labelledby="modules-summary" className="hidden flex-col gap-2 rounded-card border border-border-subtle bg-surface-2 p-4 xl:flex">
           <SectionLabel id="modules-summary">{t.summary.title}</SectionLabel>
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
             {visibleRoutes(on)

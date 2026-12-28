@@ -25,7 +25,7 @@ function ViewerTabItem({ workspaceId, tab, active, onActivate, onRequestClose }:
 
   return (
     <div
-      className={`flex h-full shrink-0 items-center gap-1 border-r border-border px-2 text-xs ${active ? "bg-bg" : "bg-transparent"} ${
+      className={`flex h-full shrink-0 items-center gap-1 border-r border-border px-2 text-xs ${active ? "bg-terminal" : "bg-transparent"} ${
         tab.missing ? "text-blocked" : "text-text"
       } ${tab.pinned ? "not-italic" : "italic"}`}
       title={tab.context ? strings.agentContext.tabTitle : tab.docs ? strings.docs.tabTitle : tab.missing ? `${displayPath(tab.rel)} — ${strings.viewer.deletedOnDisk}` : displayPath(tab.rel)}

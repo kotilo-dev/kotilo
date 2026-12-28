@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { appThemes, groupByFamily, themeById, THEMES } from "./catalogue";
-import { contrast, ensureContrast, isHex, mix, parseHex } from "./color";
-import { THEME_TOKEN_NAMES, terminalColorsOf, themeTokens } from "./derive";
+import { contrast, ensureContrast, isHex, luminance, mix, parseHex } from "./color";
+import { THEME_TOKEN_NAMES, terminalColorsOf, themeTokens, PLANE_CONTRAST, WELL_CONTRAST } from "./derive";
 import { PALETTES } from "./palette";
 import { applyAppTheme, applyAppearance } from "./applyTheme";
 import { resolveAppTheme, useResolvedTheme } from "./resolvedTheme";
@@ -101,9 +101,9 @@ describe("token derivation + contrast (whole catalogue)", () => {
     }
   });
 
-  it.each(derived.map((t) => [t.id, t] as const))("%s meets the contrast targets on bg and panels", (_id, t) => {
+  it.each(derived.map((t) => [t.id, t] as const))("%s meets the contrast targets on every plane", (_id, t) => {
     const tk = themeTokens(t)!;
-    for (const ground of [hex(tk["--bg"]), hex(tk["--surface-2"])]) {
+    for (const ground of [hex(tk["--bg"]), hex(tk["--surface-2"]), hex(tk["--surface-4"]), hex(tk["--surface-5"])]) {
       expect(contrast(hex(tk["--text"]), ground)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(hex(tk["--text-2"]), ground)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(hex(tk["--text-muted"]), ground)).toBeGreaterThanOrEqual(4.5);
@@ -127,6 +127,18 @@ describe("token derivation + contrast (whole catalogue)", () => {
       } else {
         expect(l(tk["--surface-2"]), t.id).toBeGreaterThan(l(tk["--bg"]));
         expect(l(tk["--surface-5"]), t.id).toBeLessThan(l(tk["--surface-2"]));
+      }
+    }
+  });
+
+  it("planes stand apart, and a dark terminal is darker than its panel (D-100)", () => {
+    for (const t of derived) {
+      const tk = themeTokens(t)!;
+      expect(contrast(tk["--bg"], tk["--surface-2"]), t.id).toBeGreaterThanOrEqual(PLANE_CONTRAST);
+      expect(contrast(tk["--surface-2"], tk["--surface-4"]), t.id).toBeGreaterThanOrEqual(PLANE_CONTRAST);
+      if (t.kind === "dark") {
+        expect(luminance(tk["--terminal-bg"]), t.id).toBeLessThan(luminance(tk["--surface-2"]));
+        expect(contrast(tk["--terminal-bg"], tk["--surface-2"]), t.id).toBeGreaterThanOrEqual(WELL_CONTRAST);
       }
     }
   });

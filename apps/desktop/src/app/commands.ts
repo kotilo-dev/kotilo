@@ -25,8 +25,8 @@ export interface Command {
    */
   keybinding?: string;
   /**
-   * faz4-spec §2.4/§4.1: `"global"` (varsayılan) terminal odaktayken de çalışır (ör. `Ctrl+B`,
-   * `Ctrl+J`, `Ctrl+Shift+U`, `Ctrl+Tab`/`Shift+Tab`); `"notTerminal"` (`Ctrl+S`, `Ctrl+W`,
+   * faz4-spec §2.4/§4.1: `"global"` (varsayılan) terminal odaktayken de çalışır (ör. `Ctrl+Shift+B`,
+   * `Ctrl+Shift+J`, `Ctrl+Shift+U`, `Ctrl+Tab`/`Shift+Tab`); `"notTerminal"` (`Ctrl+S`, `Ctrl+W`,
    * `Ctrl+Shift+M`, faz6-spec §5 `quickOpen.show`) terminal odaktayken çalışmaz — tuş shell'e
    * gider (`isTerminalFocused`). Faz 6 öncesi adı `"viewer"`'dı; davranış aynı, yalnızca yeniden
    * adlandırıldı (SPEC §10.6: bu kapsam artık viewer'a özel değil, `Ctrl+P` de kullanıyor).

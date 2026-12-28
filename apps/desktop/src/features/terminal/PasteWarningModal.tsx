@@ -70,7 +70,7 @@ export function PasteWarningModal({ lines, onConfirm, onCancel }: PasteWarningMo
         role="dialog"
         aria-modal="true"
         aria-label={strings.paste.title(lines)}
-        className="w-96 rounded border border-border bg-surface-1 p-4 text-sm text-text shadow-lg"
+        className="w-96 rounded border border-border bg-surface-2 p-4 text-sm text-text shadow-lg"
       >
         <div className="mb-3 font-semibold">{strings.paste.title(lines)}</div>
         <label className="mb-4 flex items-center gap-2 text-xs text-muted">

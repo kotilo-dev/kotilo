@@ -10,7 +10,7 @@ export function ToastHost() {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto rounded border border-border bg-surface-1 px-3 py-1.5 text-xs text-text shadow-lg"
+          className="pointer-events-auto rounded border border-border bg-surface-4 px-3 py-1.5 text-xs text-text shadow-lg"
         >
           {t.message}
         </div>

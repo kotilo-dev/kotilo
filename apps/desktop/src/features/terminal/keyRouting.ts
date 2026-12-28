@@ -1,7 +1,7 @@
 /**
  * Saf klavye yönlendirme fonksiyonu (faz4-spec §2.4, §4.2, §4.4, §4.5). Terminal odaktayken
  * bir tuş kombinasyonunun nereye gideceğini belirler:
- * - `"app"`: uygulama komutu çalışır, shell'e gitmez (ör. `Ctrl+B`, `Ctrl+J`, `Ctrl+Tab`).
+ * - `"app"`: uygulama komutu çalışır, shell'e gitmez (ör. `Ctrl+Shift+B`, `Ctrl+Tab`).
  * - `"terminal"`: terminale özel kısayol (`Ctrl+Shift+C/V/F`), `TerminalView` kendi ele alır.
  * - `"shell"`: shell'e gider (ör. seçimsiz `Ctrl+C`, `Ctrl+W`, `Ctrl+S` — terminal odaktayken
  *   viewer'ın bu kısayolları shell'e devredilir).
@@ -35,8 +35,9 @@ export interface KeyRoutingEvent {
  * Ctrl on every OS.
  */
 const GLOBAL_BINDINGS: readonly string[] = [
-  "Mod+B",
-  "Mod+J",
+  // D-100: plain Ctrl+B / Ctrl+J go to the shell (tmux prefix, an agent's new line).
+  "Mod+Shift+B",
+  "Mod+Shift+J",
   "Mod+Shift+U",
   "Ctrl+Tab",
   "Ctrl+Shift+Tab",
@@ -50,7 +51,7 @@ const GLOBAL_BINDINGS: readonly string[] = [
   "Mod+,",
   // Files in this terminal: opens from the terminal it lists.
   "Mod+Shift+O",
-  // faz7-spec §12.2/§12.3: F1 (Help) is global, like Ctrl+B — never reaches the shell, even from
+  // faz7-spec §12.2/§12.3: F1 (Help) is global — never reaches the shell, even from
   // a terminal. WebView2 has no F1 default of its own to fight with.
   "F1",
   ...Array.from({ length: 9 }, (_, i) => `Mod+${i + 1}`),
@@ -66,6 +67,9 @@ const GLOBAL_BINDINGS: readonly string[] = [
 const TERMINAL_LOCAL_BINDINGS: readonly string[] = ["Mod+Shift+C", "Mod+Shift+V", "Mod+Shift+F", "Mod+V"];
 const TERMINAL_LOCAL_BINDINGS_MAC: readonly string[] = ["Mod+C", "Mod+F"];
 
+/** Cmd+B / Cmd+J mean nothing to a shell, so macOS keeps them as app shortcuts (D-100). */
+const GLOBAL_BINDINGS_MAC: readonly string[] = ["Mod+B", "Mod+J"];
+
 interface RouteTables {
   global: Set<string>;
   local: Set<string>;
@@ -79,7 +83,7 @@ function tables(platform: string): RouteTables {
   if (!t) {
     const resolve = (b: string) => resolveKeybinding(b, platform);
     const local = isMac(platform) ? [...TERMINAL_LOCAL_BINDINGS, ...TERMINAL_LOCAL_BINDINGS_MAC] : TERMINAL_LOCAL_BINDINGS;
-    t = { global: new Set(GLOBAL_BINDINGS.map(resolve)), local: new Set(local.map(resolve)), copy: resolve("Mod+C") };
+    t = { global: new Set((isMac(platform) ? [...GLOBAL_BINDINGS, ...GLOBAL_BINDINGS_MAC] : GLOBAL_BINDINGS).map(resolve)), local: new Set(local.map(resolve)), copy: resolve("Mod+C") };
     tablesByPlatform.set(platform, t);
   }
   return t;

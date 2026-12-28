@@ -60,13 +60,14 @@ import { WorktreeDialogs } from "../features/worktrees/WorktreeDialogs";
 import { installWorktreeCommands } from "../features/worktrees/worktreeActions";
 import { installDocsCommands } from "../features/docs/docsActions";
 import { installContextCommands } from "../features/context/contextActions";
+import { isMac } from "../lib/keys";
 
 const WORKSPACE_SHORTCUT_COUNT = 9;
 
 const VERTICAL_HANDLE_CLASS =
-  "w-[3px] shrink-0 cursor-col-resize bg-border transition-colors hover:bg-accent data-[resize-handle-active]:bg-accent";
+  "w-1.5 shrink-0 cursor-col-resize rounded-full transition-colors hover:bg-accent data-[resize-handle-active]:bg-accent";
 const HORIZONTAL_HANDLE_CLASS =
-  "h-[3px] shrink-0 cursor-row-resize bg-border transition-colors hover:bg-accent data-[resize-handle-active]:bg-accent";
+  "h-1.5 shrink-0 cursor-row-resize rounded-full transition-colors hover:bg-accent data-[resize-handle-active]:bg-accent";
 
 type MainSlot = "left" | "terminal" | "viewer";
 
@@ -84,11 +85,15 @@ function LeftColumn() {
       }}
     >
       <Panel id="agents" defaultSize={leftSplitSizes.agents} minSize={10}>
-        <AgentsPanel />
+        <div className="panel-island">
+          <AgentsPanel />
+        </div>
       </Panel>
       <PanelResizeHandle className={HORIZONTAL_HANDLE_CLASS} />
       <Panel id="workspaces" defaultSize={leftSplitSizes.workspaces} minSize={10}>
-        <WorkspacesPanel />
+        <div className="panel-island">
+          <WorkspacesPanel />
+        </div>
       </Panel>
     </PanelGroup>
   );
@@ -170,18 +175,23 @@ export function App() {
         id: "view.toggleLeftPanel",
         title: () => strings.commandTitles.toggleLeftPanel,
         category: () => strings.commandCategories.view,
-        keybinding: "Mod+B",
+        keybinding: "Mod+Shift+B",
         run: toggleLeft,
       }),
-      // faz4-spec §4.1 (user decision 2026-09-27, VS Code layout): Ctrl+B left column
-      // (unchanged), Ctrl+J terminal column (was Ctrl+Shift+T), Ctrl+Shift+U viewer column
-      // (was Ctrl+Shift+V, which is now terminal paste everywhere). Both are "global": they
-      // toggle the panel even while a terminal has focus and send nothing to the shell.
+      // D-100: the Shift forms work everywhere, also from a terminal. Plain Ctrl+B and Ctrl+J (the
+      // 2026-09-27 VS Code layout) still work outside terminals; a focused terminal gets them,
+      // for the tmux prefix and an agent's new line. Cmd+B / Cmd+J never reach a shell, so on macOS
+      // they stay global. `enabled` only keeps the second binding out of the palette.
+      ...([["view.toggleLeftPanel.plain", "Mod+B", () => strings.commandTitles.toggleLeftPanel, toggleLeft],
+        ["view.toggleTerminalPanel.plain", "Mod+J", () => strings.commandTitles.toggleTerminalPanel, toggleTerminal]] as const
+      ).map(([id, keybinding, title, run]) =>
+        registerCommand({ id, title, keybinding, scope: isMac() ? "global" : "notTerminal", enabled: () => false, run }),
+      ),
       registerCommand({
         id: "view.toggleTerminalPanel",
         title: () => strings.commandTitles.toggleTerminalPanel,
         category: () => strings.commandCategories.view,
-        keybinding: "Mod+J",
+        keybinding: "Mod+Shift+J",
         run: toggleTerminal,
       }),
       registerCommand({
@@ -429,7 +439,7 @@ export function App() {
         <NavRail />
         <main className="relative min-w-0 flex-1">
           {/* The workspace stays mounted (terminals, editors, panel sizes) while another route is shown. */}
-          <div className={route === "workspace" ? "flex h-full" : "hidden"} data-testid="workspace-route">
+          <div className={route === "workspace" ? "flex h-full gap-1.5 py-1.5 pr-1.5" : "hidden"} data-testid="workspace-route">
             <div className="h-full min-w-0 flex-1">
               <MainColumns />
             </div>
@@ -571,13 +581,13 @@ function MainColumns() {
       />
       <Panel {...panelProps("terminal")}>
         {/* `inert`: a terminal nobody sees takes no keys. React 18 has no boolean prop for it. */}
-        <div className="h-full" {...(wide ? { inert: "" } : {})}>
+        <div className="panel-island" {...(wide ? { inert: "" } : {})}>
           <TerminalPanel />
         </div>
       </Panel>
       <PanelResizeHandle className={VERTICAL_HANDLE_CLASS + hideIf(!visible.terminal || !visible.viewer)} />
       <Panel {...panelProps("viewer")}>
-        <div data-testid="viewer-column" className={wide ? "absolute inset-y-0 right-0 z-20 bg-bg" : "h-full"} style={wide ? { left: terminalLeft } : undefined}>
+        <div data-testid="viewer-column" className={wide ? "panel-island absolute inset-y-0 right-0 z-20 bg-bg" : "panel-island"} style={wide ? { left: terminalLeft } : undefined}>
           <ViewerPanel />
         </div>
       </Panel>

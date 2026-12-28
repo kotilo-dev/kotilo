@@ -443,7 +443,7 @@ export function Composer({ workspaceId, tabId, paneId, agentName }: ComposerProp
   const iconButton = "flex h-9 w-9 shrink-0 items-center justify-center rounded-button border border-border bg-surface-5 text-text-2 hover:text-text disabled:opacity-50";
 
   return (
-    <div ref={rootRef} className="relative shrink-0 px-2 pb-2 pt-1.5" data-testid="composer">
+    <div ref={rootRef} className="relative shrink-0 px-2 pb-2" data-testid="composer">
       {(notice || showHint) && (
         <div className="mb-1.5 flex flex-col gap-1 text-meta">
           {notice && (
@@ -543,7 +543,7 @@ export function Composer({ workspaceId, tabId, paneId, agentName }: ComposerProp
       <div
         role="group"
         aria-label={c.region(agentName)}
-        className="flex flex-wrap items-end justify-end gap-2.5 rounded-panel border border-border bg-surface-3 py-2 pl-3.5 pr-2 focus-within:border-accent"
+        className="flex flex-wrap items-end justify-end gap-2.5 rounded-panel border border-border bg-surface-4 py-2 pl-3.5 pr-2 focus-within:border-accent"
       >
         <span aria-hidden className="flex h-9 items-center font-mono font-semibold text-accent">
           ❯

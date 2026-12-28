@@ -123,12 +123,14 @@ The Workspace screen is split into three main columns — **Inbox**/**Workspaces
 (left), **Terminal** (middle), **Viewer** (right) — plus a status bar at the bottom.
 The left column itself splits vertically into the agent [inbox](#the-agent-inbox) (top) and
 Workspaces | Files | Worktrees (bottom).
-On the far right sits the [Timeline](#timeline) rail.
+On the far right sits the [Timeline](#timeline) rail. On a new install the Viewer and the
+Timeline start closed: the Viewer opens with a file, the Timeline with its button in the right strip.
+The panel with the keyboard focus has a coloured bar beside its title.
 
-- Drag the thin dividers between columns (or between the inbox and Workspaces) to resize.
+- Drag the gaps between columns (or between the inbox and Workspaces) to resize.
   Sizes persist across restarts.
-- Toggle a whole column: `Ctrl+B` (left column), `Ctrl+J` (Terminal), `Ctrl+Shift+U`
-  (Viewer). A hidden column keeps running in the background (a hidden terminal keeps
+- Toggle a whole column: `Ctrl+Shift+B` (left column), `Ctrl+Shift+J` (Terminal), `Ctrl+Shift+U`
+  (Viewer). Outside a terminal `Ctrl+B` and `Ctrl+J` do the same; a focused terminal gets them itself. A hidden column keeps running in the background (a hidden terminal keeps
   its process and scrollback; a collapsed panel is never unmounted) — toggling it back
   on just makes it visible again.
 - The window remembers its position, size, and every panel size/visibility across

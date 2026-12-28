@@ -15,6 +15,10 @@ Aşağıdaki her kısayol şu üç gruptan birine girer:
 - **Terminale özel**: yalnızca terminal odaktayken anlamlıdır (ve yalnızca o zaman
   işlenir); uygulamanın komut kaydına hiç ulaşmaz.
 
+`Ctrl+B` ve `Ctrl+J` de **terminal dışı** kapsamdadır: odaktaki terminale giderler; böylece
+tmux ön eki ve ajan CLI'sinin yeni satır tuşu çalışır. `Ctrl+Shift+B` ve `Ctrl+Shift+J`
+sütunları her yerden açıp kapatır. (macOS'ta `Cmd+B` ve `Cmd+J` genel kalır.)
+
 Bu en çok `Ctrl+P` için önemlidir: terminal odaktayken `Ctrl+P` hızlı açmayı açmak
 yerine kabuğa/programa gönderilir. Bu bilinçli bir seçimdir; böylece bir ajan
 CLI'sinin kendi `Ctrl+P` kısayolu (ve kabuğun geçmiş araması) çalışmaya devam eder.
@@ -25,8 +29,8 @@ odaktayken bile her zaman açılır.
 
 | Kısayol | İşlem |
 |---|---|
-| `Ctrl+B` | Sol sütunu (Çalışma alanları/Ajanlar) aç/kapat |
-| `Ctrl+J` | Terminal sütununu aç/kapat |
+| `Ctrl+Shift+B` | Sol sütunu (Gelen kutusu/Çalışma alanları) aç/kapat; terminal dışında `Ctrl+B` de çalışır |
+| `Ctrl+Shift+J` | Terminal sütununu aç/kapat; terminal dışında `Ctrl+J` de çalışır |
 | `Ctrl+Shift+U` | Görüntüleyici sütununu aç/kapat |
 | `` Ctrl+` `` | Etkin çalışma alanının terminaline odaklan (yoksa bir tane açar) |
 | `Ctrl+1` … `Ctrl+9` | N'inci çalışma alanına geç |
@@ -119,10 +123,10 @@ Bunlar yalnızca terminal odaktayken geçerlidir.
 
 Şunları terminal odaktayken bile kabuk değil Kotilo işler (bkz.
 [Kapsam modeli](#kapsam-modeli)):
-`Ctrl+B`, `Ctrl+J`, `Ctrl+Shift+U`, `` Ctrl+` ``, `Ctrl+Shift+A`, `Ctrl+1`–`Ctrl+9`, `Alt+1`–`Alt+9`,
+`Ctrl+Shift+B`, `Ctrl+Shift+J`, `Ctrl+Shift+U`, `` Ctrl+` ``, `Ctrl+Shift+A`, `Ctrl+1`–`Ctrl+9`, `Alt+1`–`Alt+9`,
 `Ctrl+Tab`, `Ctrl+Shift+Tab`, `Ctrl+Shift+P`, `Ctrl+,`, `F1`.
 
-`Ctrl+P`, `Ctrl+S`, `Ctrl+W`, `Ctrl+Shift+M` ve yukarıda olmayan her tuş dahil geri
+`Ctrl+B`, `Ctrl+J`, `Ctrl+P`, `Ctrl+S`, `Ctrl+W`, `Ctrl+Shift+M` ve yukarıda olmayan her tuş dahil geri
 kalan her şey doğrudan terminalde çalışan kabuğa/programa gider.
 
 ## Ajanlar

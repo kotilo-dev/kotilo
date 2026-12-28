@@ -202,7 +202,7 @@ export function AgentPane({ workspaceId, tab, visible, split }: { workspaceId: s
         />
       )}
       {paneId && <LeftoverStrip paneId={paneId} />}
-      <div className="relative flex min-h-0 flex-1" data-pane-state={hasAgent ? state : undefined} style={hasAgent ? frameStyle(state) : undefined}>
+      <div className="relative m-2 flex min-h-0 flex-1 rounded-control" data-pane-state={hasAgent ? state : undefined} style={hasAgent ? frameStyle(state) : undefined}>
         <TerminalView workspaceId={workspaceId} tab={tab} visible={visible} />
         {popoverOpen && request && (
           <PermissionPopover

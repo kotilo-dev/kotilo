@@ -277,7 +277,7 @@ export function WorkspacesPanel() {
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
-      <div className="flex h-[34px] shrink-0 items-stretch justify-between border-b border-border bg-surface-3 pl-1 pr-2 uppercase">
+      <div data-panel-header className="flex h-[34px] shrink-0 items-stretch justify-between border-b border-border bg-surface-3 pl-1 pr-2 uppercase">
         <div role="tablist" data-testid="workspace-panel-tabs" aria-label={strings.workspaces.tabsLabel} className="flex min-w-0 items-stretch">
           <TabButton tab="workspaces" title={strings.panels.workspaces} current={tab} onSelect={setTab}>
             <span className="truncate">{strings.panels.workspaces}</span>

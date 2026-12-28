@@ -12,7 +12,7 @@ export interface Toast {
 
 interface ToastStore {
   toasts: Toast[];
-  show: (message: string) => void;
+  show: (message: string, durationMs?: number) => void;
   dismiss: (id: number) => void;
 }
 
@@ -22,10 +22,10 @@ let nextId = 1;
 export const useToastStore = create<ToastStore>((set, get) => ({
   toasts: [],
 
-  show: (message) => {
+  show: (message, durationMs = TOAST_DURATION_MS) => {
     const id = nextId++;
     set((s) => ({ toasts: [...s.toasts, { id, message }] }));
-    setTimeout(() => get().dismiss(id), TOAST_DURATION_MS);
+    setTimeout(() => get().dismiss(id), durationMs);
   },
 
   dismiss: (id) => {

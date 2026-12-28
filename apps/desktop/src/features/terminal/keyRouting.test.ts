@@ -11,12 +11,20 @@ describe("routeKey", () => {
     expect(routeKey(key({ key: "z" }), false)).toBe("app");
   });
 
-  it("Ctrl+B stays global (app) while the terminal is focused", () => {
-    expect(routeKey(key({ key: "b", ctrlKey: true }), true)).toBe("app");
+  it("Ctrl+B (tmux prefix) and Ctrl+J (new line) reach the shell; their Shift forms toggle the panels (D-100)", () => {
+    for (const k of ["b", "j"]) {
+      expect(routeKey(key({ key: k, ctrlKey: true }), true, false, "windows")).toBe("shell");
+      expect(routeKey(key({ key: k, ctrlKey: true }), true, false, "linux")).toBe("shell");
+      expect(routeKey(key({ key: k.toUpperCase(), ctrlKey: true, shiftKey: true }), true, false, "windows")).toBe("app");
+    }
   });
 
-  it("Ctrl+J (terminal panel toggle) is global", () => {
-    expect(routeKey(key({ key: "j", ctrlKey: true }), true)).toBe("app");
+  it("macOS: Cmd+B / Cmd+J stay global, Ctrl+B / Ctrl+J reach the shell", () => {
+    for (const k of ["b", "j"]) {
+      expect(routeKey(key({ key: k, metaKey: true }), true, false, "macos")).toBe("app");
+      expect(routeKey(key({ key: k, metaKey: true, shiftKey: true }), true, false, "macos")).toBe("app");
+      expect(routeKey(key({ key: k, ctrlKey: true }), true, false, "macos")).toBe("shell");
+    }
   });
 
   it("Ctrl+Shift+U (viewer panel toggle) is global", () => {
@@ -123,7 +131,7 @@ describe("routeKey on macOS (U-3)", () => {
 describe("routeKey on Windows/Linux stays as before (U-3)", () => {
   it.each(["windows", "linux"])("%s: Ctrl shortcuts, Ctrl+C only with a selection, Cmd/Meta goes to the shell", (platform) => {
     const r = (e: KeyRoutingEvent, sel = false) => routeKey(e, true, sel, platform);
-    expect(r(key({ key: "b", ctrlKey: true }))).toBe("app");
+    expect(r(key({ key: "p", ctrlKey: true, shiftKey: true }))).toBe("app");
     expect(r(key({ key: "c", ctrlKey: true }), true)).toBe("terminal");
     expect(r(key({ key: "c", ctrlKey: true }), false)).toBe("shell");
     expect(r(key({ key: "v", ctrlKey: true }))).toBe("terminal");

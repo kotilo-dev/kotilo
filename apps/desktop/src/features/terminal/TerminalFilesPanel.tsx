@@ -145,7 +145,7 @@ function TerminalFilesDialog({ workspaceId, tabId }: { workspaceId: string; tabI
         role="dialog"
         aria-modal="true"
         aria-label={t.filesTitle}
-        className="flex h-[min(560px,calc(100vh-8rem))] w-[960px] max-w-[94vw] flex-col overflow-hidden rounded border border-border bg-surface-1 shadow-lg"
+        className="flex h-[min(560px,calc(100vh-8rem))] w-[960px] max-w-[94vw] flex-col overflow-hidden rounded border border-border bg-surface-2 shadow-lg"
       >
         <div className="flex items-center gap-3 border-b border-border px-3 py-2">
           <span className="shrink-0 text-xs font-semibold text-text">{t.filesTitle}</span>

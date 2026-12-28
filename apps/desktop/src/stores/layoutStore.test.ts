@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_LAYOUT, mergeWithDefaults, TIMELINE_MAX_WIDTH, TIMELINE_MIN_WIDTH, useLayoutStore } from "./layoutStore";
+import { DEFAULT_LAYOUT, LEGACY_LAYOUT, mergeWithDefaults, TIMELINE_MAX_WIDTH, TIMELINE_MIN_WIDTH, useLayoutStore } from "./layoutStore";
 
 const ipc = vi.hoisted(() => ({
   loadState: vi.fn(),
@@ -19,9 +19,9 @@ describe("mergeWithDefaults", () => {
     expect(mergeWithDefaults({ collapsedAgentGroups: "done" }).collapsedAgentGroups).toEqual([]);
   });
 
-  it("returns defaults for undefined/empty input", () => {
-    expect(mergeWithDefaults(undefined)).toEqual(DEFAULT_LAYOUT);
-    expect(mergeWithDefaults({})).toEqual(DEFAULT_LAYOUT);
+  it("an install from before D-100 keeps its old defaults for whatever it did not save", () => {
+    expect(mergeWithDefaults(undefined)).toEqual(LEGACY_LAYOUT);
+    expect(mergeWithDefaults({})).toEqual(LEGACY_LAYOUT);
   });
 
   it("keeps valid saved fields and falls back per-field for missing/invalid ones", () => {
@@ -33,17 +33,18 @@ describe("mergeWithDefaults", () => {
 
     expect(merged).toEqual({
       leftVisible: false,
-      terminalVisible: DEFAULT_LAYOUT.terminalVisible,
-      viewerVisible: DEFAULT_LAYOUT.viewerVisible,
-      columnSizes: { left: 30, terminal: DEFAULT_LAYOUT.columnSizes.terminal, viewer: 25 },
-      leftSplitSizes: DEFAULT_LAYOUT.leftSplitSizes,
-      timelineVisible: DEFAULT_LAYOUT.timelineVisible,
-      timelineWidth: DEFAULT_LAYOUT.timelineWidth,
-      timelineSplitSizes: DEFAULT_LAYOUT.timelineSplitSizes,
+      terminalVisible: LEGACY_LAYOUT.terminalVisible,
+      viewerVisible: LEGACY_LAYOUT.viewerVisible,
+      columnSizes: { left: 30, terminal: LEGACY_LAYOUT.columnSizes.terminal, viewer: 25 },
+      leftSplitSizes: LEGACY_LAYOUT.leftSplitSizes,
+      timelineVisible: LEGACY_LAYOUT.timelineVisible,
+      timelineWidth: LEGACY_LAYOUT.timelineWidth,
+      timelineSplitSizes: LEGACY_LAYOUT.timelineSplitSizes,
       collapsedWorkspaceGroups: [],
       collapsedAgentGroups: [],
       idleAgentsShown: false,
       navExpanded: false,
+      movedShortcutsHintSeen: false,
     });
     expect(mergeWithDefaults({ navExpanded: true }).navExpanded).toBe(true);
     expect(mergeWithDefaults({ navExpanded: "yes" }).navExpanded).toBe(false);
@@ -51,7 +52,7 @@ describe("mergeWithDefaults", () => {
 
   it("restores the timeline rail split, or the default for a partial one", () => {
     expect(mergeWithDefaults({ timelineSplitSizes: { activity: 70, changes: 30 } }).timelineSplitSizes).toEqual({ activity: 70, changes: 30 });
-    expect(mergeWithDefaults({ timelineSplitSizes: { activity: 70 } }).timelineSplitSizes).toEqual(DEFAULT_LAYOUT.timelineSplitSizes);
+    expect(mergeWithDefaults({ timelineSplitSizes: { activity: 70 } }).timelineSplitSizes).toEqual(LEGACY_LAYOUT.timelineSplitSizes);
   });
 
   it("restores the timeline rail and clamps its width", () => {
@@ -63,9 +64,9 @@ describe("mergeWithDefaults", () => {
   });
 
   it("ignores garbage input types without throwing", () => {
-    expect(mergeWithDefaults("not an object")).toEqual(DEFAULT_LAYOUT);
-    expect(mergeWithDefaults(null)).toEqual(DEFAULT_LAYOUT);
-    expect(mergeWithDefaults(42)).toEqual(DEFAULT_LAYOUT);
+    expect(mergeWithDefaults("not an object")).toEqual(LEGACY_LAYOUT);
+    expect(mergeWithDefaults(null)).toEqual(LEGACY_LAYOUT);
+    expect(mergeWithDefaults(42)).toEqual(LEGACY_LAYOUT);
   });
 });
 
@@ -96,7 +97,22 @@ describe("useLayoutStore", () => {
     const { layout } = useLayoutStore.getState();
     expect(layout.leftVisible).toBe(false);
     expect(layout.terminalVisible).toBe(false);
-    expect(layout.viewerVisible).toBe(DEFAULT_LAYOUT.viewerVisible);
+    expect(layout.viewerVisible).toBe(true);
+  });
+
+  it("a new install starts with the terminal wide, and saves that at once (D-100)", async () => {
+    await useLayoutStore.getState().init();
+    expect(useLayoutStore.getState().layout).toMatchObject({ viewerVisible: false, timelineVisible: false });
+    vi.advanceTimersByTime(600);
+    expect(ipc.saveStateSlice).toHaveBeenCalledWith("layout", DEFAULT_LAYOUT);
+  });
+
+  it("an existing install without a saved layout keeps the old one", async () => {
+    ipc.loadState.mockResolvedValue({ workspaces: { items: [] } });
+    await useLayoutStore.getState().init();
+    expect(useLayoutStore.getState().layout).toEqual(LEGACY_LAYOUT);
+    vi.advanceTimersByTime(600);
+    expect(ipc.saveStateSlice).not.toHaveBeenCalled();
   });
 
   it("falls back to defaults if load_state rejects", async () => {
@@ -109,6 +125,7 @@ describe("useLayoutStore", () => {
   });
 
   it("setVisible syncs drag-collapse into the store and is a no-op when unchanged", async () => {
+    ipc.loadState.mockResolvedValue({ layout: DEFAULT_LAYOUT });
     await useLayoutStore.getState().init();
 
     useLayoutStore.getState().setVisible("terminal", true); // already visible

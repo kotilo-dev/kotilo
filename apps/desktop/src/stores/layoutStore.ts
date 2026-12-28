@@ -53,21 +53,34 @@ export interface LayoutSlice {
   idleAgentsShown: boolean;
   /** Nav rail with text labels beside the icons (off = icons only). */
   navExpanded: boolean;
+  /** D-100: the hint that plain Ctrl+B / Ctrl+J now go to the terminal was shown (or is not needed). */
+  movedShortcutsHintSeen: boolean;
 }
 
+/** A new install (D-100): the terminal gets the room; the viewer opens with a file. */
 export const DEFAULT_LAYOUT: LayoutSlice = {
   leftVisible: true,
   terminalVisible: true,
-  viewerVisible: true,
-  columnSizes: { left: 22, terminal: 46, viewer: 32 },
+  viewerVisible: false,
+  columnSizes: { left: 24, terminal: 76, viewer: 36 },
   leftSplitSizes: { workspaces: 45, agents: 55 },
-  timelineVisible: true,
+  timelineVisible: false,
   timelineWidth: 300,
   timelineSplitSizes: { activity: 60, changes: 40 },
   collapsedWorkspaceGroups: [],
   collapsedAgentGroups: [],
   idleAgentsShown: false,
   navExpanded: false,
+  movedShortcutsHintSeen: true,
+};
+
+/** What installs from before D-100 started with; fills the gaps of their saved layout. */
+export const LEGACY_LAYOUT: LayoutSlice = {
+  ...DEFAULT_LAYOUT,
+  viewerVisible: true,
+  columnSizes: { left: 22, terminal: 46, viewer: 32 },
+  timelineVisible: true,
+  movedShortcutsHintSeen: false,
 };
 
 const AGENT_STATES: readonly AgentState[] = ["blocked", "working", "done", "idle"];
@@ -100,45 +113,46 @@ function isFiniteNumber(v: unknown): v is number {
  * Diskten okunan (eksik/kısmi/bozuk olabilecek) veriyi varsayılanlarla birleştirir.
  * Her alan ayrı ayrı doğrulanır ki eski/eksik bir `state.json` uygulamayı bozmasın.
  */
-export function mergeWithDefaults(partial: unknown): LayoutSlice {
+export function mergeWithDefaults(partial: unknown, defaults: LayoutSlice = LEGACY_LAYOUT): LayoutSlice {
   const p = (partial ?? {}) as Partial<Record<keyof LayoutSlice, unknown>>;
 
   const columnSizesRaw = (p.columnSizes ?? {}) as Partial<ColumnSizes>;
   const columnSizes: ColumnSizes = {
-    left: isFiniteNumber(columnSizesRaw.left) ? columnSizesRaw.left : DEFAULT_LAYOUT.columnSizes.left,
+    left: isFiniteNumber(columnSizesRaw.left) ? columnSizesRaw.left : defaults.columnSizes.left,
     terminal: isFiniteNumber(columnSizesRaw.terminal)
       ? columnSizesRaw.terminal
-      : DEFAULT_LAYOUT.columnSizes.terminal,
-    viewer: isFiniteNumber(columnSizesRaw.viewer) ? columnSizesRaw.viewer : DEFAULT_LAYOUT.columnSizes.viewer,
+      : defaults.columnSizes.terminal,
+    viewer: isFiniteNumber(columnSizesRaw.viewer) ? columnSizesRaw.viewer : defaults.columnSizes.viewer,
   };
 
   const leftSplitRaw = (p.leftSplitSizes ?? {}) as Partial<LeftSplitSizes>;
   const leftSplitSizes: LeftSplitSizes = {
     workspaces: isFiniteNumber(leftSplitRaw.workspaces)
       ? leftSplitRaw.workspaces
-      : DEFAULT_LAYOUT.leftSplitSizes.workspaces,
-    agents: isFiniteNumber(leftSplitRaw.agents) ? leftSplitRaw.agents : DEFAULT_LAYOUT.leftSplitSizes.agents,
+      : defaults.leftSplitSizes.workspaces,
+    agents: isFiniteNumber(leftSplitRaw.agents) ? leftSplitRaw.agents : defaults.leftSplitSizes.agents,
   };
 
   const timelineSplitRaw = (p.timelineSplitSizes ?? {}) as Partial<TimelineSplitSizes>;
   const timelineSplitSizes: TimelineSplitSizes =
     isFiniteNumber(timelineSplitRaw.activity) && isFiniteNumber(timelineSplitRaw.changes)
       ? { activity: timelineSplitRaw.activity, changes: timelineSplitRaw.changes }
-      : DEFAULT_LAYOUT.timelineSplitSizes;
+      : defaults.timelineSplitSizes;
 
   return {
-    leftVisible: typeof p.leftVisible === "boolean" ? p.leftVisible : DEFAULT_LAYOUT.leftVisible,
-    terminalVisible: typeof p.terminalVisible === "boolean" ? p.terminalVisible : DEFAULT_LAYOUT.terminalVisible,
-    viewerVisible: typeof p.viewerVisible === "boolean" ? p.viewerVisible : DEFAULT_LAYOUT.viewerVisible,
+    leftVisible: typeof p.leftVisible === "boolean" ? p.leftVisible : defaults.leftVisible,
+    terminalVisible: typeof p.terminalVisible === "boolean" ? p.terminalVisible : defaults.terminalVisible,
+    viewerVisible: typeof p.viewerVisible === "boolean" ? p.viewerVisible : defaults.viewerVisible,
     columnSizes,
     leftSplitSizes,
-    timelineVisible: typeof p.timelineVisible === "boolean" ? p.timelineVisible : DEFAULT_LAYOUT.timelineVisible,
-    timelineWidth: isFiniteNumber(p.timelineWidth) ? clampTimelineWidth(p.timelineWidth) : DEFAULT_LAYOUT.timelineWidth,
+    timelineVisible: typeof p.timelineVisible === "boolean" ? p.timelineVisible : defaults.timelineVisible,
+    timelineWidth: isFiniteNumber(p.timelineWidth) ? clampTimelineWidth(p.timelineWidth) : defaults.timelineWidth,
     timelineSplitSizes,
     collapsedWorkspaceGroups: stringList(p.collapsedWorkspaceGroups),
     collapsedAgentGroups: stringList(p.collapsedAgentGroups).filter((x): x is AgentState => AGENT_STATES.includes(x as AgentState)),
-    idleAgentsShown: typeof p.idleAgentsShown === "boolean" ? p.idleAgentsShown : DEFAULT_LAYOUT.idleAgentsShown,
-    navExpanded: typeof p.navExpanded === "boolean" ? p.navExpanded : DEFAULT_LAYOUT.navExpanded,
+    idleAgentsShown: typeof p.idleAgentsShown === "boolean" ? p.idleAgentsShown : defaults.idleAgentsShown,
+    navExpanded: typeof p.navExpanded === "boolean" ? p.navExpanded : defaults.navExpanded,
+    movedShortcutsHintSeen: typeof p.movedShortcutsHintSeen === "boolean" ? p.movedShortcutsHintSeen : defaults.movedShortcutsHintSeen,
   };
 }
 
@@ -170,6 +184,7 @@ interface LayoutStore {
   setAgentGroupCollapsed: (state: AgentState, collapsed: boolean) => void;
   setIdleAgentsShown: (shown: boolean) => void;
   toggleNavExpanded: () => void;
+  setMovedShortcutsHintSeen: () => void;
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -191,8 +206,12 @@ export const useLayoutStore = create<LayoutStore>((set, get) => ({
   init: async () => {
     try {
       const raw = await loadState();
-      const layout = mergeWithDefaults(raw[STATE_KEY]);
+      // An empty state file is a new install. Its layout is saved at once: other slices follow
+      // soon, and without a layout beside them the next start would take it for an old install.
+      const isNew = Object.keys(raw).length === 0;
+      const layout = mergeWithDefaults(raw[STATE_KEY], isNew ? DEFAULT_LAYOUT : LEGACY_LAYOUT);
       set({ layout, status: "ready" });
+      if (isNew) scheduleSave(layout);
     } catch {
       // Yükleme başarısız olsa bile uygulama varsayılanlarla açılabilmeli.
       set({ layout: DEFAULT_LAYOUT, status: "ready" });
@@ -250,6 +269,12 @@ export const useLayoutStore = create<LayoutStore>((set, get) => ({
 
   toggleNavExpanded: () => {
     const layout = { ...get().layout, navExpanded: !get().layout.navExpanded };
+    set({ layout });
+    scheduleSave(layout);
+  },
+
+  setMovedShortcutsHintSeen: () => {
+    const layout = { ...get().layout, movedShortcutsHintSeen: true };
     set({ layout });
     scheduleSave(layout);
   },

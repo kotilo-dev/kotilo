@@ -29,6 +29,7 @@ import { useSettingsStore } from "../../stores/settingsStore";
 import { useResolvedTheme } from "../../app/theme/resolvedTheme";
 import { currentTerminalColors, effectiveTerminalFont, getOrCreateEntry, minimumContrastFor, terminalBoxBackground, windowTranslucent, xtermThemeFor } from "./terminalRegistry";
 import { routeKey } from "./keyRouting";
+import { hintMovedShortcut } from "./movedShortcuts";
 import { focusTabWhenShown } from "./focusTab";
 import { isMac, isModPressed } from "../../lib/keys";
 import { extractLinkCandidates } from "./linkCandidates";
@@ -164,7 +165,7 @@ export function TerminalView({ workspaceId, tab, visible }: TerminalViewProps) {
     const tooltipHost = term.element ?? host;
     const tooltip = document.createElement("div");
     tooltip.className =
-      "xterm-hover absolute z-50 whitespace-nowrap rounded-badge border border-border bg-surface-1 px-1.5 py-0.5 text-label text-text";
+      "xterm-hover absolute z-50 whitespace-nowrap rounded-badge border border-border bg-surface-4 px-1.5 py-0.5 text-label text-text";
     tooltip.style.display = "none";
     tooltipHost.appendChild(tooltip);
     entry.disposables.push(() => tooltip.remove());
@@ -491,6 +492,7 @@ export function TerminalView({ workspaceId, tab, visible }: TerminalViewProps) {
       // pty but does not prevent the browser's default action (e.g. a shortcut's native
       // behaviour); so it is called explicitly here.
       if (swallow) e.preventDefault();
+      if (e.type === "keydown" && !swallow) hintMovedShortcut(e);
       if (e.type === "keydown" && last.current?.route === "terminal") {
         handleTerminalLocalShortcut(e, term, () => setSearchOpen((s) => !s), setPendingPaste);
       }
@@ -531,7 +533,7 @@ export function TerminalView({ workspaceId, tab, visible }: TerminalViewProps) {
     // min-w-0 + overflow-hidden: as a flex item this box would otherwise keep the xterm canvas's
     // old width (min-width: auto), so `fit` read the stale width and shrank one column per
     // debounce tick – a slow slide and a redraw per step when the column narrowed.
-    <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+    <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-control">
       <div ref={containerRef} className="h-full min-h-0 w-full" />
 
       {showAgentPrompt && (
@@ -554,7 +556,7 @@ export function TerminalView({ workspaceId, tab, visible }: TerminalViewProps) {
       )}
 
       {showExitBar && (
-        <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-end gap-2 bg-surface-1 px-2 py-1 text-xs">
+        <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-end gap-2 bg-surface-4 px-2 py-1 text-xs">
           <button
             type="button"
             className="rounded px-2 py-0.5 text-text"
@@ -573,7 +575,7 @@ export function TerminalView({ workspaceId, tab, visible }: TerminalViewProps) {
       )}
 
       {searchOpen && (
-        <div className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded border border-border bg-surface-1 px-1.5 py-1 text-xs">
+        <div className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded border border-border bg-surface-4 px-1.5 py-1 text-xs">
           <input
             autoFocus
             value={searchQuery}

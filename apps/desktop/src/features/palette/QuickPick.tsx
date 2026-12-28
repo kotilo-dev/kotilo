@@ -212,7 +212,7 @@ export function QuickPick() {
       <div
         role="dialog"
         aria-modal="true"
-        className="flex w-[560px] max-w-[90vw] flex-col overflow-hidden rounded border border-border bg-surface-1 shadow-lg"
+        className="flex w-[560px] max-w-[90vw] flex-col overflow-hidden rounded border border-border bg-surface-2 shadow-lg"
       >
         <input
           ref={inputRef}

@@ -82,7 +82,7 @@ export function NavRail() {
     <nav
       aria-label={s.nav.label}
       data-expanded={expanded ? "true" : undefined}
-      className={`flex shrink-0 flex-col gap-1.5 overflow-y-auto border-r border-border-subtle bg-surface-1 py-3 ${
+      className={`flex shrink-0 flex-col gap-1.5 overflow-y-auto bg-surface-1 py-3 ${
         expanded ? "w-48 items-stretch px-2" : "w-14 items-center"
       }`}
     >

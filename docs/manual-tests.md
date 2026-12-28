@@ -439,7 +439,7 @@ Preparation: `npm --prefix apps/desktop run tauri dev` (no hub change), started 
 | PA-1 | Claude Code: ask for a command that needs permission; **Allow** in the inbox row | The command runs; the row says "Allow sent", then "Allowed, confirmed"; the terminal is neither covered nor redrawn |
 | PA-2 | Same with a command that takes a minute (e.g. a test suite) | "Allowed, confirmed" within about a second; "did not accept" never shows while the command runs |
 | PA-3 | Again, with **Deny** in the row | Claude stops at its prompt; the row leaves "Needs you" |
-| PA-4 | Hide the left column (`Ctrl+B`), ask again, click the "Needs permission" pill, **Allow** | Nothing opens before the click; the answer works |
+| PA-4 | Hide the left column (`Ctrl+Shift+B`), ask again, click the "Needs permission" pill, **Allow** | Nothing opens before the click; the answer works |
 | PA-5 | Ask again with a command that takes a minute and answer in the terminal itself | The card disappears within about a second, while the command still runs |
 | PA-6 | PA-1 and PA-3 with Codex | As with Claude Code |
 | PA-7 | Codex or Claude: a command a watch rule matches (e.g. `git push --force` in a scratch repository without a remote); press `Enter` in the card, then click **Allow** | `Enter` allows nothing, the card says why; the click allows |
@@ -488,3 +488,12 @@ Preparation: as for PA-1; start the app outside Kotilo.
 | MO-3 | Turn Personal tasks off, restart Kotilo, turn it on | No Tasks icon at any moment during the start; the tasks are back |
 | MO-4 | Update an existing install to this version | No module turned itself off |
 | MO-5 | First start on a machine (or Windows user) without Kotilo data | Tasks and Dictation are on, the other modules off; the same after a restart |
+
+## Panels and shortcuts (D-100)
+
+| # | Step | Expected |
+|---|---|---|
+| PN-1 | In a terminal with tmux (e.g. WSL): `Ctrl+B`, then `c` | A new tmux window; the left column stays |
+| PN-2 | In Claude Code's prompt: type, `Ctrl+J`, type | A new line in the prompt; the terminal column stays |
+| PN-3 | `Ctrl+Shift+B` and `Ctrl+Shift+J` from a focused terminal | The left column / the terminal column hides and comes back |
+| PN-4 | Update an existing install to this version | Its panels are open as before; the first `Ctrl+B` in a terminal shows a short note once |

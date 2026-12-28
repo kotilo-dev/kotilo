@@ -120,7 +120,7 @@ export function TimelineRail() {
 
   if (!visible) {
     return (
-      <div className="flex h-full w-7 shrink-0 flex-col items-center gap-1 border-l border-border bg-surface-1 pt-1.5">
+      <div className="flex h-full w-7 shrink-0 flex-col items-center gap-1 pt-1.5">
         <button
           type="button"
           aria-label={strings.timeline.show}
@@ -139,11 +139,12 @@ export function TimelineRail() {
     <aside
       aria-label={strings.timeline.region}
       data-testid="timeline-rail"
-      className="relative flex h-full shrink-0 flex-col border-l border-border bg-surface-1"
+      className="relative h-full shrink-0"
       style={{ width }}
     >
       <ResizeHandle width={width} />
-      <div className="flex h-8 shrink-0 items-center justify-between border-b border-border bg-surface-3 pl-3 pr-1.5 text-xs font-semibold tracking-wide text-muted">
+      <div className="panel-island flex flex-col">
+      <div data-panel-header className="flex h-8 shrink-0 items-center justify-between border-b border-border bg-surface-3 pl-3 pr-1.5 text-xs font-semibold tracking-wide text-muted">
         <span>{strings.timeline.title.toUpperCase()}</span>
         <span className="flex-1" />
         <ViewerToggle />
@@ -158,6 +159,7 @@ export function TimelineRail() {
         </button>
       </div>
       <TimelineBody />
+      </div>
     </aside>
   );
 }
@@ -174,7 +176,7 @@ function ResizeHandle({ width }: { width: number }) {
       aria-label={strings.timeline.resize}
       aria-valuenow={width}
       tabIndex={0}
-      className="absolute inset-y-0 -left-0.5 z-10 w-[5px] cursor-col-resize transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+      className="absolute inset-y-0 -left-1.5 z-10 w-1.5 cursor-col-resize rounded-full transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
       onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = { x: e.clientX, width };
@@ -244,7 +246,7 @@ function TimelineBody() {
           {activity?.plan && <PlanSection plan={activity.plan} />}
           {session && <ActivitySection entries={entries} loading={activity?.status !== "ready"} />}
         </div>
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-surface-1 to-transparent" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-surface-2 to-transparent" />
       </div>
       <div className="max-h-[45%] shrink-0 overflow-y-auto border-t border-border px-3.5 py-3" data-testid="timeline-changes-pane">
         <ChangedFilesSection

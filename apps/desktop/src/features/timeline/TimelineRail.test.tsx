@@ -29,7 +29,7 @@ vi.mock("../../stores/terminalStore", async () => {
 });
 
 import { useHubStore } from "../../stores/hubStore";
-import { useLayoutStore, DEFAULT_LAYOUT } from "../../stores/layoutStore";
+import { useLayoutStore, LEGACY_LAYOUT } from "../../stores/layoutStore";
 import { useViewerStore } from "../../stores/viewerStore";
 import { getCommand } from "../../app/commands";
 import { resetActivityStoreForTests } from "./activityStore";
@@ -68,7 +68,7 @@ beforeEach(() => {
   resetChangesStoreForTests();
   ipc.hubRequest.mockReset().mockResolvedValue(activity);
   ipc.gitChanges.mockReset().mockResolvedValue(changes);
-  useLayoutStore.setState({ status: "ready", layout: DEFAULT_LAYOUT });
+  useLayoutStore.setState({ status: "ready", layout: LEGACY_LAYOUT });
   useViewerStore.setState({ byWorkspace: {} });
   useHubStore.setState({ sessions: [makeSession({ sessionId: "s1", paneId: "pane-1", projectRoot: "C:\\src\\app", state: "Working" })] });
 });
@@ -112,7 +112,7 @@ describe("TimelineRail", () => {
   });
 
   it("opens a read-only diff tab for a changed file", async () => {
-    useLayoutStore.setState({ layout: { ...DEFAULT_LAYOUT, viewerVisible: false } });
+    useLayoutStore.setState({ layout: { ...LEGACY_LAYOUT, viewerVisible: false } });
     render(<TimelineRail />);
     fireEvent.click(await screen.findByRole("button", { name: "Show changes in README.md" }));
     const ws = useViewerStore.getState().byWorkspace.ws1!;
@@ -131,7 +131,7 @@ describe("TimelineRail", () => {
   });
 
   it("toggles the viewer from the collapsed rail", () => {
-    useLayoutStore.setState({ layout: { ...DEFAULT_LAYOUT, timelineVisible: false, viewerVisible: true } });
+    useLayoutStore.setState({ layout: { ...LEGACY_LAYOUT, timelineVisible: false, viewerVisible: true } });
     render(<TimelineRail />);
     fireEvent.click(screen.getByRole("button", { name: "Hide viewer" }));
     expect(useLayoutStore.getState().layout.viewerVisible).toBe(false);
@@ -142,7 +142,7 @@ describe("TimelineRail", () => {
   });
 
   it("toggles the viewer from the open rail's header", () => {
-    useLayoutStore.setState({ layout: { ...DEFAULT_LAYOUT, timelineVisible: true, viewerVisible: true } });
+    useLayoutStore.setState({ layout: { ...LEGACY_LAYOUT, timelineVisible: true, viewerVisible: true } });
     render(<TimelineRail />);
     fireEvent.click(screen.getByRole("button", { name: "Hide viewer" }));
     expect(useLayoutStore.getState().layout.viewerVisible).toBe(false);

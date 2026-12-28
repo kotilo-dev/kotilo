@@ -37,7 +37,7 @@ export interface ThemePalette {
 export const PALETTES: Record<ResolvedTheme, ThemePalette> = {
   dark: {
     bg: "#0b0c0f",
-    surface2: "#111318",
+    surface2: "#1a1b1f",
     terminalBg: "#0e1014",
     text: "#e7e9ee",
     accent: "#7c9cff",

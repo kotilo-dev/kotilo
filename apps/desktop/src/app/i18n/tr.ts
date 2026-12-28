@@ -885,6 +885,8 @@ export const tr: Strings = {
     fileOpen: "Görüntüleyicide aç",
     fileCopyPath: "Yolu kopyala",
     filesButton: "Bu terminaldeki dosyalar",
+    movedLeftShortcut: (old: string, now: string) => `${old} artık terminale gidiyor. Sol sütunu ${now} açıp kapatır.`,
+    movedTerminalShortcut: (old: string, now: string) => `${old} artık terminale gidiyor. Terminal sütununu ${now} açıp kapatır.`,
     filesTitle: "Bu terminaldeki dosyalar",
     filesFilter: "Dosyaları süz…",
     filesLoading: "Dosyalar aranıyor…",

@@ -90,7 +90,7 @@ export function StatusBar() {
 
   return (
     <div
-      className="flex h-6 shrink-0 items-center justify-between border-t border-border bg-surface-3 px-2 text-label text-muted"
+      className="flex h-6 shrink-0 items-center justify-between bg-surface-1 px-2 text-label text-muted"
     >
       <span>
         {active ? active.name : strings.statusBar.noActiveWorkspace}

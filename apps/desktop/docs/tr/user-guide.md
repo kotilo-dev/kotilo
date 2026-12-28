@@ -123,11 +123,15 @@ yalnızca erişim anahtarını (kendi veri klasöründe durur) taşıyan istekle
 **Terminal** (orta), **Görüntüleyici** (sağ); altta da bir durum çubuğu vardır. Sol
 sütun kendi içinde dikey olarak [gelen kutusu](#gelen-kutusu) (üst) ve
 Alanlar | Dosyalar | Worktrees (alt) olarak bölünür. En sağda [Zaman akışı](#zaman-akışı) şeridi durur.
+Yeni kurulumda Görüntüleyici ve Zaman akışı kapalı başlar: Görüntüleyici bir dosya açılınca,
+Zaman akışı sağ şeritteki düğmesiyle açılır. Klavye odağının bulunduğu panelin başlığının
+yanında renkli bir çizgi vardır.
 
-- Boyutlandırmak için sütunlar (ya da gelen kutusu/Çalışma alanları) arasındaki ince
-  ayırıcıları sürükleyin. Boyutlar yeniden açılışta korunur.
-- Bir sütunu tümüyle aç/kapat: `Ctrl+B` (sol sütun), `Ctrl+J` (Terminal),
-  `Ctrl+Shift+U` (Görüntüleyici). Gizlenen sütun arka planda çalışmaya devam eder
+- Boyutlandırmak için sütunlar (ya da gelen kutusu/Çalışma alanları) arasındaki
+  boşluğu sürükleyin. Boyutlar yeniden açılışta korunur.
+- Bir sütunu tümüyle aç/kapat: `Ctrl+Shift+B` (sol sütun), `Ctrl+Shift+J` (Terminal),
+  `Ctrl+Shift+U` (Görüntüleyici). Terminal dışında `Ctrl+B` ve `Ctrl+J` de aynı işi yapar;
+  odaktaki terminal bu tuşları kendisi alır. Gizlenen sütun arka planda çalışmaya devam eder
   (gizli bir terminal işlemini ve geçmişini korur); yeniden açınca yalnızca görünür
   olur.
 - Pencere konumunu, boyutunu ve her panelin boyutunu/görünürlüğünü hatırlar.

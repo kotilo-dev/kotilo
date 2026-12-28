@@ -1,6 +1,6 @@
 # Merkez: ajan gelen kutusu, izin, ajan dosyaları, modüller ve panel ayrımı (genel plan)
 
-**Durum:** DEVAM EDİYOR (adım 1 ve 2 tamamlandı, İP3 tamam, sırada İP4)
+**Durum:** TAMAMLANDI
 **Tarih:** 2026-12-22 (son güncelleme: 2026-12-24)
 **Etkilenen yer:** `apps/desktop` (arayüz ve Rust tarafı), `hub` (ayar anahtarları). `crates/hook`, PTY katmanı ve adaptör şeması değişmez. SAP'a yazma yok.
 
@@ -39,8 +39,8 @@ Kapsam dışı (bu işte yapılmaz):
 - [x] 2. İP1: Agents paneli gelen kutusuna dönüşür, Mission control Overview ile birleşir.
 - [x] 3. İP3: ajanın ürettiği dosyalar Kotilo içinde açılır, okunur, düzenlenir.
 - [x] 4. İP4: Ayarlar › Modüller.
-- [ ] 5. İP5: panel ayrımı, varsayılan yerleşim, kısayollar (diğerleriyle paralel yürüyebilir).
-- [ ] 6. Her adımın sonunda: ilgili görev dosyasının B. RAPOR bölümü, `tasks/todo.md` satırı, `docs/DECISIONS.md` kaydı (son kayıt D-093, yenileri D-094'ten başlar).
+- [x] 5. İP5: panel ayrımı, varsayılan yerleşim, kısayollar (diğerleriyle paralel yürüyebilir).
+- [x] 6. Her adımın sonunda: ilgili görev dosyasının B. RAPOR bölümü, `tasks/todo.md` satırı, `docs/DECISIONS.md` kaydı (son kayıt D-093, yenileri D-094'ten başlar).
 
 **Ortak çalışma kuralları**
 - AGENTS.md'deki katı kurallar geçerli. Bu işte özellikle şunlar öne çıkar: kimlik bilgisi dosyalarına dokunma (3), konuşma içeriğini diske yazma (5), testlerde gerçek masaüstüne tuş gönderme (6), platform kodunu platform katmanında tut (7).
@@ -102,18 +102,22 @@ Kapsam dışı (bu işte yapılmaz):
 
 ## B. RAPOR (iş bittikten sonra)
 ### Sonuç
-(Beş iş paketi bitince doldurulacak.)
+Beş iş paketi de tamamlandı (2026-12-28). Her paketin raporu kendi dosyasında.
 
 ### Yapılanlar
+Gelen kutusu ve Overview birleşimi (İP1), ortak izin bileşeni (İP2), ajan dosyalarının Kotilo içinde açılması (İP3), isteğe bağlı modüller (İP4), panel ayrımı ve kısayollar (İP5).
 
 ### Nasıl doğrulandı
+Her paketin raporunda; canlı testleri kullanıcı yaptı.
 
 ### Değişen nesneler / dosyalar
+Paket dosyalarında; kararlar `docs/DECISIONS.md` içinde.
 
 ### Yapılmayanlar ve açık kalanlar
+Yukarıdaki "Sonraya bırakılanlar" listesi ayrı karar bekliyor.
 
 ### ⚠ Senden beklenenler (şimdi)
-| # | Eylem | Neden | Aciliyet | İşi durduruyor mu? (Evet/Hayır) |
-|---|---|---|---|---|
+Senden beklenen bir şey yok.
 
 ### Sonraki oturum için not
+Değişiklikler henüz bir sürümde yayımlanmadı.

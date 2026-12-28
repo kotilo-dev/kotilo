@@ -663,7 +663,7 @@ describe("agent context tab (0.9)", () => {
       expect(store.isFileTab(tabsOf(store, "ws1")[0]!)).toBe(false);
 
       await vi.advanceTimersByTimeAsync(600);
-      const calls = ipc.saveStateSlice.mock.calls;
+      const calls = ipc.saveStateSlice.mock.calls.filter(([slice]) => slice !== "layout"); // opening a tab shows the viewer
       const saved = calls[calls.length - 1]?.[1] as Record<string, { tabs: { rel: string }[] }>;
       expect(saved.ws1!.tabs.map((t) => t.rel)).toEqual(["a.md"]);
 

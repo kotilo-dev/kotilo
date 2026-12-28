@@ -31,25 +31,25 @@
 
   /* §2.1 Surfaces (dark) */
   --bg: #0b0c0f;
-  --surface-1: #0f1014;
-  --surface-2: #111318;
-  --surface-3: #14161b;
-  --surface-4: #181a20;
-  --surface-5: #1b1e24;
-  --surface-selected: #262a33;
-  --track: #22252d;
+  --surface-1: #0b0c0f;
+  --surface-2: #1a1b1f;
+  --surface-3: #1e1f23;
+  --surface-4: #25272c;
+  --surface-5: #2b2d32;
+  --surface-selected: #34373f;
+  --track: #31343b;
   --terminal-bg: #0e1014;
-  --border: rgba(255, 255, 255, 0.06);
-  --border-strong: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.12);
   /* Document previews (HTML/PDF) render on paper, independent of the app theme. */
   --paper: #ffffff;
 
   /* §2.2 Text */
   --text: #e7e9ee;
   --text-2: #c9ccd4;
-  --text-3: #a3a8b4;
-  --text-muted: #7d8290;
-  --text-faint: #6f7480;
+  --text-3: #b1b5c0;
+  --text-muted: #969aa6;
+  --text-faint: #7d818d;
 
   /* §2.3 Accent and status */
   --accent: #7c9cff;
@@ -142,7 +142,7 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #eceef2;
-  --surface-1: #f3f4f7;
+  --surface-1: #eceef2;
   --surface-2: #ffffff;
   --surface-3: #f7f8fa;
   --surface-4: #e9ecf1;
@@ -173,7 +173,7 @@
   --agent-antigravity-ink: #2a5bb8;
   --agent-other-bg: #eff0f2;
   --agent-other-ink: #61687a;
-  --border: rgba(10, 12, 20, 0.08);
+  --border: rgba(10, 12, 20, 0.1);
   --border-strong: rgba(10, 12, 20, 0.14);
 
   --text: #14161b;
@@ -517,7 +517,7 @@ html[data-view="dictation-overlay"] body {
 }
 
 /*
- * Surface depth (DESIGN_SYSTEM §4, "layered depth"): three planes – rail, page, raised cards – and
+ * Surface depth (DESIGN_SYSTEM §4, "layered depth"): three planes – ground, panel, raised – and
  * the terminal/preview as a recessed well. Everything derives from palette tokens, so other
  * palettes and the light theme keep working. Unlayered so it beats the Tailwind utilities.
  */
@@ -528,6 +528,43 @@ html[data-view="dictation-overlay"] body {
 :root[data-theme="light"] {
   --elev-highlight: transparent;
   --elev-shade: color-mix(in srgb, var(--text) 9%, transparent);
+}
+/*
+ * D-100: the workspace panels are islands. The ground shows between them, so no border is needed.
+ * In a translucent window (D-065) they keep the look they had: no fill, an outline instead.
+ */
+:root .panel-island {
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+}
+:root[data-translucent] .panel-island {
+  border: 1px solid var(--border);
+}
+:root[data-translucent] .panel-island:not(.bg-bg) {
+  background: transparent;
+}
+:root[data-translucent] .panel-island .from-surface-2 {
+  --tw-gradient-from: transparent;
+}
+/* The panel with the keyboard focus: an accent bar beside its title. */
+:root [data-panel-header] {
+  position: relative;
+}
+:root .panel-island:focus-within [data-panel-header]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+}
+:root .panel-island:focus-within [data-panel-header] > :first-child {
+  color: var(--text);
 }
 :root :is(.rounded-card, .rounded-sheet).bg-surface-2 {
   background: linear-gradient(180deg, var(--surface-3), var(--surface-2) 56px);

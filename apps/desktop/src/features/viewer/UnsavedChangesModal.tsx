@@ -42,7 +42,7 @@ export function UnsavedChangesModal({ title, body, saveLabel, discardLabel, onSa
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="w-96 rounded border border-border bg-surface-1 p-4 text-sm text-text shadow-lg">
+      <div className="w-96 rounded border border-border bg-surface-2 p-4 text-sm text-text shadow-lg">
         <div className="mb-2 font-semibold">{title}</div>
         {body && <div className="mb-4 text-xs text-muted">{body}</div>}
         <div className="flex justify-end gap-2">

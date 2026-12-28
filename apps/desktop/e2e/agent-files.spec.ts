@@ -101,6 +101,8 @@ test("a file outside the workspace is read-only until editing is enabled for it"
 
 test("a path outside the workspace in the terminal opens with Ctrl+click; a credential file is refused", async ({ page }) => {
   await openDone(page);
+  await page.setViewportSize({ width: 1700, height: 900 }); // the path must fit one row: links do not span wrapped rows
+  await page.waitForTimeout(400);
   await page.evaluate(async () => {
     const registry = await import("/src/features/terminal/terminalRegistry.ts");
     const entry = registry.allEntries()[0]!;

@@ -915,6 +915,8 @@ export const en = {
     fileCopyPath: "Copy path",
     // Files in this terminal (Ctrl+Shift+O).
     filesButton: "Files in this terminal",
+    movedLeftShortcut: (old: string, now: string) => `${old} now goes to the terminal. ${now} shows or hides the left column.`,
+    movedTerminalShortcut: (old: string, now: string) => `${old} now goes to the terminal. ${now} shows or hides the terminal column.`,
     filesTitle: "Files in this terminal",
     filesFilter: "Filter files…",
     filesLoading: "Looking for files…",

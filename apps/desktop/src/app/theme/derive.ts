@@ -3,19 +3,21 @@
  * accent, four status hues and terminal colours; everything `index.css` defines for the app
  * chrome is derived here with the same structure as the Kotilo tokens:
  *
- * - dark: the window background is the theme background a quarter darker; surfaces 1–5 step
- *   from it toward the text colour (panels lighter than the window, like Kotilo Dark);
- * - light: the theme background is the panel colour (surface-2); the window and controls are
- *   slightly darker steps toward the text colour (like Kotilo Light);
+ * - three planes (D-100): ground (window, rails), panel (surface-2) and raised (surface-4), each at
+ *   least `PLANE_CONTRAST` from the next one;
+ * - dark: the ground is the theme background a quarter darker; panel and raised step from it
+ *   toward the text colour, far enough that the terminal stays darker than its panel;
+ * - light: the theme background is the panel colour; the ground and raised controls are darker
+ *   steps toward the text colour (like Kotilo Light);
  * - text steps mix the text toward the background; accent and status colours are the theme's
  *   own, and every colour that carries meaning is nudged (lighter on dark, darker on light)
- *   until it reaches its contrast target on the window background and on panels:
+ *   until it reaches its contrast target on every plane:
  *   text ≥ 4.5:1, muted text ≥ 4.5:1, faint text ≥ 3:1, accent/status ≥ 3:1, status ink ≥ 4.5:1.
  *
  * Agent identity, mascot and `--paper` tokens are never touched. Kotilo Dark/Light have no seed:
  * their tokens are `index.css` itself, so applying them clears every override.
  */
-import { contrast, ensureContrast, mix, rgba } from "./color";
+import { contrast, ensureContrast, luminance, mix, rgba } from "./color";
 import { ansiVar } from "./palette";
 import { themeById, type Ansi16, type TerminalColors, type ThemeDef, type ThemeKind, type ThemeSeed } from "./catalogue";
 
@@ -59,6 +61,18 @@ export type ThemeTokens = Record<(typeof THEME_TOKEN_NAMES)[number], string>;
 const WHITE = "#ffffff";
 const BLACK = "#000000";
 
+/** Lowest contrast between neighbouring planes: visible without a border. */
+export const PLANE_CONTRAST = 1.13;
+/** Lowest contrast between a dark terminal and the panel around it. */
+export const WELL_CONTRAST = 1.08;
+
+/** The first amount from `start` on whose colour (`at`) passes `ok`. */
+function firstStep(start: number, at: (amount: number) => string, ok: (color: string) => boolean): number {
+  let amount = start;
+  while (amount < 0.5 && !ok(at(amount))) amount += 0.005;
+  return amount;
+}
+
 /** Nudges `color` until it reaches `min` against every background in `on`. */
 function readable(color: string, on: string[], min: number, toward: string): string {
   let result = color;
@@ -83,13 +97,24 @@ export function deriveTokens(seed: ThemeSeed, kind: ThemeKind, terminal: Termina
   const base = seed.bg;
   const fg = seed.fg;
 
-  const bg = dark ? mix(base, BLACK, 0.25) : mix(base, fg, 0.07);
+  const apart = (from: string) => (color: string) => contrast(color, from) >= PLANE_CONTRAST;
+  const bg = dark ? mix(base, BLACK, 0.25) : mix(base, fg, firstStep(0.07, (a) => mix(base, fg, a), apart(base)));
   const step = (amount: number) => (dark ? mix(bg, fg, amount) : mix(base, fg, amount));
-  const surface = dark
-    ? { s1: step(0.018), s2: step(0.03), s3: step(0.045), s4: step(0.065), s5: step(0.08), selected: step(0.13), track: step(0.115) }
-    : { s1: step(0.035), s2: base, s3: step(0.015), s4: step(0.06), s5: step(0.09), selected: step(0.12), track: step(0.13) };
-  // Text sits on the window, on panels and on raised controls.
-  const grounds = [bg, surface.s2, surface.s4];
+  const panel = dark
+    ? firstStep(0.07, step, (c) => apart(bg)(c) && luminance(c) > luminance(terminal.background) && contrast(c, terminal.background) >= WELL_CONTRAST)
+    : 0;
+  const raised = firstStep(dark ? panel + 0.05 : 0.06, step, apart(step(panel)));
+  const surface = {
+    s1: bg,
+    s2: step(panel),
+    s3: step(panel + (raised - panel) * 0.3),
+    s4: step(raised),
+    s5: step(raised + 0.025),
+    selected: step(raised + 0.06),
+    track: step(raised + 0.05),
+  };
+  // Text sits on every plane, and on the controls of the raised one.
+  const grounds = [bg, surface.s2, surface.s4, surface.s5];
 
   const text = readable(fg, grounds, 4.5, toward);
   const accent = readable(seed.accent, grounds, 3, toward);
@@ -117,8 +142,8 @@ export function deriveTokens(seed: ThemeSeed, kind: ThemeKind, terminal: Termina
     "--surface-selected": surface.selected,
     "--track": surface.track,
     "--terminal-bg": terminal.background,
-    "--border": rgba(fg, dark ? 0.07 : 0.1),
-    "--border-strong": rgba(fg, dark ? 0.1 : 0.17),
+    "--border": rgba(fg, 0.1),
+    "--border-strong": rgba(fg, dark ? 0.13 : 0.17),
     "--text": text,
     "--text-2": readable(mix(text, bg, 0.12), grounds, 4.5, toward),
     "--text-3": readable(mix(text, bg, 0.25), grounds, 4.5, toward),
